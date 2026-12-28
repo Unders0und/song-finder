@@ -1,0 +1,191 @@
+'use strict';
+const fs = require('fs');
+eval(fs.readFileSync(__dirname + '/data.js', 'utf8').replace('const DATA=', 'global.DATA='));
+const app = require(__dirname + '/app.js');
+let checks = 0, failures = 0;
+function ok(cond, msg) { checks++; if (!cond) { failures++; console.log('FAIL:', msg); } }
+
+ok(app.VIBES.length >= 24, 'at least 24 vibes, got ' + app.VIBES.length);
+ok(app.GENRES.length >= 30, 'at least 30 genres, got ' + app.GENRES.length);
+ok(new Set(app.VIBES).size === app.VIBES.length, 'vibes deduplicated');
+ok(new Set(app.GENRES).size === app.GENRES.length, 'genres deduplicated');
+
+const liked = DATA.tracks.filter(t => t.saved);
+const likedPlaylist = DATA.playlists.find(p => p.name === 'Liked Songs');
+ok(liked.length > 2000, 'liked/saved tracks over 2000, got ' + liked.length);
+ok(likedPlaylist && liked.length === likedPlaylist.trackIds.length,
+  'saved count matches Liked Songs playlist: ' + liked.length + ' vs ' + (likedPlaylist && likedPlaylist.trackIds.length));
+ok(DATA.playlists.length === 202, '202 playlists, got ' + DATA.playlists.length);
+const libraryIds = new Set();
+DATA.playlists.forEach(p => p.trackIds.forEach(id => libraryIds.add(id)));
+ok(libraryIds.size === 5391, '5391 unique library tracks, got ' + libraryIds.size);
+ok(DATA.tracks.filter(t => t.library).length === libraryIds.size, 'library flag matches playlist union');
+ok(DATA.tracks.length === libraryIds.size + 64, 'total = library + 64 new candidates, got ' + DATA.tracks.length);
+const trackIds = new Set(DATA.tracks.map(t => t.id));
+ok(trackIds.size === DATA.tracks.length, 'track ids deduplicated');
+ok([...libraryIds].every(id => trackIds.has(id)), 'every playlist trackId exists in tracks');
+ok(DATA.playlists.every(p => new Set(p.trackIds).size === p.trackIds.length), 'no duplicate ids inside a playlist');
+const byTitle = {};
+DATA.tracks.forEach(t => { (byTitle[t.title] = byTitle[t.title] || []).push(t); });
+function find(title) { const c = (byTitle[title] || []).slice().sort((a,b) => (b.genres||[]).length - (a.genres||[]).length); if (!c[0]) throw new Error('missing ' + title); return c[0]; }
+
+// Every genre chip has real coverage in the pool.
+for (const g of app.GENRES) {
+  const n = DATA.tracks.filter(t => app.expandGenres(t).includes(g)).length;
+  ok(n >= 2, 'genre coverage ' + g + ' = ' + n);
+}
+
+const profiles = [
+  { vibes: ['Dreamy','Dark','Night'], genres: ['Shoegaze','Japanese indie'],
+    pickIds: [find('ミラレルミラー').id, find('Invisible Pink').id, find('Home Time').id] },
+  { vibes: ['Sunny','Groovy','Playful'], genres: ['Samba','Funk'],
+    pickIds: [find('Mas, Que Nada!').id] },
+  { vibes: ['Calm','Rainy','Cozy'], genres: ['Jazz','Bossa nova'],
+    pickIds: [find('Garota de Ipanema').id, find('Take Five').id] },
+  { vibes: [], genres: [], pickIds: [find('Alison').id] },
+  { vibes: ['Angry','Heavy','Raw'], genres: ['Metal','Punk'],
+    pickIds: liked.slice(0, 25).map(t => t.id) },
+  { vibes: app.VIBES.slice(0, 6), genres: app.GENRES.slice(0, 6),
+    pickIds: liked.slice(100, 140).map(t => t.id) },
+];
+
+for (const [pi, profile] of profiles.entries()) {
+  const built = app.buildResults(DATA, profile, { keptIds: new Set(), skippedIds: new Set() });
+  ok(built.results.length === 10, `profile ${pi}: 10 results, got ${built.results.length}`);
+  const ids = built.results.map(r => r.track.id);
+  ok(new Set(ids).size === 10, `profile ${pi}: all 10 distinct`);
+  ok(ids.every(id => !profile.pickIds.includes(id)), `profile ${pi}: never a picked song`);
+  const any = built.results.filter(r => r.section === 'any');
+  const lib = built.results.filter(r => r.section === 'library');
+  ok(any.length === 5 && lib.length === 5, `profile ${pi}: 5 + 5 sections`);
+  ok(lib.every(r => libraryIds.has(r.track.id)), `profile ${pi}: library set stays in library`);
+  for (const section of [any, lib]) {
+    ok(section.map(r => r.category).join() === app.CATEGORIES.map(c => c.key).join(),
+      `profile ${pi}: five angles in order`);
+    ok(section.every(r => r.label && r.why && r.track.url), `profile ${pi}: labels/why/links present`);
+  }
+  // Reroll every card twice: distinctness + exclusion + library restriction hold.
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < built.results.length; i++) {
+      const before = built.results[i].track.id;
+      const card = app.rerollResult(built, profile, i);
+      ok(card && card.track.id !== before, `profile ${pi} reroll ${i}: changed`);
+      const now = built.results.map(r => r.track.id);
+      ok(new Set(now).size === 10, `profile ${pi} reroll ${i}: still distinct`);
+      ok(now.every(id => !profile.pickIds.includes(id)), `profile ${pi} reroll ${i}: still no picks`);
+      if (card.section === 'library') ok(libraryIds.has(card.track.id), `profile ${pi} reroll ${i}: library stays library`);
+    }
+  }
+}
+
+// Category scoring really uses its labeled inputs.
+const dreamy = find('Space Song'), metal = find('Master Of Puppets');
+ok(app.categoryScore(dreamy, 'vibes', { vibes: ['Dreamy'], genres: [] }, []) >
+   app.categoryScore(metal, 'vibes', { vibes: ['Dreamy'], genres: [] }, []), 'vibes category prefers dreamy');
+ok(app.categoryScore(metal, 'genre', { vibes: [], genres: ['Metal'] }, []) >
+   app.categoryScore(dreamy, 'genre', { vibes: [], genres: ['Metal'] }, []), 'genre category prefers metal');
+const picks = [find('Alison')];
+const kinoko = find('夜鷹');
+ok(app.categoryScore(kinoko, 'picks', { vibes: [], genres: [] }, picks) >
+   app.categoryScore(metal, 'picks', { vibes: [], genres: [] }, picks), 'picks category prefers similar');
+ok(app.categoryScore(kinoko, 'vibesPicks', { vibes: ['Dreamy'], genres: [] }, picks) >
+   app.categoryScore(metal, 'vibesPicks', { vibes: ['Dreamy'], genres: [] }, picks), 'vibes+picks combines');
+ok(app.categoryScore(kinoko, 'genrePicks', { vibes: [], genres: ['Shoegaze'] }, picks) >
+   app.categoryScore(metal, 'genrePicks', { vibes: [], genres: ['Shoegaze'] }, picks), 'genre+picks combines');
+// Genre card must be an exact genre match when one exists outside picks.
+const gBuilt = app.buildResults(DATA, { vibes: ['Dark'], genres: ['Classical'], pickIds: [find('Alison').id] }, null);
+const genreCard = gBuilt.results.find(r => r.section === 'any' && r.category === 'genre');
+ok(app.expandGenres(genreCard.track).includes('Classical'), 'genre card is Classical: ' + genreCard.track.title);
+
+// --- Skip + Back, Keep playlist, Build playlist ---
+{
+  const profile = profiles[0];
+  const feedback = { keptIds: new Set(), skippedIds: new Set() };
+  const playlist = [];
+  const built = app.buildResults(DATA, profile, feedback);
+  const distinct = () => new Set(built.results.map(r => r.track.id)).size === 10;
+  const noPicks = () => built.results.every(r => !profile.pickIds.includes(r.track.id));
+
+  // Skip -> Back restores the exact song and undoes the skip penalty.
+  const orig0 = built.results[0].track;
+  const entry = app.skipResult(built, profile, 0, feedback, playlist);
+  ok(entry && built.results[0].track.id !== orig0.id, 'skip replaces the card song');
+  ok(feedback.skippedIds.has(orig0.id), 'skip records feedback penalty');
+  ok(distinct() && noPicks(), 'distinct + no picks after skip');
+  // Reroll after the skip, then Back still restores the skipped song.
+  app.rerollResult(built, profile, 0);
+  const restored = app.backSkip(built, profile, feedback, playlist);
+  ok(restored && built.results[0].track.id === orig0.id, 'back restores exact skipped song after reroll');
+  ok(!feedback.skippedIds.has(orig0.id), 'back undoes skip penalty');
+  ok(distinct() && noPicks(), 'distinct + no picks after back');
+  ok(app.backSkip(built, profile, feedback, playlist) === null, 'back with empty history is a no-op');
+
+  // Multi-skip: Back steps back in reverse order.
+  const a = built.results[1].track, b = built.results[1].track;
+  app.skipResult(built, profile, 1, feedback, playlist);
+  const a2 = built.results[1].track;
+  app.skipResult(built, profile, 1, feedback, playlist);
+  const c = built.results[3].track;
+  app.skipResult(built, profile, 3, feedback, playlist);
+  ok(built.results[1].track.id !== a2.id && built.results[3].track.id !== c.id, 'multi-skip replaced cards');
+  app.backSkip(built, profile, feedback, playlist);
+  ok(built.results[3].track.id === c.id, 'back #1 restores most recent skip (card 3)');
+  app.backSkip(built, profile, feedback, playlist);
+  ok(built.results[1].track.id === a2.id, 'back #2 restores second skip (card 1)');
+  app.backSkip(built, profile, feedback, playlist);
+  ok(built.results[1].track.id === a.id && b.id === a.id, 'back #3 restores first skip (card 1)');
+  ok(distinct() && noPicks(), 'distinct + no picks after multi-back');
+  ok(!feedback.skippedIds.has(a.id) && !feedback.skippedIds.has(a2.id) && !feedback.skippedIds.has(c.id),
+    'all skip penalties undone');
+
+  // A skipped song never resurfaces on another card via reroll.
+  const skippedSong = built.results[2].track;
+  app.skipResult(built, profile, 2, feedback, playlist);
+  for (let i = 0; i < 10; i++) app.rerollResult(built, profile, i);
+  ok(built.results.every(r => r.track.id !== skippedSong.id), 'skipped song stays out of all cards');
+  app.backSkip(built, profile, feedback, playlist);
+  ok(built.results[2].track.id === skippedSong.id, 'back restores after other rerolls');
+  ok(distinct() && noPicks(), 'distinct + no picks after cross-card rerolls + back');
+
+  // Keep builds the in-page playlist one by one, deduped.
+  const keep1 = built.results[0].track.id, keep2 = built.results[5].track.id;
+  app.addToPlaylist(playlist, keep1);
+  app.addToPlaylist(playlist, keep2);
+  app.addToPlaylist(playlist, keep1);
+  ok(playlist.length === 2 && playlist[0] === keep1 && playlist[1] === keep2,
+    'keep adds in order, no duplicates');
+  app.removeFromPlaylist(playlist, keep1);
+  ok(playlist.length === 1 && playlist[0] === keep2, 'remove individual kept song');
+
+  // Skipping a kept song removes it from the playlist; Back puts it back.
+  const keptCard = built.results.findIndex(r => r.track.id === keep2);
+  feedback.keptIds.add(keep2);
+  app.skipResult(built, profile, keptCard, feedback, playlist);
+  ok(!playlist.includes(keep2) && !feedback.keptIds.has(keep2), 'skip removes kept song from playlist');
+  app.backSkip(built, profile, feedback, playlist);
+  ok(built.results[keptCard].track.id === keep2 && playlist.includes(keep2) && feedback.keptIds.has(keep2),
+    'back restores kept song to card + playlist');
+  ok(distinct() && noPicks(), 'distinct + no picks after kept skip/back');
+
+  // Build playlist adds exactly the 10 current songs, deduped.
+  const before = playlist.length;
+  const current10 = built.results.map(r => r.track.id);
+  app.addAllToPlaylist(playlist, current10);
+  ok(current10.every(id => playlist.includes(id)), 'build playlist includes all 10 current');
+  ok(new Set(playlist).size === playlist.length, 'build playlist deduped');
+  ok(playlist.length === before + current10.filter(id => id !== keep2).length,
+    'build playlist added only the missing songs');
+  app.addAllToPlaylist(playlist, current10);
+  ok(playlist.length === before + 9, 'build playlist again adds nothing');
+  const libCards = built.results.filter(r => r.section === 'library');
+  ok(libCards.every(r => libraryIds.has(r.track.id)), 'library set still in-library');
+}
+
+console.log(`\n${checks} checks, ${failures} failures`);
+console.log('vibes', app.VIBES.length, '| genres', app.GENRES.length,
+  '| liked', liked.length, '| playlists', DATA.playlists.length,
+  '| library songs', libraryIds.size, '| new candidates', DATA.tracks.filter(t => !t.library).length);
+const demo = app.buildResults(DATA, profiles[0], null);
+demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.track.title, '—', r.track.artist,
+  (r.track.saved || r.track.library) ? '(library)' : '(new)', '|', r.why));
+process.exit(failures ? 1 : 0);
