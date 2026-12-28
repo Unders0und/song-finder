@@ -55,9 +55,11 @@ for (const [pi, profile] of profiles.entries()) {
   const ids = built.results.map(r => r.track.id);
   ok(new Set(ids).size === 10, `profile ${pi}: all 10 distinct`);
   ok(ids.every(id => !profile.pickIds.includes(id)), `profile ${pi}: never a picked song`);
-  const any = built.results.filter(r => r.section === 'any');
+  const any = built.results.filter(r => r.section === 'new');
   const lib = built.results.filter(r => r.section === 'library');
   ok(any.length === 5 && lib.length === 5, `profile ${pi}: 5 + 5 sections`);
+  ok(any.every(r => !libraryIds.has(r.track.id) && !r.track.saved && !r.track.library),
+    `profile ${pi}: your 5 picks are genuinely new, none from library`);
   ok(lib.every(r => libraryIds.has(r.track.id)), `profile ${pi}: library set stays in library`);
   for (const section of [any, lib]) {
     ok(section.map(r => r.category).join() === app.CATEGORIES.map(c => c.key).join(),
@@ -74,6 +76,7 @@ for (const [pi, profile] of profiles.entries()) {
       ok(new Set(now).size === 10, `profile ${pi} reroll ${i}: still distinct`);
       ok(now.every(id => !profile.pickIds.includes(id)), `profile ${pi} reroll ${i}: still no picks`);
       if (card.section === 'library') ok(libraryIds.has(card.track.id), `profile ${pi} reroll ${i}: library stays library`);
+      if (card.section === 'new') ok(!libraryIds.has(card.track.id), `profile ${pi} reroll ${i}: new stays new`);
     }
   }
 }
@@ -94,8 +97,74 @@ ok(app.categoryScore(kinoko, 'genrePicks', { vibes: [], genres: ['Shoegaze'] }, 
    app.categoryScore(metal, 'genrePicks', { vibes: [], genres: ['Shoegaze'] }, picks), 'genre+picks combines');
 // Genre card must be an exact genre match when one exists outside picks.
 const gBuilt = app.buildResults(DATA, { vibes: ['Dark'], genres: ['Classical'], pickIds: [find('Alison').id] }, null);
-const genreCard = gBuilt.results.find(r => r.section === 'any' && r.category === 'genre');
+const genreCard = gBuilt.results.find(r => r.section === 'new' && r.category === 'genre');
 ok(app.expandGenres(genreCard.track).includes('Classical'), 'genre card is Classical: ' + genreCard.track.title);
+
+// --- Regression: "Your 5 picks" leaked library songs (2026-12-28) ---
+// Across many random profiles the first 5 must never touch the library,
+// even after rerolls and skips, and the library 5 must stay inside it.
+{
+  let seed = 20261228;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const sample = (arr, n) => {
+    const copy = [...arr], out = [];
+    while (out.length < Math.min(n, copy.length)) out.push(copy.splice(Math.floor(rnd() * copy.length), 1)[0]);
+    return out;
+  };
+  for (let trial = 0; trial < 60; trial++) {
+    const profile = {
+      vibes: sample(app.VIBES, Math.floor(rnd() * 5)),
+      genres: sample(app.GENRES, Math.floor(rnd() * 4)),
+      pickIds: sample(liked, 1 + Math.floor(rnd() * 20)).map(t => t.id),
+    };
+    const feedback = { keptIds: new Set(), skippedIds: new Set() };
+    const built = app.buildResults(DATA, profile, feedback);
+    const assertSets = when => {
+      const first = built.results.filter(r => r.section === 'new');
+      const second = built.results.filter(r => r.section === 'library');
+      ok(first.length === 5 && first.every(r => !libraryIds.has(r.track.id)),
+        `random ${trial} ${when}: first 5 ∩ library = ∅`);
+      ok(second.length === 5 && second.every(r => libraryIds.has(r.track.id)),
+        `random ${trial} ${when}: second 5 ⊆ library`);
+      const ids = built.results.map(r => r.track.id);
+      ok(new Set(ids).size === 10 && ids.every(id => !profile.pickIds.includes(id)),
+        `random ${trial} ${when}: distinct, no picks`);
+    };
+    assertSets('initial');
+    for (let i = 0; i < 10; i++) app.rerollResult(built, profile, i);
+    assertSets('after rerolling every card');
+    app.skipResult(built, profile, 0, feedback, []);
+    app.skipResult(built, profile, 7, feedback, []);
+    assertSets('after skips');
+  }
+}
+
+// --- "For your profile" filtered tab ---
+{
+  const tracks = app.enrichTracks(DATA);
+  ok(app.profileFiltered(tracks, { vibes: [], genres: [] }).length === 0,
+    'profile tab: nothing picked -> empty');
+  const shoe = app.profileFiltered(tracks, { vibes: ['Dreamy'], genres: ['Shoegaze'] });
+  ok(shoe.length > 0 && shoe.length < libraryIds.size,
+    'profile tab: shoegaze narrows the library, got ' + shoe.length);
+  ok(shoe.every(t => libraryIds.has(t.id)), 'profile tab: only his own songs');
+  ok(shoe.every(t => app.genreScore(t, ['Shoegaze']) > 0),
+    'profile tab: every song matches genre or a related genre');
+  ok(app.expandGenres(shoe[0]).includes('Shoegaze'),
+    'profile tab: exact genre match ranks first: ' + shoe[0].title);
+  ok(new Set(shoe.map(t => t.id)).size === shoe.length, 'profile tab: no duplicates');
+  const metal = app.profileFiltered(tracks, { vibes: [], genres: ['Metal'] });
+  ok(metal.length > 0 && app.expandGenres(metal[0]).includes('Metal'),
+    'profile tab: genre-only works, metal first: ' + (metal[0] && metal[0].title));
+  const dreamyOnly = app.profileFiltered(tracks, { vibes: ['Dreamy'], genres: [] });
+  ok(dreamyOnly.length > 0 && dreamyOnly.length < libraryIds.size / 4,
+    'profile tab: vibes-only narrows hard, got ' + dreamyOnly.length);
+  ok(dreamyOnly.every(t => app.vibeScore(t, ['Dreamy']) >= 80),
+    'profile tab: vibes-only keeps only strong vibe matches');
+  const both = app.profileFiltered(tracks, { vibes: ['Dark', 'Night'], genres: ['Post-punk', 'Goth'] });
+  ok(both.length > 0 && both.every(t => app.genreScore(t, ['Post-punk', 'Goth']) > 0),
+    'profile tab: multi vibe+genre filtered, got ' + both.length);
+}
 
 // --- Skip + Back, Keep playlist, Build playlist ---
 {

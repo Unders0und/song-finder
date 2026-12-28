@@ -1,7 +1,8 @@
 'use strict';
 /* Song Finder — "Let's build your profile tonight"
-   Vibes -> Genre(s) -> pick songs (liked + playlists, as many as he can)
-   -> 5 picks (any source) + 5 picks from his library only, same five angles.
+   Vibes -> Genre(s) -> pick songs (liked + playlists + profile-filtered,
+   as many as he can) -> 5 NEW picks (never in his library) + 5 picks from
+   his library only, same five angles each.
    Pure logic is exported for node tests; browser UI runs only in a document. */
 
 const VIBE_DEFS = [
@@ -264,6 +265,31 @@ function enrichTracks(data) {
     _search: t._search || norm(t.title + ' ' + t.artist),
   }));
 }
+/* His own songs, already narrowed by the vibes/genres he picked, best
+   matches first — so song picking starts from a short list instead of
+   5,391 tracks. Ranking reuses the same genre/vibe scores as the
+   recommendations (genre tags + artist map + language; vibe vectors
+   where tagged). Genres picked: only exact/related genre matches are
+   shown, vibes rank within them. Vibes only: only strong vibe matches
+   (>= 80, above the neutral score untagged tracks get). Neither picked:
+   empty — the UI asks him to pick vibes/genres first. */
+function profileFiltered(tracks, profile) {
+  const vibes = (profile && profile.vibes) || [];
+  const genres = (profile && profile.genres) || [];
+  if (!vibes.length && !genres.length) return [];
+  return tracks
+    .filter(t => t.saved || t.library)
+    .map(t => {
+      const g = genreScore(t, genres);
+      const v = vibeScore(t, vibes);
+      const score = genres.length && vibes.length ? 0.6 * g + 0.4 * v
+        : genres.length ? g + v * 0.02 : v;
+      return { track: t, score, genre: g, vibe: v };
+    })
+    .filter(x => genres.length ? x.genre > 0 : x.vibe >= 80)
+    .sort((a, b) => b.score - a.score || a.track.title.localeCompare(b.track.title))
+    .map(x => x.track);
+}
 function buildResults(data, profile, feedback) {
   const tracks = enrichTracks(data);
   const byId = new Map(tracks.map(t => [t.id, t]));
@@ -291,11 +317,17 @@ function buildResults(data, profile, feedback) {
         picks: pk + bonus } };
     });
   const rankedCache = new Map();
-  function ranked(key, libraryOnly, exclude) {
-    const cacheKey = key + '|' + (libraryOnly ? 'lib' : 'any');
+  // Section is a hard source restriction, never a preference: 'new' cards
+  // can only ever draw tracks outside his library (not liked, not in any
+  // playlist), 'library' cards only tracks inside it. No fallback between
+  // the two — a thin new-candidate pool rerolls within itself.
+  function ranked(key, section, exclude) {
+    const cacheKey = key + '|' + section;
     if (!rankedCache.has(cacheKey)) {
       rankedCache.set(cacheKey, scored
-        .filter(x => !libraryOnly || libraryIds.has(x.track.id))
+        .filter(x => section === 'library'
+          ? libraryIds.has(x.track.id)
+          : !libraryIds.has(x.track.id))
         .map(x => ({ track: x.track, score: x.scores[key] }))
         .sort((a, b) => b.score - a.score || a.track.title.localeCompare(b.track.title)));
     }
@@ -303,13 +335,13 @@ function buildResults(data, profile, feedback) {
   }
   const chosen = new Set();
   const sections = [
-    { key: 'any', title: 'Your 5 picks', libraryOnly: false },
-    { key: 'library', title: '5 from your library', libraryOnly: true },
+    { key: 'new', title: 'Your 5 picks' },
+    { key: 'library', title: '5 from your library' },
   ];
   const results = [];
   for (const section of sections) {
     for (const cat of CATEGORIES) {
-      const top = ranked(cat.key, section.libraryOnly, chosen)[0];
+      const top = ranked(cat.key, section.key, chosen)[0];
       if (!top) continue;
       chosen.add(top.track.id);
       results.push({
@@ -328,7 +360,7 @@ function rerollResult(built, profile, index) {
   card.shownIds.forEach(id => exclude.add(id));
   // A skipped song stays out of every card until Back brings it back.
   (built.skippedIds || []).forEach(id => exclude.add(id));
-  const top = built._ranked(card.category, card.section === 'library', exclude)[0];
+  const top = built._ranked(card.category, card.section, exclude)[0];
   if (!top) return null;
   card.track = top.track; card.score = top.score;
   card.why = whyText(top.track, card.category, profile, built.picks);
@@ -421,7 +453,7 @@ function removeFromPlaylist(playlistIds, id) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { VIBES, GENRES, CATEGORIES, expandGenres, vibeScore, genreScore,
-    pickedScore, categoryScore, buildResults, rerollResult, skipResult, backSkip,
+    pickedScore, categoryScore, profileFiltered, buildResults, rerollResult, skipResult, backSkip,
     addToPlaylist, addAllToPlaylist, removeFromPlaylist, whyText, norm, enrichTracks };
 }
 
@@ -524,7 +556,7 @@ if (typeof document !== 'undefined') {
     app.innerHTML = `
       <h2>Let's build your profile tonight</h2>
       <p class="sub">Vibes, genre, and songs you feel like listening to — then I pick
-      5 songs from each angle, plus 5 more from your own library.</p>
+      5 new songs from each angle, plus 5 more from your own library.</p>
       <div class="rows">
         ${summaryRow('Vibes', [...state.vibes].join(', '), 'vibes')}
         ${summaryRow('Genre', [...state.genres].join(', '), 'genres')}
@@ -565,8 +597,20 @@ if (typeof document !== 'undefined') {
   function renderSongs() {
     const q = norm(state.query);
     const match = t => !q || t._search.includes(q);
+    const profileList = profileFiltered(tracks,
+      { vibes: [...state.vibes], genres: [...state.genres] });
     let body = '';
-    if (state.tab === 'liked') {
+    if (state.tab === 'profile') {
+      const list = profileList.filter(match);
+      const forWhat = [...state.vibes, ...state.genres].join(' + ');
+      body = (forWhat
+        ? `<p class="sub">Your songs for ${esc(forWhat)} — best matches first.</p>`
+        : '<p class="sub">Pick some vibes or genres first, and your songs that fit will show up here.</p>') +
+        `<div class="list">${list.slice(0, state.showCount).map(songItem).join('')}</div>` +
+        (list.length > state.showCount
+          ? `<button class="ghost" id="more">Show more (${list.length - state.showCount} more)</button>` : '') +
+        (forWhat && !list.length ? '<p class="sub">No songs of yours match that search.</p>' : '');
+    } else if (state.tab === 'liked') {
       const list = liked.filter(match);
       body = `<div class="list">${list.slice(0, state.showCount).map(songItem).join('')}</div>` +
         (list.length > state.showCount
@@ -599,6 +643,7 @@ if (typeof document !== 'undefined') {
       <input class="search" id="search" type="search" placeholder="Search songs, artists, playlists…"
         value="${esc(state.query)}" autocomplete="off">
       <div class="tabs">
+        <button class="tab ${state.tab === 'profile' ? 'on' : ''}" data-tab="profile">For your profile (${profileList.length})</button>
         <button class="tab ${state.tab === 'liked' ? 'on' : ''}" data-tab="liked">Liked songs (${liked.length})</button>
         <button class="tab ${state.tab === 'playlists' ? 'on' : ''}" data-tab="playlists">Playlists (${DATA.playlists.length})</button>
       </div>
@@ -677,10 +722,10 @@ if (typeof document !== 'undefined') {
       ${lastSkip ? `<div class="undoBar"><span>Skipped “${esc(lastSkip.track.title)}”</span>
         <button id="undoSkip">↩ Back</button></div>` : ''}
       ${playlistTray()}`;
-    for (const section of ['any', 'library']) {
+    for (const section of ['new', 'library']) {
       const cards = built.results.map((r, i) => [r, i]).filter(([r]) => r.section === section);
       if (!cards.length) continue;
-      html += `<h3 class="sectionTitle">${section === 'any' ? 'Your 5 picks' : '5 from your library'}</h3>` +
+      html += `<h3 class="sectionTitle">${section === 'new' ? 'Your 5 picks' : '5 from your library'}</h3>` +
         cards.map(([r, i]) => resultCard(r, i)).join('');
     }
     html += `<button class="next" id="again">Build another profile</button>

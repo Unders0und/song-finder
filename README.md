@@ -17,11 +17,14 @@ Not a Muse Space, not on Cloudflare — a static, dependency-free web app.
    K-pop, classical, reggae).
 3. **Songs** — "Can you pick 1 song that you would like to listen?" then
    "Can you pick another?" Pick as many as you can from **all 2,163 liked
-   songs** or **all 202 playlists** (tap a playlist to pick from it), with
-   search across songs, artists and playlists. Picked songs are removable.
+   songs**, **all 202 playlists** (tap a playlist to pick from it), or the
+   **For your profile** tab — your own songs already filtered and ranked by
+   the vibes/genres you picked, best matches first. Search works in every
+   tab; picked songs are removable.
 4. **Build my profile** → **10 recommendations**, all distinct, never a
    song you picked:
-   - **Your 5 picks** — one based on your vibes, one on vibes + picked
+   - **Your 5 picks** — genuinely new songs only (not in your liked songs
+     or any playlist): one based on your vibes, one on vibes + picked
      songs, one on your genre(s), one on genre + picked songs, one on your
      picked songs.
    - **5 from your library** — the same five angles, restricted to songs
@@ -29,7 +32,7 @@ Not a Muse Space, not on Cloudflare — a static, dependency-free web app.
 
 Every card has Spotify + YouTube links, a saved/new label, a why-it-fits
 note, an **Another** reroll (never repeats the card or duplicates another
-card; library cards stay in the library), and Keep / Skip feedback stored
+card; new cards stay new, library cards stay in the library), and Keep / Skip feedback stored
 in localStorage that shapes future picks. **Skip** can be undone with the
 **Back** button (sticky bar naming the skipped song, plus a Back button on
 the card) — Back steps through multiple skips in reverse order, restores
@@ -70,7 +73,7 @@ playlists with the same name).
 
 ## Tests
 
-`node test.js` — 560 checks: vibe/genre counts and coverage, library
+`node test.js` — 1,176 checks: vibe/genre counts and coverage, library
 counts, 10 distinct results across profiles, picked-song exclusion,
 library-only restriction, five-angle ordering, reroll distinctness,
 category scoring using its labeled inputs, skip→Back exact restore
