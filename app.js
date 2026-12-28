@@ -46,6 +46,26 @@ const GENRES = ['Shoegaze','Dream pop','Japanese indie','J-pop','City pop','Voca
   'Soul','Funk','Disco','R&B','Hip-hop','Electronic','Synthwave','Ambient',
   'Trip-hop','Lo-fi','Pop','K-pop','Classical','Reggae'];
 
+/* Similarity groups for the picking screens (approved preview 2026-12-28).
+   Every vibe/genre appears exactly once; order here is display order. */
+const VIBE_GROUPS = [
+  ['Soft & dreamy', ['Dreamy','Floating','Chill','Calm','Cozy','Rainy']],
+  ['Dark & moody', ['Dark','Melancholy','Lonely','Mysterious','Cold','Night']],
+  ['Bright & sunny', ['Bright','Sunny','Morning','Euphoric','Playful','Polished']],
+  ['Warm & tender', ['Warm','Romantic','Nostalgic']],
+  ['Groove & motion', ['Groovy','Driving','Energetic']],
+  ['Edge & intensity', ['Heavy','Angry','Raw','Weird']],
+];
+const GENRE_GROUPS = [
+  ['Japanese', ['Japanese indie','J-pop','City pop','Vocaloid']],
+  ['Dreamy & indie rock', ['Shoegaze','Dream pop','Jangle pop','Indie rock','Alternative rock','Psychedelic','Surf rock']],
+  ['Punk & dark', ['Post-punk','Goth','New wave','Garage rock','Punk']],
+  ['Heavy & classic rock', ['Hard rock','Metal','Classic rock','Blues']],
+  ['Brazilian & roots', ['Brazilian rock','MPB','Bossa nova','Samba','Folk','Country','Reggae']],
+  ['Soul, groove & pop', ['Jazz','Soul','Funk','Disco','R&B','Hip-hop','Pop','K-pop']],
+  ['Electronic & calm', ['Electronic','Synthwave','Trip-hop','Lo-fi','Ambient','Classical']],
+];
+
 const RELATED = {
   'Shoegaze':['Dream pop','Japanese indie'], 'Dream pop':['Shoegaze','Ambient','Japanese indie'],
   'Japanese indie':['J-pop','Dream pop','Shoegaze'], 'J-pop':['City pop','Vocaloid','Japanese indie','Pop'],
@@ -452,7 +472,7 @@ function removeFromPlaylist(playlistIds, id) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { VIBES, GENRES, CATEGORIES, expandGenres, vibeScore, genreScore,
+  module.exports = { VIBES, GENRES, VIBE_GROUPS, GENRE_GROUPS, CATEGORIES, expandGenres, vibeScore, genreScore,
     pickedScore, categoryScore, profileFiltered, buildResults, rerollResult, skipResult, backSkip,
     addToPlaylist, addAllToPlaylist, removeFromPlaylist, whyText, norm, enrichTracks };
 }
@@ -574,17 +594,26 @@ if (typeof document !== 'undefined') {
     if (bn) bn.onclick = buildProfile;
     attachTrayHandlers();
   }
-  function chipScreen(title, sub, items, selected, nextScreen, nextLabel) {
-    app.innerHTML = `<h2>${title}</h2><p class="sub">${sub}</p>
-      <div class="chips">${items.map(x =>
-        `<button class="chip ${selected.has(x) ? 'on' : ''}" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  function chipScreen(title, sub, groups, selected, nextScreen, nextLabel) {
+    app.innerHTML = `<h2>${title}</h2><p class="sub">${sub} <span class="count" id="chipCount"></span></p>
+      ${groups.map(([label, items]) => `<section class="group"><h3>${esc(label)}</h3>
+        <div class="chips">${items.map(x =>
+          `<button class="chip ${selected.has(x) ? 'on' : ''}" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      </section>`).join('')}
       <button class="next" id="next">${nextLabel}</button>
       <button class="back" id="back">Back</button>`;
+    const updateCount = () => {
+      const n = selected.size;
+      document.getElementById('chipCount').textContent = n ? '· ' + n + ' picked' : '';
+      document.getElementById('next').textContent = nextLabel + (n ? ' (' + n + ' picked)' : '');
+    };
     app.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
       const v = b.dataset.chip;
       if (selected.has(v)) selected.delete(v); else selected.add(v);
       b.classList.toggle('on');
+      updateCount();
     });
+    updateCount();
     document.getElementById('next').onclick = () => { state.screen = nextScreen; render(); };
     document.getElementById('back').onclick = () => { state.screen = 'home'; render(); };
   }
@@ -775,9 +804,9 @@ if (typeof document !== 'undefined') {
   function render() {
     if (state.screen === 'home') renderHome();
     else if (state.screen === 'vibes') chipScreen('Pick your vibes',
-      'As many as feel right tonight.', VIBES, state.vibes, 'genres', 'Next — genre');
+      'As many as feel right tonight.', VIBE_GROUPS, state.vibes, 'genres', 'Next — genre');
     else if (state.screen === 'genres') chipScreen('Pick your genre(s)',
-      'One, or a few mixed together.', GENRES, state.genres, 'songs', 'Next — songs');
+      'One, or a few mixed together.', GENRE_GROUPS, state.genres, 'songs', 'Next — songs');
     else if (state.screen === 'songs') renderSongs();
     else if (state.screen === 'results') renderResults();
   }

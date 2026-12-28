@@ -10,6 +10,18 @@ ok(app.GENRES.length >= 30, 'at least 30 genres, got ' + app.GENRES.length);
 ok(new Set(app.VIBES).size === app.VIBES.length, 'vibes deduplicated');
 ok(new Set(app.GENRES).size === app.GENRES.length, 'genres deduplicated');
 
+// Similarity groups cover every vibe/genre exactly once (approved 2026-12-28).
+const groupedVibes = app.VIBE_GROUPS.flatMap(g => g[1]);
+const groupedGenres = app.GENRE_GROUPS.flatMap(g => g[1]);
+ok(app.VIBES.length === 28 && groupedVibes.length === 28, '28 vibes grouped, got ' + groupedVibes.length);
+ok(app.GENRES.length === 41 && groupedGenres.length === 41, '41 genres grouped, got ' + groupedGenres.length);
+ok(new Set(groupedVibes).size === 28 && app.VIBES.every(v => groupedVibes.includes(v)),
+  'vibe groups = all vibes exactly once');
+ok(new Set(groupedGenres).size === 41 && app.GENRES.every(g => groupedGenres.includes(g)),
+  'genre groups = all genres exactly once');
+ok(app.VIBE_GROUPS.every(g => g[0] && g[1].length) && app.GENRE_GROUPS.every(g => g[0] && g[1].length),
+  'every group has a label and items');
+
 const liked = DATA.tracks.filter(t => t.saved);
 const likedPlaylist = DATA.playlists.find(p => p.name === 'Liked Songs');
 ok(liked.length > 2000, 'liked/saved tracks over 2000, got ' + liked.length);

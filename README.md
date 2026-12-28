@@ -5,11 +5,15 @@ Not a Muse Space, not on Cloudflare — a static, dependency-free web app.
 
 ## The flow — "Let's build your profile tonight"
 
-1. **Vibes** — pick from 28 vibes (dreamy, dark, bright, energetic, chill,
+1. **Vibes** — pick from 28 vibes, grouped by similarity (Soft & dreamy,
+   Dark & moody, Bright & sunny, Warm & tender, Groove & motion,
+   Edge & intensity): dreamy, dark, bright, energetic, chill,
    melancholy, groovy, heavy, floating, nostalgic, angry, calm, romantic,
    lonely, euphoric, mysterious, warm, cold, rainy, sunny, night, morning,
    driving, raw, polished, weird, cozy, playful).
-2. **Genre(s)** — pick from 41 genres (shoegaze, dream pop, Japanese indie,
+2. **Genre(s)** — pick from 41 genres, grouped by similarity (Japanese,
+   Dreamy & indie rock, Punk & dark, Heavy & classic rock, Brazilian &
+   roots, Soul/groove/pop, Electronic & calm): shoegaze, dream pop, Japanese indie,
    J-pop, city pop, Vocaloid, post-punk, goth, new wave, indie/alternative/
    garage/punk/hard/classic/surf/psychedelic/jangle rock, Brazilian rock,
    MPB, bossa nova, samba, jazz, blues, folk, country, soul, funk, disco,
@@ -73,7 +77,8 @@ playlists with the same name).
 
 ## Tests
 
-`node test.js` — 1,176 checks: vibe/genre counts and coverage, library
+`node test.js` — 1,181 checks: vibe/genre counts, similarity-group
+coverage (all 28/41 exactly once) and genre coverage, library
 counts, 10 distinct results across profiles, picked-song exclusion,
 library-only restriction, five-angle ordering, reroll distinctness,
 category scoring using its labeled inputs, skip→Back exact restore

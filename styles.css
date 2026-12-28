@@ -10,6 +10,10 @@ h2{font-size:27px;line-height:1.15;margin:14px 0 8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:18px;padding:18px}
 .rowName{font-size:19px;font-weight:900}
 .rowVal{color:var(--muted);font-size:14px;font-weight:700;text-align:right}
+.count{color:var(--accent2);font-weight:800;white-space:nowrap}
+.group{margin-top:18px}
+.group:first-of-type{margin-top:0}
+.group h3{font-size:13px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
 .chips{display:flex;flex-wrap:wrap;gap:9px}
 .chip{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:13px 17px;font-size:16px;font-weight:800;min-height:50px}
 .chip.on{background:var(--accent);color:#fff;border-color:transparent}
