@@ -1,1 +1,1 @@
-{"background_color": "#0d0b16", "description": "Andrew's personal song recommendation app: build your profile tonight, Tonight shelf, Listen mode.", "display": "standalone", "icons": [], "name": "Song Finder", "short_name": "Song Finder", "start_url": "index.html", "theme_color": "#0d0b16"}
+{"background_color": "#070708", "description": "Andrew's personal music library and playlist-building journey.", "display": "standalone", "icons": [], "name": "Active Listening", "short_name": "Active Listening", "start_url": "index.html", "theme_color": "#070708"}

@@ -1,0 +1,327 @@
+# Vision — Andrew, 2026-12-29
+
+Brainstorming in layers. Not necessarily anything that will be
+translated to design yet — this is Andrew's vision, in his words,
+organized only. Do not build from this without his go-ahead.
+
+## Feel
+
+- The app should feel **personal, organized, interactive**.
+- Current homescreen (v2.0 screenshot, 2026-12-29): "sucks. I don't
+  like the colors, the shapes, none of that."
+
+## Taste has layers — the app learns
+
+1. My overall music taste
+2. My music taste for THAT playlist
+3. What I overall hate
+4. What I hate for that playlist
+
+Clarified 2026-12-29: "that playlist" = **the playlist Andrew is
+trying to build at that moment** — the one being built in the app,
+not necessarily an existing Spotify playlist.
+
+## Ways of listening (some ideas)
+
+Playlists are one of the things. We are trying to listen to music — how?
+
+1. Music that has a particular vibe or genre
+2. Music that goes well with a particular collection of songs
+3. Music from a specific artist that has these characteristics
+4. Artists that sound like specific artists, from a particular angle
+
+## Language / context
+
+- "Tonight" nomenclature is too specific — no reason to talk about
+  night if it's day. But night vs day might affect mood, so time of
+  day is a real context factor, not a fixed label.
+
+## Vibes and genres
+
+- Sit down and come up with a good list: not infinite at first glance,
+  but good range.
+- Borrow from Andrew's overall liked songs as a starting point,
+  especially for genre.
+- Vibes need discussing in more depth.
+- Current state (verified 2026-12-29): the 28 vibes / 41 genres in
+  v2.0 are a generic invented list. Library genre tagging is thin —
+  only 215 of 2,163 liked tracks carry genres in the snapshot, mostly
+  default Indie rock / Guitar rock. Deriving his real genre vocabulary
+  from liked songs needs real per-artist/track genre data first.
+
+## Labeling — how the app learns his brain
+
+- Andrew should be able to **tag songs he already liked**, especially
+  within his personal playlists.
+- He should also be able to **tag the playlists themselves**.
+- This is one of the ways the app learns how his brain works: his
+  labels, in his words, on his own music — the vibe vocabulary emerges
+  from labeling instead of being imposed as a predefined list.
+- Clarified 2026-12-29: **a label is a word that describes the song.**
+  Genres: use existing genres, not making anything up. Vibes: start
+  from common / widely used adjectives, and add new ones.
+- Labels can't be too free, otherwise the app might get out of
+  control and Andrew might lose track of the meaning of words.
+  Additions are curated, meanings stay stable.
+- Genres form a **tree**: many genres have a derivative, more specific
+  direction — e.g. "alternative rock" lives inside Rock. (Andrew,
+  2026-12-29; Nova: tree as primary home, cross-links for multi-parent
+  genres like dream pop, since real genres aren't a clean tree.)
+- Tree placement rule (Andrew, 2026-12-29): we start from the parent
+  word when going down the tree — **if a genre doesn't have the word
+  in its name, it doesn't go inside that branch as a starting point.**
+  E.g. alternative rock / indie rock inside Rock; dream pop and
+  synth-pop inside Pop, not Rock; post-punk inside Punk.
+- If a genre has no parent word in its name, it is **top level**
+  (shoegaze, darkwave, grunge…). ~~Organized by a conventional music
+  spectrum~~ — dropped by Andrew same day ("nevermind that lmao").
+- This whole genre-tree system is **"genre compass v1"** (Andrew's
+  name, 2026-12-29): it may change a lot, alternatives may be added.
+- **Affinity system** (Andrew, 2026-12-29): track what sits next to
+  each other sonically, so neighbors aren't lost just because of the
+  name rule. Tree = where it lives; affinity = what it's close to.
+- Compass decisions (Andrew, 2026-12-29):
+  - **Pop is heavily tied to the year it was produced** — 80s J-pop
+    and 2010s J-pop are nothing alike. Era/year is its own dimension,
+    especially for pop.
+  - **Repetition is allowed**: punk rock can sit under both Punk and
+    Rock. Dual-parent by name words is fine.
+  - **Rap vs hip-hop**: rap needs a rapper lol — they stay separate;
+    hip-hop is broader than rap.
+  - **Electropop/hyperpop fused suffix: Andrew conflicted** — yes
+    because easy to find in the tree, no because he thinks more of
+    EDM when he reads it. Resolved 2026-12-29: **fused-suffix rule
+    accepted** — electropop sits under Pop and Electronic
+    (repetition, both name parts count).
+  - **Country is clearly a filter** — Japanese/Brazilian etc. are a
+    filter layer separate from the genre tree, not branches.
+  - Aesthetic words (cyberpunk, goth, oneiric, zef): tricky —
+    **keep them as vibes at least for now**.
+  - Vibe grouping critique (Andrew): doesn't like Warm as its own
+    group while Cold sits under Dark — inconsistent dimensions
+    (temperature vs darkness). Grouping needs consistent logic.
+  - **Groups are good, but hierarchy is important too** (Andrew,
+    2026-12-29) — vibes likely also tree-like: parent vibes with
+    more specific derivatives underneath.
+
+## Picking vibes/genres — beyond chips
+
+- The way to pick vibes and genres has to be better than the cliché
+  chips seen everywhere on the internet.
+- Andrew doesn't exactly hate chips, but they give him the sensation
+  of disorganization, randomness and inconsistency.
+- Maybe an extra layer connecting vibes to visuals — art, images,
+  even paintings — to ground the vibes even more.
+- Maybe a way for Andrew to feed some art into the app once in a while.
+- Clarified 2026-12-29: a strong one is the **playlist cover**; art
+  should also be attachable to **vibes**.
+
+## Selection has layers — three states, not on/off ("Exclusive selection")
+
+Andrew confirmed 2026-12-29: this IS the roadmap item "Exclusive
+selection" — the ability to say what he wants and what he doesn't want.
+
+- Looking for a vibe, Andrew might be saying **"DEFINITELY THIS"**.
+- Not saying it does **not** mean he definitely doesn't want it.
+- **"DEFINITELY NOT THIS"** is its own explicit statement.
+- So selection needs these layers: definitely this / unspecified
+  (neutral, still allowed) / definitely not this. Silence is not a no.
+
+## Shelf, saving, and why-not tagging
+
+- Unknown if the shelf stays, but **"deal 9 more" must not repeat**
+  what was there before.
+- At any point while looking for a song, Andrew should be able to
+  **save something for later**.
+- Or quickly tag it as **primarily / too much of a specific vibe or
+  genre**, so the app knows *why* it shouldn't be there — rejection
+  with a reason, not just a no.
+
+## Library areas are not locked behind picking
+
+- Search / Liked / Playlists / Artists (whatever form they take)
+  should not be locked behind the song-picking flow.
+- They should be available at any time, so Andrew can go to them,
+  study their vibes and genres, and label them himself.
+- Maybe even add dedicated genre and vibes areas.
+
+## Choosing vs auditioning — the transition is weird
+
+- Hitting "build my profile" after choosing songs feels like being
+  back at choosing stuff, when actually you're going to **audit the
+  recommendations**. The two phases blur together.
+- While choosing songs that match the playlist being built, Andrew
+  might actually be choosing stuff he wants to hear right now — find
+  a way to **integrate chosen songs into the final playlist**.
+- Auditioning one by one (preview) is quite nice, but feels very
+  disconnected from "see all songs": can't preview all of them there,
+  and the listen view only says e.g. "based on your vibes — new for
+  you", ignoring picked songs, genres, etc.
+- The buttons there look ugly, convoluted and confusing.
+- The infinite list of skipped songs is not helpful and looks awful;
+  better workarounds exist: going back during auditioning is already
+  an "undo skip", and keeping a song for later should be **save it
+  somewhere**, not a skipped list.
+
+## Where playlists live
+
+- Playlists being built **stay in the app** — Andrew feels his app
+  will be better at organizing stuff.
+- But they can **export**, especially because playback integration
+  quality is still uncertain.
+- In an ideal version, **the app will be the music player**.
+
+## Recommendation shape
+
+- The **5 genuinely new + 5 from his library** split: Andrew still
+  likes that (2026-12-29). It survives into this vision.
+- The five angles (vibes / vibes+picks / genre / genre+picks / picks)
+  were Andrew's methodical way of saying all of these things are
+  equally important. Open question whether equal weight survives once
+  the app learns his layers — Nova's take: angles as guaranteed
+  variety/explainability early, weights learnable later, DEFINITELY
+  THIS should outweigh unspecified. Andrew agreed 2026-12-29: keep
+  equal angles as a **fallback**.
+
+## Name
+
+- "Song Finder" is not a very good name; need something better.
+- Candidate floating in Andrew's head: **"Active Listening"**.
+
+## Labels/playlists model (2026-12-29)
+- A playlist can also be one built before in the app and saved —
+  saved app playlists are full playlists, reopenable/buildable.
+- Existing Spotify playlists are **as important as app-built ones**
+  (Andrew corrected himself 2026-12-29; not mere reference): he will
+  label them and train the app based on them as well.
+- Tagging a song inside a playlist has **two dimensions**: its
+  function in that playlist is one of the "arms" of that song, but
+  not necessarily all of it. A song has multiple arms; each playlist
+  context reveals/uses one.
+- Playlist tags **flow down** to songs: it's something the songs
+  have in common, at the very least when they are together.
+  (Inherited/contextual tag, distinct from a song's own arm tag.)
+- **Tag strength/levels matter**: in conversation many people would
+  choose the same word for a song (the primary layer); paying
+  attention reveals other layers. Layers are equally important to
+  describe the song, but there are levels to it.
+- **No sliders** — "awful, fake science and fake art" (Andrew).
+  Levels are qualitative, never percentage sliders.
+- DEFINITELY NOT THIS scope is not fixed: there should be a time
+  and place to say "definitely not this [right now]" or "[never]".
+  Scope is part of the statement, chosen in context.
+- "[Right now]" means especially **for the playlist at hand**. When
+  a song is not right for that playlist, that's the best moment to
+  say why not AND point it toward what it actually sounds like, so
+  it floats in that direction when Andrew is in THAT mood.
+  Rejection = routing, not disposal.
+- Save-for-later = floating in a direction (toward a mood/label),
+  PLUS a plain **"listen later" backlog** just for fun.
+
+## Home / design language (2026-12-29)
+- The app is **50% library, 50% navigation** (discovery, building,
+  labeling). Home must serve both halves.
+- **Library first.** Maybe **2 bottom buttons: Library, Navigation**.
+- Library **starts with playlists**.
+- Playlists present as a **list with cover + names**. Where labels
+  go on that list: not sure yet.
+- Background images like the guitar app's image backgrounds —
+  definitely implement one way or another.
+- Design must NOT assume a certain taste/vibe (which might change):
+  **neutral**, giving space to feel where he is and adapt to current
+  mood; fits the playlist and song in-context. The art carries the
+  vibe, the chrome stays neutral.
+- Neutral base: **dark, and follows the art**.
+- Home preview 2026-12-29: **close in terms of design**; organization
+  not ranked yet.
+- Library needs dimensions/groups: **playlists, artists, genres,
+  vibes, search, liked songs, listen later** — like system stuff.
+- System stuff (Liked/Listen later) tucked, occupying less space.
+- **Albums** is also a Library dimension.
+- Library preview v3 liked (2026-12-29). Needs the good options:
+  **reordering, renaming, sorting, folders**.
+- Folders can hold **anything per context**.
+- Extra dimension: **Collections** — where artists, albums, genres
+  and vibes can coexist in one collection.
+- Navigation preview liked (2026-12-29). Add a **"discover song"**
+  button for hunting just 1 song.
+- 5 new + 5 yours clarification (2026-12-29): it's part of the
+  process and the options when building a playlist — doesn't
+  necessarily mean keeping them. (Earlier "still like that" stands
+  as liking the option/process.)
+- **Playlist building is a journey**, not sections/funnel. Many
+  starting points: sometimes name, sometimes image, more often a
+  song, then develop vibes. Recommendations get better as journey
+  progresses. Start anywhere; by the end, songs/vibes/genres are
+  defined. Songs picked during process are options to add to final
+  playlist.
+- **Feeding art is a separate interaction**, not specifically during
+  playlist creation: Andrew feeds images and labels them; they
+  decorate the app, give visuals to vibes/genres/playlists, and app
+  can recommend images for a playlist from what he fed so far when
+  he has no specific one to upload right away.
+- The journey can also **start from the library** (a song, playlist,
+  artist, album, collection already there).
+- Journey entry buttons: must look/feel different, but NOT by
+  presupposing content (no screaming "DREAMY"/"ROCK TREE" before he
+  decided) and NOT random colors (purple+green awful together).
+  Neutral principle applies to entry doors too.
+- Journey entry: all 5 buttons **equally important, hierarchically
+  different, different but harmonious**.
+- Journey feel reference: **Chrono Trigger portal** — jump in, see
+  the portal, don't know where you're going. Some of that unknown/
+  wonder in the journey entry.
+- Build journey page = **5 tabs you swipe through** (song, vibes,
+  genre, name, image). Start on song, do the thing, go to vibes,
+  come back, genre, etc. **Recommendations on each page change
+  based on what is happening on all tabs** — shared journey state.
+- **Song tab**: search bar + recommendations from songs. Layers:
+  liked songs filtered by current vibes/genre/name/image; full
+  library (all liked, playlists organized). Choosing songs he wants
+  to hear from his library: filtered library deals groups of songs,
+  keep some, kick some out, refresh, repeat (like deal-9, no repeats).
+  Bottom half: recommendations appearing, reacting to everything on
+  each refresh; same refresh gesture as filtered library.
+- Filtered library and recommendations share the **same layout**;
+  **separate deal-more buttons** (one for library, one for recs).
+- Vibes tab v1 rejected: looks like chips again; "how do I say no?"
+  must be obvious. Exclusive selection interaction needs explicit
+  THIS / NOT THIS mechanics, not chip toggling.
+- Exclusive selection mechanic: **tap for YES, hold for NO**
+  (Andrew, 2026-12-29). Unsaid = neutral.
+- Vibes layout settled for now: **chips, organized** — dimensions as
+  groups, parent first, flavors after; tap YES fills, hold NO
+  strikes, unsaid outline. (Chips were the problem when random/
+  unorganized, not chips themselves.)
+- Genre tab smarter: affinity "close" neighbors appear **around
+  every tap** (each stated genre surfaces its close genres).
+- Recommendations always **two layers**: (1) based on this tab only
+  (songs/vibes/genre/name/image), (2) **default: full journey**.
+  So starting point regret doesn't lose the single-context popular
+  recommendations when journey gets too specific.
+- Build journey tabs settled in preview (2026-12-29): Song (search,
+  filtered library layers, deal groups keep/kick, recs bottom same
+  layout, separate deal buttons), Vibes (organized chips, tap YES
+  hold NO), Genre (organized chips, close neighbors around every
+  tap, country/era), Name (words feed journey), Image (fed art,
+  suggestions). Recommendations two layers everywhere: full journey
+  default + this-tab-only.
+- Playlist/journey-end must distinguish: **NEW for you**, **FROM
+  your library**, **Reference Songs** (picked on Song tab during
+  journey).
+- Reference Songs: all songs picked from library during journey;
+  choose which go in final playlist.
+- From your library: suggestions; refresh individually or whole
+  list; keep specific ones into final playlist.
+- New for you: same mechanic as From your library.
+- Label / Discover / Discover song interiors parked 2026-12-29.
+
+## Built — v3.0 (2026-12-29)
+Andrew asked to build the new version with what was settled. Shipped
+scope: Library/Navigation, 5-tab journey (Song/Vibes/Genre/Name/Image),
+two-layer recommendations, tap YES / hold NO, close genres around every
+tap, Reference/Library/New journey end, fed art, listen-later/floating,
+folders/collections/sort/rename/reorder subset. Still parked: Label,
+Discover, Discover song interiors; vibes research/tweaking; Albums
+dimension (snapshot has no album names); era filtering (no release
+years in snapshot); real Spotify playlist creation (no auth route).

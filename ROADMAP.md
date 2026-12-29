@@ -1,0 +1,43 @@
+# Song Finder roadmap
+
+Parked items Andrew named. "Roadmap" means park it, not build it.
+Definitions marked *inferred* are Nova's guess until Andrew confirms.
+
+## Discuss first
+
+- **Improve shuffle shelf** (Andrew, 2026-12-29) — Tonight shelf shuffle
+  needs improvement; specifics not yet said. Ask what felt wrong
+  (repeats? weak matches? button placement? deal size?) before previewing.
+- **Skip / Another labels** (Andrew, 2026-12-29: "I'll tweak this later")
+  — Skip is remembered/excluded until undo/reset; Another is a neutral
+  reroll with no memory. Labels don't say that; rename later
+  (e.g. "Not for me" / "Show another") — his wording, his timing.
+- **Keep chosen songs as a playlist as well** (Andrew, 2026-12-29) —
+  *inferred:* the songs he picks as seeds while building his profile
+  should also be kept as their own playlist, alongside the
+  recommendations playlist. Confirm chosen = picked seed songs, and
+  whether it should merge with kept recommendations or stay separate.
+
+- **Exclusive selection** (Andrew, 2026-12-29, defined same day) — the
+  ability to say what he wants and what he doesn't want: DEFINITELY
+  THIS / unspecified-neutral (silence is not a no) / DEFINITELY NOT
+  THIS. See VISION.md. Design still to discuss/preview.
+- **Poker mode** (Andrew, 2026-12-29, defined same day) — a funny little
+  mode from Nova's "deal 9 more" wording: songs are cards, trying to
+  make a strong hand, and Andrew judges the app's outcome — final hand
+  rated like "that's a Royal Straight Flush" or "that's a pair".
+  Just a fun idea, not core flow.
+
+## Tests / verdicts (separate from build list)
+
+- v2.0 (2026-12-29) on Andrew's phone: visual check + whether picking
+  and judging recommendations actually feel better. Verdict pending.
+
+- **Vibes research + tweaking** (Andrew, 2026-12-29) — vibe compass
+  v1 is a draft; later research/tweaking session needed before it
+  hardens. Genre/vibe vocabulary files in vocab/.
+
+## Parked 2026-12-29 (design later, do not build)
+- Label door interior design.
+- Discover door interior design.
+- Discover song door interior design.

@@ -353,4 +353,94 @@ console.log('vibes', app.VIBES.length, '| genres', app.GENRES.length,
 const demo = app.buildResults(DATA, profiles[0], null);
 demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.track.title, '—', r.track.artist,
   (r.track.saved || r.track.library) ? '(library)' : '(new)', '|', r.why));
+
+/* ---- v3.0 journey logic ---- */
+{
+  // Exclusive selection: tap YES, hold NO, unsaid neutral.
+  let m = {};
+  m = app.toggleExclusive(m, 'Dark', 'tap');
+  ok(m.Dark === 'yes', 'tap says YES');
+  m = app.toggleExclusive(m, 'Dark', 'tap');
+  ok(!('Dark' in m), 'tap again unsays');
+  m = app.toggleExclusive(m, 'Dark', 'hold');
+  ok(m.Dark === 'no', 'hold says NO');
+  m = app.toggleExclusive(m, 'Dark', 'hold');
+  ok(!('Dark' in m), 'hold again unsays');
+  m = app.toggleExclusive({ Dark: 'no' }, 'Dark', 'tap');
+  ok(m.Dark === 'yes', 'tap over NO says YES');
+
+  // Compass + branches cover vocabularies exactly.
+  ok(app.VIBE_COMPASS.length === 6, 'six vibe dimensions incl situations');
+  ok(app.COMPASS_WORDS.includes('Dark') && app.COMPASS_WORDS.includes('oneiric'),
+    'compass words present');
+  const branched = app.GENRE_BRANCHES.flatMap(b => b[1]);
+  ok(branched.length === 41 && new Set(branched).size === 41 &&
+     app.GENRES.every(g => branched.includes(g)), 'genre branches = 41 genres once');
+  ok(app.closeGenres('Alternative rock').length >= 2, 'close genres exist');
+
+  // Name words feed the journey.
+  const words = app.parseNameWords('Rainy Night');
+  ok(words.includes('Rainy') && words.includes('Night'), 'name words parsed: ' + words);
+  ok(app.parseNameWords('真夜中のシャワー').includes('Midnight'), 'Japanese name words parsed');
+
+  const tracks = app.enrichTracks(DATA);
+  const byId = new Map(tracks.map(t => [t.id, t]));
+  const j = app.newJourney();
+  j.vibes = { Dark: 'yes', Bright: 'no' };
+  j.genres = { 'Post-punk': 'yes', Metal: 'no' };
+  j.name = 'Rainy Night';
+  j.referenceIds = [find('A Forest') ? find('A Forest').id : liked[0].id];
+
+  // Two layers: full journey vs this-tab-only differ in scope.
+  const full = app.journeyContext(j, null, byId, []);
+  const vibesOnly = app.journeyContext(j, 'vibes', byId, []);
+  const genreOnly = app.journeyContext(j, 'genre', byId, []);
+  const songOnly = app.journeyContext(j, 'song', byId, []);
+  ok(full.yesGenres.includes('Post-punk') && full.yesVibes.includes('Dark') &&
+     full.picks.length === 1, 'full journey sees all tabs');
+  ok(vibesOnly.yesGenres.length === 0 && vibesOnly.picks.length === 0 &&
+     vibesOnly.yesVibes.includes('Dark'), 'vibes-only layer isolated');
+  ok(genreOnly.yesVibes.length === 0 && genreOnly.yesGenres.includes('Post-punk'),
+    'genre-only layer isolated');
+  ok(songOnly.yesVibes.length === 0 && songOnly.picks.length === 1,
+    'song-only layer isolated');
+  ok(full.yesVibes.includes('Rainy'), 'name words in full journey');
+
+  // Hard fence in both layers.
+  for (const ctx of [full, vibesOnly, genreOnly, songOnly]) {
+    const newPool = app.recommendPool(tracks, ctx, 'new', j, []);
+    const libPool = app.recommendPool(tracks, ctx, 'library', j, []);
+    ok(newPool.every(t => !t.saved && !t.library), 'new pool fence holds');
+    ok(libPool.every(t => t.saved || t.library), 'library pool fence holds');
+    ok(!newPool.some(t => j.referenceIds.includes(t.id)), 'reference never suggested');
+  }
+  // DEFINITELY NOT genre is pushed down hard.
+  const metal = tracks.find(t => t._genres.includes('Metal'));
+  const noMetal = app.journeyContext(Object.assign(app.newJourney(),
+    { genres: { Metal: 'no' } }), null, byId, []);
+  const neutral = app.journeyContext(app.newJourney(), null, byId, []);
+  ok(app.journeyScore(metal, noMetal) < app.journeyScore(metal, neutral),
+    'DEFINITELY NOT genre penalized');
+
+  // Deal without repeats.
+  const pool = app.recommendPool(tracks, full, 'library', j, []);
+  let seed = 42;
+  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const seen = [];
+  for (let round = 0; round < 4; round++) {
+    const dealt = app.dealRanked(pool, seen, 9, rng);
+    ok(dealt.length === 9, 'deal 9 round ' + round);
+    ok(dealt.every(t => !seen.includes(t.id)), 'deal no repeats round ' + round);
+    ok(new Set(dealt.map(t => t.id)).size === 9, 'deal distinct round ' + round);
+    seen.push(...dealt.map(t => t.id));
+  }
+  // Reference/final selection toggles.
+  let finalIds = app.toggleInList([], 'x');
+  ok(finalIds.includes('x'), 'final add');
+  finalIds = app.toggleInList(finalIds, 'x');
+  ok(!finalIds.includes('x'), 'final remove');
+  const sug = app.nameSuggestions(j, DATA.playlists.map(p => p.name));
+  ok(sug.fromJourney.length >= 1 && sug.style.length >= 1, 'name suggestions exist');
+}
+console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);
