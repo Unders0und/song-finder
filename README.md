@@ -1,93 +1,117 @@
 # Song Finder
 
-Andrew's personal song recommendation app. Private project, just for him.
-Not a Muse Space, not on Cloudflare — a static, dependency-free web app.
+Andrew's personal song recommendation app. **v2.0 · 2026-12-29.**
+Live at https://unders0und.github.io/song-finder/ (public GitHub repo
+Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
+on Cloudflare — a static, dependency-free web app. English UI only.
 
 ## The flow — "Let's build your profile tonight"
 
-1. **Vibes** — pick from 28 vibes, grouped by similarity (Soft & dreamy,
-   Dark & moody, Bright & sunny, Warm & tender, Groove & motion,
-   Edge & intensity): dreamy, dark, bright, energetic, chill,
-   melancholy, groovy, heavy, floating, nostalgic, angry, calm, romantic,
-   lonely, euphoric, mysterious, warm, cold, rainy, sunny, night, morning,
-   driving, raw, polished, weird, cozy, playful).
-2. **Genre(s)** — pick from 41 genres, grouped by similarity (Japanese,
-   Dreamy & indie rock, Punk & dark, Heavy & classic rock, Brazilian &
-   roots, Soul/groove/pop, Electronic & calm): shoegaze, dream pop, Japanese indie,
-   J-pop, city pop, Vocaloid, post-punk, goth, new wave, indie/alternative/
-   garage/punk/hard/classic/surf/psychedelic/jangle rock, Brazilian rock,
-   MPB, bossa nova, samba, jazz, blues, folk, country, soul, funk, disco,
-   R&B, hip-hop, electronic, synthwave, ambient, trip-hop, lo-fi, pop,
-   K-pop, classical, reggae).
-3. **Songs** — "Can you pick 1 song that you would like to listen?" then
-   "Can you pick another?" Pick as many as you can from **all 2,163 liked
-   songs**, **all 202 playlists** (tap a playlist to pick from it), or the
-   **For your profile** tab — your own songs already filtered and ranked by
-   the vibes/genres you picked, best matches first. Search works in every
-   tab; picked songs are removable.
-4. **Build my profile** → **10 recommendations**, all distinct, never a
-   song you picked:
-   - **Your 5 picks** — genuinely new songs only (not in your liked songs
-     or any playlist): one based on your vibes, one on vibes + picked
-     songs, one on your genre(s), one on genre + picked songs, one on your
-     picked songs.
-   - **5 from your library** — the same five angles, restricted to songs
-     already in your liked songs or any of your playlists.
+1. **Profile (one screen)** — pick vibes (28, grouped by similarity) and
+   genre(s) (41, grouped) together. Both skippable; you can build from
+   songs alone.
+2. **Songs** — "Can you pick 1 song that you would like to listen?" then
+   "Can you pick another?" Pick as many as you can. The main road is the
+   **Tonight shelf**: 9 of his own songs matching the profile, album-art
+   cards, tap to pick/unpick, **Shuffle shelf** deals 9 more without
+   losing picks. Backup tabs: **Search** (all library, debounced, focus
+   never lost), **Liked**, **Playlists**, **Artists**. A whole playlist
+   or artist can be **seeded** instead of/in addition to songs; seeds
+   influence the picks-based angles through their tracks' genres, vibes
+   and artists. The picked bar is always visible with removable chips.
+3. **Listen mode** — one song at a time (n/10), embedded Spotify player
+   so he can press play without leaving, why-it-fits + angle + New/Library
+   label, Keep / Skip / Another / Back in fixed slots (Back disabled,
+   never vanished; multi-skip undo restores the exact song).
+4. **Summary** — all 10: **Your 5 picks** (genuinely new songs only, not
+   in liked or any playlist) + **5 from your library**, same five angles
+   each (vibes / vibes+picks / genre / genre+picks / picks), never a
+   picked song, rerolls keep the new-vs-library fence and distinctness.
+   Playlist tray (Keep one by one, remove, Copy Spotify links, Clear
+   with exact-scope confirm), **Build playlist — add all 10** deduped,
+   skipped list with Undo/Reset (never silently banned forever),
+   **Save this profile** for another night (home shows saved profiles,
+   one-tap reuse, delete with confirm), **Build another profile** with
+   exact-scope confirm before wiping.
 
-Every card has Spotify + YouTube links, a saved/new label, a why-it-fits
-note, an **Another** reroll (never repeats the card or duplicates another
-card; new cards stay new, library cards stay in the library), and Keep / Skip feedback stored
-in localStorage that shapes future picks. **Skip** can be undone with the
-**Back** button (sticky bar naming the skipped song, plus a Back button on
-the card) — Back steps through multiple skips in reverse order, restores
-the exact song, and undoes its skip penalty. **Keep** adds the song to
-**Your playlist**, a visible in-page playlist built one song at a time
-(persisted in localStorage, removable songs, clear, Copy Spotify links to
-turn it into a real Spotify playlist — the static file can't create one
-itself). **Build playlist — add all 10** adds all 10 current
-recommendations at once, deduped.
+## Design system (guitar-app discipline)
 
-## Run it
+One primary button per screen, always in the fixed bottom bar above the
+safe area; Back 48px top-left to the previous step; chips 48px with
+picked counts; fixed-size rows/cards; Keep · Skip · Another · Back in
+fixed equal slots on every card; danger is pink-outlined and always
+confirms with the exact scope (Cancel deletes nothing, backdrop =
+Cancel); in-place updates + scroll preservation so nothing jumps under
+the finger; `aria-pressed`/`aria-selected`; press feedback; Android
+safe-area + margin above the bottom navigation. Version label in the
+footer (v2.0 · 2026-12-29).
 
-- **Phone / anywhere:** open `song-finder.html` — one self-contained file
-  with all data embedded. No server, no login, no API keys.
-- **PC / PWA:** serve this folder and open `index.html`, e.g.
-  `python3 -m http.server 8765` then http://127.0.0.1:8765/
+Album art is lazy-fetched per visible song/playlist from Spotify oEmbed
+(`https://open.spotify.com/oembed?url=…`, CORS `*`), cached in
+localStorage, over a fixed-aspect initials placeholder so loading never
+shifts layout; offline it just stays initials.
 
 ## Data model (honest snapshot, no live auth)
 
-There is no backend and no Spotify/YouTube login in the app. `data.js`
-(embedded in `song-finder.html`) is a snapshot taken 2026-12-28 through
-Nova's Spotify connection, fully paginated (every playlist followed to
-the last page): all 202 of Andrew's playlists, 2,163 liked songs and
-5,391 unique library tracks, plus a curated catalog of candidate songs
-(81 verified; 17 turned out to already be in the full library, leaving
-64 new), each
-verified by exact title + artist search on Spotify and tagged with
-genre / language / vibe / situation. Candidate coverage spans jazz, bossa,
-samba, MPB, soul, funk, R&B, hip-hop, ambient, folk, blues, classical,
-K-pop, lo-fi, metal, punk, surf, goth, new wave, psychedelic, trip-hop,
-city pop/J-pop, pop, reggae and country. Wrong-artist search matches
-(covers) were excluded rather than substituted.
+No backend, no Spotify/YouTube login in the app. `data.js` (embedded in
+`song-finder.html`):
 
-To refresh: ask Nova to re-snapshot the playlists and candidate catalog,
-regenerate `data.js`, rebuild `song-finder.html`, and push a new commit.
-Playlists are identified by Spotify URI, not name (Andrew has two
-playlists with the same name).
+- **Library snapshot 2026-12-28**, fully paginated through Nova's
+  Spotify connection: all 202 playlists, 2,163 liked songs, 5,391
+  unique library tracks.
+- **New-song catalog: 589 candidates** (was 64). The original 64
+  hand-verified candidates plus 525 collected 2026-12-29 via Spotify
+  playlist search per genre (top relevant public playlists, playable
+  non-saved tracks), excluding anything in his library by track id and
+  by normalized title+artist, deduped, artist-capped. Coverage: all 41
+  genres, ~13 each (Country 11, Hip-hop 12 in the added set). Tagging is
+  honest source-query tagging: `genres` = the genre playlist(s) it came
+  from, `vibe` = a genre-level default vector, `lang` only where the
+  genre implies it (Japanese/Portuguese/Korean), else null.
+
+To refresh: ask Nova to re-snapshot the library (always paginate Liked,
+every playlist, and the playlist list until `next` is absent) and/or
+grow the candidate catalog the same way, regenerate `data.js`, rebuild,
+push. Playlists are identified by Spotify URI, not name.
+
+Keep/Skip feedback, the in-page playlist, saved profiles and the art
+cache live in localStorage on his device.
+
+## Run it
+
+- **Phone / anywhere:** https://unders0und.github.io/song-finder/ or
+  open `song-finder.html` — one self-contained file, no server/login.
+- **PC / PWA:** serve this folder and open `index.html`, e.g.
+  `python3 -m http.server 8765` then http://127.0.0.1:8765/
 
 ## Tests
 
-`node test.js` — 1,181 checks: vibe/genre counts, similarity-group
-coverage (all 28/41 exactly once) and genre coverage, library
-counts, 10 distinct results across profiles, picked-song exclusion,
-library-only restriction, five-angle ordering, reroll distinctness,
-category scoring using its labeled inputs, skip→Back exact restore
-(including multi-skip reverse order and penalty undo), and Keep /
-Build-playlist dedupe. `node build.js` rebuilds `song-finder.html`.
+`node test.js` — 1,247 checks: 28/41 similarity groups exactly once,
+library counts (2,163 / 202 / 5,391), new pool ≥ 400 with per-genre
+coverage and zero library overlap (id and title+artist), 10 distinct
+results across profiles incl. 60 random profiles, picked exclusion,
+new/library fence through rerolls and skips, five-angle ordering,
+category scoring using its labeled inputs, profile-filtered shelf pool,
+Tonight shelf dealing (9, library-only, profile-matched, shuffle
+excludes picks, ≤2/artist, liked fallback), playlist/artist seed
+scoring and seed-only builds, saved-profile serialize/parse round-trip
+and validation, skip→Back exact restore (multi-skip reverse order,
+penalty undo), Keep/Build-playlist dedupe. `node build.js` rebuilds
+`song-finder.html`.
+
+UI verified with a jsdom DOM walk (65 checks: home → profile chips →
+shelf pick/shuffle → artist/playlist seeds → search focus → build →
+Listen keep/skip/back/another/next → summary → save profile → confirm
+Cancel paths for clear/delete/build-another → load profile → back
+chain). No headless browser exists on the VM, so no true phone-viewport
+render/screenshot verification — CSS is fixed-size/no-overflow by
+construction and needs Andrew's phone as the final check.
 
 ## Files
 
-- `song-finder.html` — single-file build (data + CSS + JS embedded)
 - `index.html`, `styles.css`, `app.js`, `data.js`, `manifest.webmanifest`
-  — the same app as separate files for local serving / PWA install
+  — the app as separate files (GitHub Pages serves these)
+- `song-finder.html` — single-file build (data + CSS + JS embedded)
+- `build.js` — rebuilds the single file
 - `test.js` — logic tests
+- `audit/` — 2026-12-28 audit + fixed-design preview that v2.0 implements

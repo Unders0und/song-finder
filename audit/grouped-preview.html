@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Finder — grouped vibes &amp; genres preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0d0b16;--surface:#1a1628;--surface2:#241d38;--text:#f2eefc;--muted:#a79fc0;--accent:#8b6fe8;--accent2:#e88bb0;--border:#342b52}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(120% 60% at 50% 0%,#2a1f4d 0%,var(--bg) 60%);color:var(--text);min-height:100vh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:0 0 4px}
+.note{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 18px}
+.phones{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{flex:1 1 340px;max-width:430px;min-width:300px}
+h2{font-size:27px;line-height:1.15;margin:14px 0 8px}
+.sub{color:var(--muted);line-height:1.45;margin:0 0 6px}
+.count{color:var(--accent2);font-weight:800;white-space:nowrap}
+.group{margin-top:18px}
+.group h3{font-size:13px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:13px 17px;font-size:16px;font-weight:800;min-height:50px}
+.chip.on{background:var(--accent);color:#fff;border-color:transparent}
+.next{font:inherit;cursor:pointer;width:100%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:18px;padding:17px;font-size:17px;font-weight:900;margin-top:22px;min-height:56px}
+.back{font:inherit;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:14px 0 0;font-size:15px;font-weight:700}
+</style></head><body><div class="wrap">
+<h1>Grouped vibes &amp; genres — preview</h1>
+<p class="note">Preview only, not shipped. Same chips, same multi-pick — just grouped by similarity with headings. Tap chips to toggle; the picked count updates.</p>
+<div class="phones">
+<div class="phone" id="vibes">
+      <h2>Pick your vibes</h2>
+      <p class="sub">As many as feel right tonight. <span class="count" data-count></span></p>
+      <section class="group"><h3>Soft & dreamy</h3><div class="chips"><button class="chip on" data-chip>Dreamy</button><button class="chip" data-chip>Floating</button><button class="chip" data-chip>Chill</button><button class="chip" data-chip>Calm</button><button class="chip" data-chip>Cozy</button><button class="chip" data-chip>Rainy</button></div></section><section class="group"><h3>Dark & moody</h3><div class="chips"><button class="chip" data-chip>Dark</button><button class="chip" data-chip>Melancholy</button><button class="chip" data-chip>Lonely</button><button class="chip" data-chip>Mysterious</button><button class="chip" data-chip>Cold</button><button class="chip on" data-chip>Night</button></div></section><section class="group"><h3>Bright & sunny</h3><div class="chips"><button class="chip" data-chip>Bright</button><button class="chip" data-chip>Sunny</button><button class="chip" data-chip>Morning</button><button class="chip" data-chip>Euphoric</button><button class="chip" data-chip>Playful</button><button class="chip" data-chip>Polished</button></div></section><section class="group"><h3>Warm & tender</h3><div class="chips"><button class="chip" data-chip>Warm</button><button class="chip" data-chip>Romantic</button><button class="chip" data-chip>Nostalgic</button></div></section><section class="group"><h3>Groove & motion</h3><div class="chips"><button class="chip" data-chip>Groovy</button><button class="chip" data-chip>Driving</button><button class="chip" data-chip>Energetic</button></div></section><section class="group"><h3>Edge & intensity</h3><div class="chips"><button class="chip" data-chip>Heavy</button><button class="chip" data-chip>Angry</button><button class="chip" data-chip>Raw</button><button class="chip" data-chip>Weird</button></div></section>
+      <button class="next" data-next data-label="Next — genre">Next — genre</button>
+      <button class="back">Back</button>
+    </div>
+<div class="phone" id="genres">
+      <h2>Pick your genre(s)</h2>
+      <p class="sub">One, or a few mixed together. <span class="count" data-count></span></p>
+      <section class="group"><h3>Japanese</h3><div class="chips"><button class="chip on" data-chip>Japanese indie</button><button class="chip" data-chip>J-pop</button><button class="chip" data-chip>City pop</button><button class="chip" data-chip>Vocaloid</button></div></section><section class="group"><h3>Dreamy & indie rock</h3><div class="chips"><button class="chip on" data-chip>Shoegaze</button><button class="chip" data-chip>Dream pop</button><button class="chip" data-chip>Jangle pop</button><button class="chip" data-chip>Indie rock</button><button class="chip" data-chip>Alternative rock</button><button class="chip" data-chip>Psychedelic</button><button class="chip" data-chip>Surf rock</button></div></section><section class="group"><h3>Punk & dark</h3><div class="chips"><button class="chip" data-chip>Post-punk</button><button class="chip" data-chip>Goth</button><button class="chip" data-chip>New wave</button><button class="chip" data-chip>Garage rock</button><button class="chip" data-chip>Punk</button></div></section><section class="group"><h3>Heavy & classic rock</h3><div class="chips"><button class="chip" data-chip>Hard rock</button><button class="chip" data-chip>Metal</button><button class="chip" data-chip>Classic rock</button><button class="chip" data-chip>Blues</button></div></section><section class="group"><h3>Brazilian & roots</h3><div class="chips"><button class="chip" data-chip>Brazilian rock</button><button class="chip" data-chip>MPB</button><button class="chip" data-chip>Bossa nova</button><button class="chip" data-chip>Samba</button><button class="chip" data-chip>Folk</button><button class="chip" data-chip>Country</button><button class="chip" data-chip>Reggae</button></div></section><section class="group"><h3>Soul, groove & pop</h3><div class="chips"><button class="chip" data-chip>Jazz</button><button class="chip" data-chip>Soul</button><button class="chip" data-chip>Funk</button><button class="chip" data-chip>Disco</button><button class="chip" data-chip>R&B</button><button class="chip" data-chip>Hip-hop</button><button class="chip" data-chip>Pop</button><button class="chip" data-chip>K-pop</button></div></section><section class="group"><h3>Electronic & calm</h3><div class="chips"><button class="chip" data-chip>Electronic</button><button class="chip" data-chip>Synthwave</button><button class="chip" data-chip>Trip-hop</button><button class="chip" data-chip>Lo-fi</button><button class="chip" data-chip>Ambient</button><button class="chip" data-chip>Classical</button></div></section>
+      <button class="next" data-next data-label="Next — songs">Next — songs</button>
+      <button class="back">Back</button>
+    </div>
+</div></div>
+<script>
+document.querySelectorAll('.phone').forEach(function(phone){
+  var count=phone.querySelector('[data-count]'), next=phone.querySelector('[data-next]');
+  function update(){
+    var n=phone.querySelectorAll('.chip.on').length;
+    count.textContent=n?('· '+n+' picked'):'';
+    next.textContent=next.dataset.label+(n?(' ('+n+' picked)'):'');
+  }
+  phone.querySelectorAll('[data-chip]').forEach(function(chip){
+    chip.addEventListener('click',function(){chip.classList.toggle('on');update();});
+  });
+  update();
+});
+</script></body></html>

@@ -12,7 +12,9 @@ html = html.replace('<script src="data.js"></script>',
   () => '<script>\n' + read('data.js') + '\n</script>');
 html = html.replace('<script src="app.js"></script>',
   () => '<script>\n' + read('app.js') + '\n</script>');
-if (html.includes('src="') || html.includes('href="styles') || html.includes('href="manifest')) {
+// Only shell references count: app.js legitimately contains Spotify embed
+// iframe / oEmbed img src strings at runtime.
+if (html.includes('<script src=') || html.includes('href="styles') || html.includes('href="manifest')) {
   throw new Error('external reference left in single-file build');
 }
 fs.writeFileSync(dir + '/song-finder.html', html);

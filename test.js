@@ -32,7 +32,21 @@ const libraryIds = new Set();
 DATA.playlists.forEach(p => p.trackIds.forEach(id => libraryIds.add(id)));
 ok(libraryIds.size === 5391, '5391 unique library tracks, got ' + libraryIds.size);
 ok(DATA.tracks.filter(t => t.library).length === libraryIds.size, 'library flag matches playlist union');
-ok(DATA.tracks.length === libraryIds.size + 64, 'total = library + 64 new candidates, got ' + DATA.tracks.length);
+const newCandidates = DATA.tracks.filter(t => !t.saved && !t.library);
+ok(DATA.tracks.length === libraryIds.size + newCandidates.length,
+  'total = library + new candidates, got ' + DATA.tracks.length);
+ok(newCandidates.length >= 400, 'new candidate pool >= 400, got ' + newCandidates.length);
+ok(newCandidates.every(t => !libraryIds.has(t.id)), 'no candidate is in any playlist');
+{
+  const libKeys = new Set(DATA.tracks.filter(t => t.library)
+    .map(t => (t.title + '|' + t.artist).toLowerCase()));
+  const dupes = newCandidates.filter(t => libKeys.has((t.title + '|' + t.artist).toLowerCase()));
+  ok(dupes.length === 0, 'no candidate duplicates a library title+artist, got ' + dupes.length);
+  for (const g of app.GENRES) {
+    const n = newCandidates.filter(t => app.expandGenres(t).includes(g)).length;
+    ok(n >= 3, 'new-candidate genre coverage ' + g + ' = ' + n);
+  }
+}
 const trackIds = new Set(DATA.tracks.map(t => t.id));
 ok(trackIds.size === DATA.tracks.length, 'track ids deduplicated');
 ok([...libraryIds].every(id => trackIds.has(id)), 'every playlist trackId exists in tracks');
@@ -260,6 +274,76 @@ ok(app.expandGenres(genreCard.track).includes('Classical'), 'genre card is Class
   ok(playlist.length === before + 9, 'build playlist again adds nothing');
   const libCards = built.results.filter(r => r.section === 'library');
   ok(libCards.every(r => libraryIds.has(r.track.id)), 'library set still in-library');
+}
+
+// --- Tonight shelf ---
+{
+  const tracks = app.enrichTracks(DATA);
+  let seed = 42;
+  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const shelf = app.shelfDeal(tracks, { vibes: ['Dreamy'], genres: ['Shoegaze'] }, [], rng, 9);
+  ok(shelf.length === 9, 'shelf deals 9, got ' + shelf.length);
+  ok(shelf.every(t => libraryIds.has(t.id)), 'shelf only his library songs');
+  ok(new Set(shelf.map(t => t.id)).size === 9, 'shelf distinct');
+  ok(shelf.every(t => app.genreScore(t, ['Shoegaze']) > 0), 'shelf matches profile genre/related');
+  const excluded = shelf.slice(0, 3).map(t => t.id);
+  const shelf2 = app.shelfDeal(tracks, { vibes: ['Dreamy'], genres: ['Shoegaze'] }, excluded, rng, 9);
+  ok(shelf2.length === 9 && shelf2.every(t => !excluded.includes(t.id)),
+    'shelf shuffle excludes picked, still 9');
+  const perArtist = {};
+  shelf.forEach(t => { perArtist[t.artist.toLowerCase()] = (perArtist[t.artist.toLowerCase()] || 0) + 1; });
+  ok(Math.max(...Object.values(perArtist)) <= 2, 'shelf max 2 per artist');
+  const openShelf = app.shelfDeal(tracks, { vibes: [], genres: [] }, [], rng, 9);
+  ok(openShelf.length === 9 && openShelf.every(t => t.saved),
+    'shelf with no profile deals from liked songs');
+}
+
+// --- Playlist / artist seeds ---
+{
+  const pl = DATA.playlists.find(p => p.trackIds.length > 20 && p.name !== 'Liked Songs');
+  const info = app.seedInfo(DATA, { seedPlaylistIds: [pl.id], seedArtists: [] });
+  ok(info.hasSeeds && info.seedTracks.length === pl.trackIds.length,
+    'playlist seed resolves its tracks: ' + info.seedTracks.length);
+  ok(info.topGenres.length > 0, 'playlist seed has top genres: ' + info.topGenres.join(','));
+  const member = DATA.tracks.find(t => t.id === pl.trackIds[0]);
+  const outsider = DATA.tracks.find(t => !t.library && !info.topGenres.some(g => app.expandGenres(t).includes(g)));
+  ok(app.seedScore(member, info) > 0, 'seed member scores > 0');
+  if (outsider) ok(app.seedScore(member, info) > app.seedScore(outsider, info),
+    'seed member outscores unrelated outsider');
+  const artist = liked[0].artist;
+  const aInfo = app.seedInfo(DATA, { seedPlaylistIds: [], seedArtists: [artist] });
+  ok(aInfo.seedTracks.length > 0 && aInfo.seedTracks.every(t => t.artist === artist),
+    'artist seed resolves only that artist');
+  ok(app.seedScore(liked[0], aInfo) >= 42, 'artist seed boosts same artist');
+  // Seeds alone (no picked songs) still build a valid 5+5, fence intact.
+  const built = app.buildResults(DATA,
+    { vibes: ['Dark'], genres: [], pickIds: [], seedPlaylistIds: [pl.id], seedArtists: [artist] },
+    { keptIds: new Set(), skippedIds: new Set() });
+  ok(built.results.length === 10, 'seed-only profile builds 10');
+  ok(built.results.filter(r => r.section === 'new').every(r => !libraryIds.has(r.track.id)),
+    'seed-only: new fence intact');
+  ok(built.results.filter(r => r.section === 'library').every(r => libraryIds.has(r.track.id)),
+    'seed-only: library fence intact');
+  ok(new Set(built.results.map(r => r.track.id)).size === 10, 'seed-only: distinct');
+  const picksCard = built.results.find(r => r.category === 'picks' && r.section === 'library');
+  ok(app.seedScore(picksCard.track, built.seeds) > 0,
+    'seed-only picks card is seed-related: ' + picksCard.track.title);
+}
+
+// --- Saved tonight profiles round-trip ---
+{
+  const state = { vibes: new Set(['Dreamy', 'Night']), genres: new Set(['Shoegaze']),
+    pickIds: [liked[0].id], seedPlaylistIds: [DATA.playlists[1].id], seedArtists: ['Namitape'] };
+  const saved = app.serializeProfile(state, 1234567890);
+  ok(saved.name.includes('Dreamy') && saved.name.includes('3 seeds'),
+    'profile auto-label: ' + saved.name);
+  const round = app.parseSavedProfiles(JSON.stringify([saved]));
+  ok(round.length === 1 && round[0].vibes.join() === 'Dreamy,Night' &&
+     round[0].genres.join() === 'Shoegaze' && round[0].pickIds[0] === liked[0].id &&
+     round[0].seedArtists[0] === 'Namitape', 'saved profile round-trips');
+  ok(app.parseSavedProfiles('not json').length === 0, 'corrupt saved profiles -> empty');
+  ok(app.parseSavedProfiles([{ vibes: ['Dreamy', 'Bogus'], genres: ['Nope'], pickIds: 'x' }])[0].vibes.length === 1,
+    'saved profile validation drops bogus values');
 }
 
 console.log(`\n${checks} checks, ${failures} failures`);

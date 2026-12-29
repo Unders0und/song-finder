@@ -1,65 +1,190 @@
+/* Song Finder v2.0 — ONE BUTTON SYSTEM (guitar-app discipline)
+   Primary   : 56px, full width, gradient. Exactly one per screen, always
+               in the fixed bottom bar above the safe area. Never moves.
+   Secondary : 52px, surface + border. Same radius/padding everywhere.
+   Danger    : 52px, secondary shape, pink text + pink border, always
+               paired with an exact-scope confirm sheet.
+   Chip      : 48px min-height pill toggle, aria-pressed.
+   CardAction: 52px, bordered, 4 fixed equal slots on every card.
+               Back is always present (disabled, never vanished).
+   Back      : 48px min-height, top-left, same place every screen.
+   Row       : 64px min-height, fixed right-side indicator, fixed art.
+   Nothing changes height when toggled; nothing moves under the finger. */
 *{box-sizing:border-box}
-:root{--bg:#0d0b16;--surface:#1a1628;--surface2:#241d38;--text:#f2eefc;--muted:#a79fc0;--accent:#8b6fe8;--accent2:#e88bb0;--border:#342b52}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(120% 60% at 50% 0%,#2a1f4d 0%,var(--bg) 60%);color:var(--text);min-height:100vh}
-.wrap{max-width:560px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+:root{--bg:#0d0b16;--surface:#1a1628;--surface2:#241d38;--text:#f2eefc;
+--muted:#a79fc0;--accent:#8b6fe8;--accent2:#e88bb0;--border:#342b52;--danger:#e88bb0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+background:radial-gradient(120% 60% at 50% 0%,#2a1f4d 0%,var(--bg) 60%);
+color:var(--text);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px calc(132px + env(safe-area-inset-bottom))}
 h1{font-size:28px;margin:0}
-h2{font-size:27px;line-height:1.15;margin:14px 0 8px}
-.sub{color:var(--muted);line-height:1.45;margin:0 0 16px}
+h2{font-size:27px;line-height:1.15;margin:10px 0 8px}
+.sub{color:var(--muted);line-height:1.45;margin:0 0 16px;font-size:15px}
 .note{color:var(--muted);font-size:13px;text-align:center;margin-top:18px;line-height:1.5}
-.rows{display:grid;gap:10px;margin-bottom:6px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:18px;padding:18px}
-.rowName{font-size:19px;font-weight:900}
-.rowVal{color:var(--muted);font-size:14px;font-weight:700;text-align:right}
+.notice{border:1px solid var(--accent);background:var(--surface2);border-radius:16px;
+padding:14px 16px;font-weight:700;line-height:1.45;margin:0 0 14px}
 .count{color:var(--accent2);font-weight:800;white-space:nowrap}
-.group{margin-top:18px}
-.group:first-of-type{margin-top:0}
-.group h3{font-size:13px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
-.chips{display:flex;flex-wrap:wrap;gap:9px}
-.chip{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:13px 17px;font-size:16px;font-weight:800;min-height:50px}
-.chip.on{background:var(--accent);color:#fff;border-color:transparent}
-.next{font:inherit;cursor:pointer;width:100%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:18px;padding:17px;font-size:17px;font-weight:900;margin-top:18px;min-height:56px}
-.next.sticky{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 10px 28px rgba(0,0,0,.45)}
-.ghost{font:inherit;cursor:pointer;width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;padding:14px;font-size:15px;font-weight:800;margin-top:10px;min-height:52px}
-.back{font:inherit;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:14px 0 0;font-size:15px;font-weight:700}
-.search{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:15px 16px;margin-bottom:12px;outline:none}
+.sectionTitle{font-size:20px;margin:24px 0 12px}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.985)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+/* Top bar + Back */
+.topbar{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px}
+.backBtn{border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:14px;padding:0 16px;min-height:48px;font-size:15px;font-weight:800;flex:none}
+.backSpacer{min-width:1px}
+.step{color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.progress{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:12px 0 16px}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
+
+/* Bottom primary bar — fixed, safe-area + margin above Android nav */
+.bottomBar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:560px;
+background:rgba(13,11,22,.94);backdrop-filter:blur(8px);border-top:1px solid var(--border);
+padding:10px 16px calc(12px + env(safe-area-inset-bottom));z-index:20}
+.barHint{color:var(--muted);font-size:13px;font-weight:700;text-align:center;margin:0 0 8px;min-height:18px}
+.btnPrimary{width:100%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));
+color:#fff;border-radius:18px;min-height:56px;font-size:17px;font-weight:900;padding:0 16px}
+.btnSecondary{border:1px solid var(--border);background:var(--surface2);color:var(--text);
+border-radius:16px;min-height:52px;font-size:15px;font-weight:800;padding:0 14px}
+.btnDanger{border:1px solid var(--danger);background:transparent;color:var(--danger);
+border-radius:16px;min-height:52px;font-size:15px;font-weight:800;padding:0 14px}
+.fullBtn{width:100%;margin-top:10px}
+.linkBtn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+
+/* Home rows + saved profiles */
+.rows{display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;
+text-align:left;border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:16px;padding:16px;min-height:72px}
+.rowName{font-size:18px;font-weight:900}
+.rowVal{color:var(--muted);font-size:13px;font-weight:700;text-align:right;overflow:hidden;
+text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.chev{color:var(--muted);font-weight:900;flex:none}
+.savedRow{display:flex;gap:8px;align-items:stretch}
+.savedMain{flex:1;min-width:0}
+.savedDelete{flex:none;min-height:72px}
+
+/* Chips (vibes / genres) */
+.group{margin-top:16px}
+.group h4{font-size:13px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;
+color:var(--muted);margin:0 0 9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:999px;padding:0 16px;min-height:48px;font-size:15px;font-weight:800}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+
+/* Picked / seed bar — always visible, fixed minimum height */
+.pickedBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:56px;
+border:1px solid var(--border);background:var(--surface);border-radius:16px;
+padding:8px 10px;margin:0 0 14px}
+.pickedLabel{color:var(--muted);font-size:13px;font-weight:800;width:100%}
+.seedChip{border:1px solid var(--accent);background:var(--surface2);color:var(--text);
+border-radius:999px;padding:0 14px;min-height:48px;font-size:14px;font-weight:800;
+max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Tabs + search */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.tab{border:1px solid var(--border);background:var(--surface);color:var(--muted);
+border-radius:14px;min-height:52px;font-weight:900;font-size:13px;padding:0 2px}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff;border-color:transparent}
+.search{width:100%;font-size:16px;color:var(--text);background:var(--surface);
+border:1px solid var(--border);border-radius:16px;padding:0 16px;min-height:54px;
+margin-bottom:12px;outline:none}
 .search:focus{border-color:var(--accent)}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
-.tab{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:14px;padding:14px 6px;font-weight:900;font-size:15px;min-height:52px}
-.tab.on{background:var(--accent);color:#fff;border-color:transparent}
+
+/* Album art — fixed aspect, placeholder initials, image overlays, no shift */
+.art{position:relative;flex:none;display:flex;align-items:center;justify-content:center;
+background:linear-gradient(135deg,var(--surface2),#31245c);border:1px solid var(--border);
+border-radius:12px;overflow:hidden;color:var(--accent2);font-weight:900}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.artRow{width:48px;height:48px;font-size:15px}
+.artSmall{width:40px;height:40px;font-size:13px;border-radius:10px}
+.artShelf{width:100%;aspect-ratio:1/1;font-size:26px;border-radius:14px}
+.artListen{width:96px;height:96px;font-size:30px;border-radius:16px}
+
+/* Tonight shelf */
+.shelfGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:4px}
+.shelfCard{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;
+border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:16px;padding:10px;min-height:196px;min-width:0}
+.shelfCard.picked{border-color:var(--accent)}
+.shelfTitle{font-size:14px;font-weight:800;line-height:1.25;height:35px;overflow:hidden;
+display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.shelfArtist{color:var(--muted);font-size:12px;font-weight:600;height:16px;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--border);
+display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.picked .dot{background:var(--accent);border-color:transparent}
+.shelfDot{position:absolute;top:16px;right:16px;background:rgba(13,11,22,.72)}
+
+/* Song / playlist / artist rows */
 .list{display:grid;gap:8px}
-.item{font:inherit;cursor:pointer;text-align:left;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;padding:15px 16px;font-size:16px;font-weight:800;min-height:58px}
-.item small{display:block;color:var(--muted);font-size:13px;margin-top:3px;font-weight:600}
-.item.picked{opacity:.5;border-color:var(--accent)}
-.item .mark{float:right;color:var(--accent2);font-size:13px}
-.plName{font-size:20px;margin:6px 0 12px}
-.pickedBar{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
-.seed{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
-.sectionTitle{font-size:21px;margin:26px 0 12px}
-.result{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:17px;margin-bottom:12px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:16px;padding:10px 14px;min-height:68px;min-width:0}
+.item.picked{border-color:var(--accent)}
+.itemMeta{flex:1;min-width:0}
+.itemTitle{display:block;font-size:16px;font-weight:800;line-height:1.3;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.item small{display:block;color:var(--muted);font-size:13px;margin-top:2px;font-weight:600;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plPickRow{display:flex;gap:8px;align-items:stretch}
+.plOpen{flex:1;min-width:0}
+.seedBtn{flex:none;min-width:88px;min-height:68px}
+.seedBtn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+.plName{font-size:20px;margin:14px 0 12px}
+
+/* Listen + result cards */
+.listenCard,.result{border:1px solid var(--border);background:var(--surface);
+border-radius:20px;padding:16px;margin-bottom:12px}
 .why{color:var(--accent2);font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
-.song{font-size:21px;font-weight:900;margin-top:6px;line-height:1.25}
-.artist{color:var(--muted);margin-top:3px}
+.listenHead,.resultHead{display:flex;gap:14px;align-items:center;margin-top:10px;min-width:0}
+.listenMeta{flex:1;min-width:0}
+.song{font-size:21px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.artist{color:var(--muted);margin-top:3px;font-size:14px}
 .whyText{color:var(--muted);line-height:1.45;margin:10px 0 0;font-size:14px}
-.links{display:flex;gap:8px;margin-top:14px}
-.linkBtn{flex:1;text-align:center;text-decoration:none;font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:13px;padding:13px 4px;font-weight:800;font-size:15px;min-height:50px}
-.feedback{display:flex;gap:8px;margin-top:8px}
-.feedback button{flex:1;font:inherit;cursor:pointer;border:0;background:transparent;color:var(--muted);border-radius:10px;padding:12px 4px;font-weight:800;font-size:15px;min-height:48px}
-.feedback button.on{color:var(--accent2)}
-.feedback button.backBtn{color:var(--text);background:var(--surface2);border:1px solid var(--border)}
-.next.buildPlaylist{margin-top:4px}
-.next.buildPlaylist:disabled{opacity:.55;cursor:default}
-.undoBar{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:6;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;border:1px solid var(--accent);background:var(--surface2);border-radius:16px;padding:10px 10px 10px 16px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-.undoBar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.undoBar button{font:inherit;cursor:pointer;border:0;background:var(--accent);color:#fff;border-radius:12px;padding:12px 20px;font-weight:900;font-size:16px;min-height:50px;flex:none}
-.tray{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:16px;margin-top:16px}
-.trayTitle{font-size:19px;margin:0 0 12px}
-.plList{display:grid;gap:4px;max-height:340px;overflow-y:auto}
-.plRow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.embed{width:100%;height:152px;border:0;border-radius:14px;margin-top:14px;background:var(--surface2)}
+.linkRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cardActions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.btnCard{border:1px solid var(--border);background:var(--surface2);color:var(--text);
+border-radius:14px;min-height:52px;font-size:14px;font-weight:800;padding:0 2px}
+.btnCard[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+
+/* Playlist tray + skipped */
+.tray{border:1px solid var(--border);background:var(--surface);border-radius:20px;
+padding:16px;margin-top:16px}
+.trayTitle{font-size:18px;margin:0 0 8px}
+.plList{display:grid}
+.plRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);min-height:60px}
 .plRow:last-child{border-bottom:0}
 .plNum{color:var(--muted);font-weight:800;font-size:13px;min-width:20px;text-align:right}
-.plSong{flex:1;font-weight:800;line-height:1.3;min-width:0}
+.plSong{flex:1;font-weight:800;line-height:1.3;min-width:0;font-size:15px;overflow-wrap:anywhere}
 .plSong small{display:block;color:var(--muted);font-size:13px;font-weight:600}
-.plLink{color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;padding:10px 2px;flex:none}
-.plRemove{font:inherit;cursor:pointer;border:0;background:transparent;color:var(--muted);font-size:16px;padding:10px 6px;flex:none}
-.trayActions{display:flex;gap:8px;margin-top:14px}
-.trayNote{color:var(--muted);font-size:13px;line-height:1.45;margin:10px 0 0}
+.plLink{color:var(--accent2);font-weight:800;font-size:13px;text-decoration:none;
+min-height:48px;display:flex;align-items:center;padding:0 4px;flex:none}
+.plRemove{border:1px solid var(--border);background:transparent;color:var(--muted);
+border-radius:12px;min-width:48px;min-height:48px;font-size:16px;flex:none}
+.unskipBtn{flex:none}
+.trayActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.trayActions .btnSecondary:only-child{grid-column:1/-1}
+.trayNote{color:var(--muted);font-size:13px;line-height:1.5;margin:12px 0 0}
+
+/* Confirm sheet */
+.sheetBackdrop{position:fixed;inset:0;background:rgba(4,2,10,.66);z-index:40}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:560px;
+background:var(--surface2);border-top:1px solid var(--danger);border-radius:22px 22px 0 0;
+padding:20px 16px calc(16px + env(safe-area-inset-bottom));z-index:41}
+.sheet h3{margin:0 0 8px;font-size:18px}
+.sheet p{color:var(--muted);line-height:1.5;margin:0 0 16px;font-size:14px}
+.sheetActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+@media (max-width:380px){
+  .tab{font-size:12px}
+  .shelfCard{min-height:184px;padding:8px}
+  .artListen{width:80px;height:80px}
+  .song{font-size:19px}
+  .plLink{display:none}
+}

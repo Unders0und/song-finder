@@ -1,6 +1,6 @@
 'use strict';
 /* Song Finder — "Let's build your profile tonight"
-   Vibes -> Genre(s) -> pick songs (liked + playlists + profile-filtered,
+   Vibes+genres (one screen) -> Tonight shelf / pick songs / playlist+artist seeds,
    as many as he can) -> 5 NEW picks (never in his library) + 5 picks from
    his library only, same five angles each.
    Pure logic is exported for node tests; browser UI runs only in a document. */
@@ -231,10 +231,12 @@ const CATEGORIES = [
   { key: 'genrePicks',   label: 'Based on your genre + picked songs' },
   { key: 'picks',        label: 'Based on your picked songs' },
 ];
-function categoryScore(track, key, profile, picks) {
+function categoryScore(track, key, profile, picks, seeds) {
   const v = vibeScore(track, profile.vibes);
   const g = genreScore(track, profile.genres);
-  const p = pickedScore(track, picks);
+  const pk = pickedScore(track, picks);
+  const sd = seeds ? seedScore(track, seeds) : 0;
+  const p = (picks && picks.length && sd) ? Math.max(pk, sd) + Math.min(pk, sd) * 0.25 : Math.max(pk, sd);
   switch (key) {
     case 'vibes': return v;
     case 'vibesPicks': return 0.55 * v + 0.45 * p;
@@ -244,7 +246,7 @@ function categoryScore(track, key, profile, picks) {
     default: return 0;
   }
 }
-function whyText(track, key, profile, picks) {
+function whyText(track, key, profile, picks, seeds) {
   const gs = track._genres || expandGenres(track);
   const parts = [];
   if (key === 'vibes' || key === 'vibesPicks') {
@@ -266,6 +268,8 @@ function whyText(track, key, profile, picks) {
     const shared = gs.filter(g => pickGenres.has(g));
     if (sameArtist) parts.push('same artist as your pick “' + sameArtist.title + '”');
     else if (shared.length) parts.push('shares ' + shared.slice(0,2).join(' + ') + ' with your picks');
+    else if (seeds && seeds.hasSeeds && seeds.seedNames && seeds.seedNames.length)
+      parts.push('close to your seed “' + seeds.seedNames[0] + '”');
     else parts.push('close in mood to your picks');
   }
   if (!parts.length) parts.push(gs.slice(0,2).join(' + ') || 'from your profile');
@@ -314,6 +318,7 @@ function buildResults(data, profile, feedback) {
   const tracks = enrichTracks(data);
   const byId = new Map(tracks.map(t => [t.id, t]));
   const picks = (profile.pickIds || []).map(id => byId.get(id)).filter(Boolean);
+  const seeds = seedInfo(data, profile);
   const pickIds = new Set(profile.pickIds || []);
   const skipped = (feedback && feedback.skippedIds) || new Set();
   const kept = (feedback && feedback.keptIds) || new Set();
@@ -329,7 +334,9 @@ function buildResults(data, profile, feedback) {
     .map(t => {
       const v = vibeScore(t, profile.vibes);
       const g = genreScore(t, profile.genres);
-      const pk = pickedScore(t, picks);
+      const pk0 = pickedScore(t, picks);
+      const sd = seedScore(t, seeds);
+      const pk = (picks.length && sd) ? Math.max(pk0, sd) + Math.min(pk0, sd) * 0.25 : Math.max(pk0, sd);
       const bonus = kept.has(t.id) ? 6 : 0;
       return { track: t, scores: {
         vibes: v + bonus, vibesPicks: 0.55 * v + 0.45 * pk + bonus,
@@ -367,11 +374,11 @@ function buildResults(data, profile, feedback) {
       results.push({
         section: section.key, sectionTitle: section.title, category: cat.key,
         label: cat.label, track: top.track, score: top.score,
-        why: whyText(top.track, cat.key, profile, picks), shownIds: [top.track.id],
+        why: whyText(top.track, cat.key, profile, picks, seeds), shownIds: [top.track.id],
       });
     }
   }
-  return { results, picks, libraryCount: libraryIds.size, libraryIds, _ranked: ranked,
+  return { results, picks, seeds, libraryCount: libraryIds.size, libraryIds, _ranked: ranked,
     skipHistory: [], skippedIds: new Set(skipped) };
 }
 function rerollResult(built, profile, index) {
@@ -383,7 +390,7 @@ function rerollResult(built, profile, index) {
   const top = built._ranked(card.category, card.section, exclude)[0];
   if (!top) return null;
   card.track = top.track; card.score = top.score;
-  card.why = whyText(top.track, card.category, profile, built.picks);
+  card.why = whyText(top.track, card.category, profile, built.picks, built.seeds);
   card.shownIds.push(top.track.id);
   return card;
 }
@@ -450,7 +457,7 @@ function backSkip(built, profile, feedback, playlistIds, index) {
   if (otherIdx >= 0 && !rerollResult(built, profile, otherIdx)) {
     const other = built.results[otherIdx];
     other.track = displaced;
-    other.why = whyText(displaced, other.category, profile, built.picks);
+    other.why = whyText(displaced, other.category, profile, built.picks, built.seeds);
     if (!other.shownIds.includes(displaced.id)) other.shownIds.push(displaced.id);
   }
   return entry;
@@ -471,35 +478,174 @@ function removeFromPlaylist(playlistIds, id) {
   return playlistIds;
 }
 
+
+/* ---- Playlist / artist seeds -------------------------------------------
+   A seed is a whole playlist or an artist, picked instead of (or besides)
+   individual songs. Seeds influence the picks-based angles through the
+   genres / vibes / artists of the songs they contain. */
+function seedInfo(data, profile) {
+  const tracks = enrichTracks(data);
+  const byId = new Map(tracks.map(t => [t.id, t]));
+  const playlistIds = (profile && profile.seedPlaylistIds) || [];
+  const artists = (profile && profile.seedArtists) || [];
+  const seedTracks = [];
+  const seen = new Set();
+  const memberIds = new Set();
+  for (const pid of playlistIds) {
+    const pl = (data.playlists || []).find(p => p.id === pid);
+    if (!pl) continue;
+    for (const id of pl.trackIds || []) {
+      memberIds.add(id);
+      if (!seen.has(id) && byId.has(id)) { seen.add(id); seedTracks.push(byId.get(id)); }
+    }
+  }
+  const seedNames = [...playlistIds.map(pid => { const pl=(data.playlists||[]).find(x=>x.id===pid); return pl?pl.name:null; }).filter(Boolean), ...artists];
+  const artistNorms = new Set(artists.map(norm));
+  for (const t of tracks) {
+    if ((t.saved || t.library) && artistNorms.has(norm(t.artist)) && !seen.has(t.id)) {
+      seen.add(t.id); seedTracks.push(t);
+    }
+  }
+  const genreCounts = new Map();
+  seedTracks.forEach(t => (t._genres || expandGenres(t)).forEach(g =>
+    genreCounts.set(g, (genreCounts.get(g) || 0) + 1)));
+  const topGenres = [...genreCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+  const centroid = seedTracks.length
+    ? [0,1,2,3].map(i => seedTracks.reduce((s, t) => s + (t.vibe || [50,50,50,50])[i], 0) / seedTracks.length)
+    : null;
+  return { seedTracks, memberIds, artistNorms, topGenres, centroid, seedNames,
+    hasSeeds: playlistIds.length > 0 || artists.length > 0 };
+}
+function seedScore(track, info) {
+  if (!info || !info.hasSeeds || !info.seedTracks.length) return 0;
+  const gs = track._genres || expandGenres(track);
+  let score = 0;
+  if (info.artistNorms.has(norm(track.artist))) score += 42;
+  else if (info.seedTracks.some(t => norm(t.artist) === norm(track.artist))) score += 30;
+  score += Math.min(30, gs.filter(g => info.topGenres.includes(g)).length * 11);
+  if (info.centroid) score += Math.max(0, 26 - vibeDist(track.vibe || [50,50,50,50], info.centroid) / 4);
+  if (info.memberIds.has(track.id)) score += 10;
+  return score;
+}
+
+/* ---- Tonight shelf ------------------------------------------------------
+   Deal ~9 of his own songs matching the profile: ranked pool, weighted
+   variety so Shuffle feels fresh, max 2 per artist, never a picked song.
+   rng is injectable for tests. */
+function shelfDeal(tracks, profile, excludeIds, rng, count) {
+  const n = count || 9;
+  const rand = rng || Math.random;
+  const exclude = new Set(excludeIds || []);
+  let pool = profileFiltered(tracks, profile || {});
+  if (!pool.length) {
+    // No vibes/genres picked: deal from liked songs so the shelf still works.
+    pool = tracks.filter(t => t.saved);
+    if (!pool.length) pool = tracks.filter(t => t.library);
+  }
+  pool = pool.filter(t => !exclude.has(t.id));
+  const windowSize = Math.min(pool.length, Math.max(n * 8, 60));
+  const windowPool = pool.slice(0, windowSize).map((t, i) => ({ t, w: 1 / (1 + i / 12) }));
+  const dealt = [];
+  const artistCount = new Map();
+  while (dealt.length < n && windowPool.length) {
+    const total = windowPool.reduce((s, x) => s + x.w, 0);
+    let r = rand() * total, idx = 0;
+    while (idx < windowPool.length - 1 && (r -= windowPool[idx].w) > 0) idx++;
+    const [pick] = windowPool.splice(idx, 1);
+    const a = norm(pick.t.artist);
+    if ((artistCount.get(a) || 0) >= 2 && windowPool.length > n) continue;
+    artistCount.set(a, (artistCount.get(a) || 0) + 1);
+    dealt.push(pick.t);
+  }
+  return dealt;
+}
+
+/* ---- Saved tonight profiles (localStorage round-trip) ------------------ */
+function profileLabel(p) {
+  const bits = [...(p.vibes || []).slice(0, 2), ...(p.genres || []).slice(0, 2)];
+  const seeds = (p.pickIds || []).length + (p.seedPlaylistIds || []).length + (p.seedArtists || []).length;
+  const base = bits.length ? bits.join(' · ') : 'Open profile';
+  return seeds ? base + ' · ' + seeds + ' seed' + (seeds === 1 ? '' : 's') : base;
+}
+function serializeProfile(state, now) {
+  const p = {
+    id: 'p' + (now || Date.now()),
+    vibes: [...(state.vibes || [])], genres: [...(state.genres || [])],
+    pickIds: [...(state.pickIds || [])],
+    seedPlaylistIds: [...(state.seedPlaylistIds || [])],
+    seedArtists: [...(state.seedArtists || [])],
+    createdAt: now || Date.now(),
+  };
+  p.name = profileLabel(p);
+  return p;
+}
+function parseSavedProfiles(raw) {
+  let arr = raw;
+  if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { return []; } }
+  if (!Array.isArray(arr)) return [];
+  const strArr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+  return arr.filter(p => p && typeof p === 'object').map(p => {
+    const out = {
+      id: typeof p.id === 'string' ? p.id : 'p' + Math.random(),
+      vibes: strArr(p.vibes).filter(v => VIBES.includes(v)),
+      genres: strArr(p.genres).filter(g => GENRES.includes(g)),
+      pickIds: strArr(p.pickIds),
+      seedPlaylistIds: strArr(p.seedPlaylistIds),
+      seedArtists: strArr(p.seedArtists),
+      createdAt: typeof p.createdAt === 'number' ? p.createdAt : 0,
+    };
+    out.name = typeof p.name === 'string' && p.name ? p.name : profileLabel(out);
+    return out;
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { VIBES, GENRES, VIBE_GROUPS, GENRE_GROUPS, CATEGORIES, expandGenres, vibeScore, genreScore,
     pickedScore, categoryScore, profileFiltered, buildResults, rerollResult, skipResult, backSkip,
-    addToPlaylist, addAllToPlaylist, removeFromPlaylist, whyText, norm, enrichTracks };
+    addToPlaylist, addAllToPlaylist, removeFromPlaylist, whyText, norm, enrichTracks,
+    seedInfo, seedScore, shelfDeal, profileLabel, serializeProfile, parseSavedProfiles };
 }
 
-/* ---------------- Browser UI ---------------- */
+/* ---------------- Browser UI (v2.0) ----------------
+   One button system: primary 56px in the fixed bottom bar (one per screen,
+   never moves), secondary 52px, danger pink-outlined + confirm sheet,
+   chips 48px, card actions 4 fixed equal slots (Back disabled, never
+   vanished), Back 48px top-left. Updates happen in place where feasible
+   so nothing jumps under the finger; scroll is preserved on re-render. */
 if (typeof document !== 'undefined') {
   const tracks = enrichTracks(DATA);
   const byId = new Map(tracks.map(t => [t.id, t]));
   const liked = tracks.filter(t => t.saved);
+  const libraryTracks = tracks.filter(t => t.saved || t.library);
+  const newCount = tracks.filter(t => !t.saved && !t.library).length;
+  const artistList = (() => {
+    const m = new Map();
+    libraryTracks.forEach(t => m.set(t.artist, (m.get(t.artist) || 0) + 1));
+    return [...m.entries()].map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  })();
+
   const state = {
     screen: 'home', vibes: new Set(), genres: new Set(), pickIds: [],
-    tab: 'liked', openPlaylist: null, query: '', showCount: 60,
-    built: null, profile: null,
+    seedPlaylistIds: [], seedArtists: [],
+    tab: 'shelf', openPlaylist: null, query: '', showCount: 60,
+    shelfIds: [], built: null, profile: null, listenIndex: 0,
+    savedProfiles: [], confirm: null, notice: '',
   };
   let feedback = { keptIds: new Set(), skippedIds: new Set() };
   try {
     const raw = JSON.parse(localStorage.getItem('songFinderFeedback') || '{}');
     feedback = { keptIds: new Set(raw.kept || []), skippedIds: new Set(raw.skipped || []) };
   } catch (e) { /* fresh start */ }
-  // The playlist he's building with Keep, one song at a time. Ordered ids,
-  // persisted; seeded from previously kept songs on first run.
   let playlistIds = [];
   try {
     const rawPl = JSON.parse(localStorage.getItem('songFinderPlaylist') || 'null');
     playlistIds = Array.isArray(rawPl) ? rawPl.filter(id => byId.has(id)) : [...feedback.keptIds];
   } catch (e) { playlistIds = [...feedback.keptIds]; }
   playlistIds.forEach(id => feedback.keptIds.add(id));
+  try { state.savedProfiles = parseSavedProfiles(localStorage.getItem('songFinderProfiles') || '[]'); }
+  catch (e) { state.savedProfiles = []; }
+
   function saveFeedback() {
     try { localStorage.setItem('songFinderFeedback', JSON.stringify({
       kept: [...feedback.keptIds], skipped: [...feedback.skippedIds] })); } catch (e) {}
@@ -508,46 +654,198 @@ if (typeof document !== 'undefined') {
     try { localStorage.setItem('songFinderPlaylist', JSON.stringify(playlistIds)); } catch (e) {}
     saveFeedback();
   }
+  function saveProfiles() {
+    try { localStorage.setItem('songFinderProfiles', JSON.stringify(state.savedProfiles)); } catch (e) {}
+  }
+
+  /* Album art via Spotify oEmbed, lazy + cached, fixed-aspect placeholder
+     with initials so loading never shifts layout. */
+  let artCache = {};
+  try { artCache = JSON.parse(localStorage.getItem('songFinderArt') || '{}'); } catch (e) { artCache = {}; }
+  const artPending = new Set();
+  function saveArt() {
+    try {
+      const keys = Object.keys(artCache);
+      if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete artCache[k]);
+      localStorage.setItem('songFinderArt', JSON.stringify(artCache));
+    } catch (e) {}
+  }
+  function initials(name) {
+    return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  }
+  function artHtml(kind, id, label, cls) {
+    const key = kind + ':' + id;
+    const url = artCache[key];
+    return `<span class="art ${cls || ''}" data-art="${esc(key)}" aria-hidden="true">` +
+      `<span class="artInit">${esc(initials(label))}</span>` +
+      (url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '') + '</span>';
+  }
+  function fetchArt(kind, id) {
+    const key = kind + ':' + id;
+    if (artCache[key] || artPending.has(key) || typeof fetch === 'undefined') return;
+    artPending.add(key);
+    const target = 'https://open.spotify.com/' + kind + '/' + id;
+    fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(target))
+      .then(r => r.ok ? r.json() : null)
+      .then(j => {
+        artPending.delete(key);
+        if (j && j.thumbnail_url) {
+          artCache[key] = j.thumbnail_url; saveArt();
+          document.querySelectorAll('[data-art="' + key + '"]').forEach(el => {
+            if (!el.querySelector('img')) {
+              const img = document.createElement('img');
+              img.src = j.thumbnail_url; img.alt = ''; img.loading = 'lazy';
+              el.appendChild(img);
+            }
+          });
+        }
+      })
+      .catch(() => { artPending.delete(key); });
+  }
+  function hydrateArt() {
+    document.querySelectorAll('[data-art]').forEach(el => {
+      const [kind, id] = el.dataset.art.split(':');
+      if (id) fetchArt(kind, id);
+    });
+  }
+
   const app = document.getElementById('app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const yt = t => 'https://www.youtube.com/results?search_query=' +
     encodeURIComponent(t.artist + ' ' + t.title);
+  const seedCount = () => state.pickIds.length + state.seedPlaylistIds.length + state.seedArtists.length;
+
+  /* Confirm sheet: exact scope, Cancel deletes nothing, backdrop = Cancel.
+     Nothing mutates before the choice. */
+  function openConfirm(title, body, confirmLabel, action) {
+    state.confirm = { title, body, confirmLabel, action };
+    renderConfirm();
+  }
+  function closeConfirm() { state.confirm = null; renderConfirm(); }
+  function renderConfirm() {
+    let el = document.getElementById('confirmSheet');
+    if (!state.confirm) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'confirmSheet'; document.body.appendChild(el); }
+    const c = state.confirm;
+    el.innerHTML = `<div class="sheetBackdrop" id="sheetBackdrop"></div>
+      <div class="sheet" role="alertdialog" aria-label="${esc(c.title)}">
+        <h3>${esc(c.title)}</h3><p>${esc(c.body)}</p>
+        <div class="sheetActions">
+          <button class="btnSecondary" id="sheetCancel">Cancel</button>
+          <button class="btnDanger" id="sheetConfirm">${esc(c.confirmLabel)}</button>
+        </div>
+      </div>`;
+    document.getElementById('sheetBackdrop').onclick = closeConfirm;
+    document.getElementById('sheetCancel').onclick = closeConfirm;
+    document.getElementById('sheetConfirm').onclick = () => {
+      const action = state.confirm.action; closeConfirm(); action();
+    };
+  }
+
+  function bottomBar(hint, label, id, disabled) {
+    return `<div class="bottomBar"><p class="barHint">${esc(hint || '')}</p>
+      <button class="btnPrimary" id="${id}" ${disabled ? 'disabled' : ''}>${esc(label)}</button></div>`;
+  }
+  function topBar(backLabel, step) {
+    return `<div class="topbar">${backLabel
+      ? `<button class="backBtn" id="backBtn">‹ ${esc(backLabel)}</button>` : '<span class="backSpacer"></span>'}
+      <span class="step">${esc(step || '')}</span></div>`;
+  }
+  function pickedBarHtml() {
+    const chips = [];
+    state.pickIds.forEach(id => { const t = byId.get(id); if (t)
+      chips.push(`<button class="seedChip" data-unpick="${id}" aria-label="Remove ${esc(t.title)}">${esc(t.title)} ✕</button>`); });
+    state.seedPlaylistIds.forEach(pid => { const pl = DATA.playlists.find(p => p.id === pid); if (pl)
+      chips.push(`<button class="seedChip seedPl" data-unseed-pl="${esc(pid)}" aria-label="Remove playlist seed ${esc(pl.name)}">▦ ${esc(pl.name)} ✕</button>`); });
+    state.seedArtists.forEach(name =>
+      chips.push(`<button class="seedChip seedAr" data-unseed-ar="${esc(name)}" aria-label="Remove artist seed ${esc(name)}">♪ ${esc(name)} ✕</button>`));
+    return `<div class="pickedBar" id="pickedBar"><span class="pickedLabel">${seedCount()
+      ? seedCount() + ' picked' : 'Nothing picked yet — tap songs you feel like listening to'}</span>${chips.join('')}</div>`;
+  }
+  function refreshPickedBar() {
+    const bar = document.getElementById('pickedBar');
+    if (bar) { bar.outerHTML = pickedBarHtml(); attachPickedBar(); }
+    const build = document.getElementById('buildBtn');
+    if (build) build.textContent = 'Build my profile' + (seedCount() ? ' (' + seedCount() + ' picked)' : '');
+    const hint = document.querySelector('.barHint');
+    if (hint && state.screen === 'songs') hint.textContent = seedCount()
+      ? 'Pick as many as you can — or build now' : 'Songs, a playlist, or an artist — any seed works';
+  }
+  function attachPickedBar() {
+    app.querySelectorAll('[data-unpick]').forEach(b => b.onclick = () => togglePick(b.dataset.unpick));
+    app.querySelectorAll('[data-unseed-pl]').forEach(b => b.onclick = () => togglePlaylistSeed(b.dataset.unseedPl));
+    app.querySelectorAll('[data-unseed-ar]').forEach(b => b.onclick = () => toggleArtistSeed(b.dataset.unseedAr));
+  }
+  function syncPickButtons() {
+    app.querySelectorAll('[data-song]').forEach(b => {
+      const on = state.pickIds.includes(b.dataset.song);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('picked', on);
+      const dot = b.querySelector('.dot'); if (dot) dot.textContent = on ? '✓' : '';
+    });
+    app.querySelectorAll('[data-seed-pl]').forEach(b => {
+      const on = state.seedPlaylistIds.includes(b.dataset.seedPl);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? 'Seeded ✓' : 'Seed';
+    });
+    app.querySelectorAll('[data-seed-ar]').forEach(b => {
+      const on = state.seedArtists.includes(b.dataset.seedAr);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('picked', on);
+      const dot = b.querySelector('.dot'); if (dot) dot.textContent = on ? '✓' : '';
+    });
+  }
+  function togglePick(id) {
+    state.pickIds = state.pickIds.includes(id)
+      ? state.pickIds.filter(x => x !== id) : [...state.pickIds, id];
+    syncPickButtons(); refreshPickedBar();
+    const title = document.getElementById('songsTitle');
+    if (title) title.textContent = state.pickIds.length === 0 && !state.seedPlaylistIds.length && !state.seedArtists.length
+      ? 'Can you pick 1 song that you would like to listen?' : 'Can you pick another?';
+  }
+  function togglePlaylistSeed(pid) {
+    state.seedPlaylistIds = state.seedPlaylistIds.includes(pid)
+      ? state.seedPlaylistIds.filter(x => x !== pid) : [...state.seedPlaylistIds, pid];
+    syncPickButtons(); refreshPickedBar();
+  }
+  function toggleArtistSeed(name) {
+    state.seedArtists = state.seedArtists.includes(name)
+      ? state.seedArtists.filter(x => x !== name) : [...state.seedArtists, name];
+    syncPickButtons(); refreshPickedBar();
+  }
 
   function playlistTray() {
     if (!playlistIds.length) return '';
     const rows = playlistIds.map((id, i) => {
       const t = byId.get(id); if (!t) return '';
-      return `<div class="plRow">
-        <span class="plNum">${i + 1}</span>
+      return `<div class="plRow"><span class="plNum">${i + 1}</span>
+        ${artHtml('track', t.id, t.title, 'artSmall')}
         <span class="plSong">${esc(t.title)}<small>${esc(t.artist)}</small></span>
         <a class="plLink" href="${esc(t.url)}" target="_blank" rel="noopener">Spotify</a>
         <a class="plLink" href="${esc(yt(t))}" target="_blank" rel="noopener">YouTube</a>
-        <button class="plRemove" data-pl-remove="${id}" aria-label="Remove ${esc(t.title)}">✕</button>
-      </div>`;
+        <button class="plRemove" data-pl-remove="${id}" aria-label="Remove ${esc(t.title)}">✕</button></div>`;
     }).join('');
-    return `<section class="tray">
-      <h3 class="trayTitle">Your playlist (${playlistIds.length})</h3>
+    return `<section class="tray"><h3 class="trayTitle">Your playlist (${playlistIds.length})</h3>
       <div class="plList">${rows}</div>
       <div class="trayActions">
-        <button class="linkBtn" id="copyLinks">Copy Spotify links</button>
-        <button class="linkBtn" id="clearPlaylist">Clear</button>
+        <button class="btnSecondary" id="copyLinks">Copy Spotify links</button>
+        <button class="btnDanger" id="clearPlaylist">Clear playlist</button>
       </div>
-      <p class="trayNote">This playlist lives in this page. Copy the Spotify
-      links to turn it into a real Spotify playlist.</p>
-    </section>`;
+      <p class="trayNote">This playlist lives in this page. Copy the Spotify links
+      to turn it into a real Spotify playlist.</p></section>`;
   }
   function attachTrayHandlers() {
     app.querySelectorAll('[data-pl-remove]').forEach(b => b.onclick = () => {
       removeFromPlaylist(playlistIds, b.dataset.plRemove);
       feedback.keptIds.delete(b.dataset.plRemove);
-      savePlaylist(); render();
+      savePlaylist(); render(true);
     });
     const copy = document.getElementById('copyLinks');
     if (copy) copy.onclick = async () => {
       const text = playlistIds.map(id => byId.get(id)).filter(Boolean).map(t => t.url).join('\n');
       let done = false;
-      try { await navigator.clipboard.writeText(text); done = true; } catch (e) { /* fallback below */ }
+      try { await navigator.clipboard.writeText(text); done = true; } catch (e) {}
       if (!done) {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -560,255 +858,458 @@ if (typeof document !== 'undefined') {
     };
     const clear = document.getElementById('clearPlaylist');
     if (clear) clear.onclick = () => {
-      if (!confirm('Clear your playlist (' + playlistIds.length + ' songs)?')) return;
-      playlistIds.forEach(id => feedback.keptIds.delete(id));
-      playlistIds = [];
-      savePlaylist(); render();
+      const n = playlistIds.length;
+      openConfirm('Clear your playlist?',
+        'This removes all ' + n + ' song' + (n === 1 ? '' : 's') +
+        ' from the playlist you are building and un-keeps them. Your profile and picks stay. This can\'t be undone.',
+        'Clear ' + n + ' song' + (n === 1 ? '' : 's'), () => {
+          playlistIds.forEach(id => feedback.keptIds.delete(id));
+          playlistIds = []; savePlaylist(); render(true);
+        });
     };
   }
 
   function summaryRow(name, value, screen) {
-    return `<button class="row" data-go="${screen}"><span class="rowName">${name}</span>` +
-      `<span class="rowVal">${esc(value || 'not picked yet')}</span></button>`;
+    return `<button class="row" data-go="${screen}"><span class="rowName">${name}</span>
+      <span class="rowVal">${esc(value || 'not picked yet')}</span><span class="chev">›</span></button>`;
   }
   function renderHome() {
     const pickNames = state.pickIds.map(id => byId.get(id)).filter(Boolean).map(t => t.title);
-    app.innerHTML = `
+    const seedBits = [...pickNames.slice(0, 2),
+      ...state.seedPlaylistIds.map(pid => { const p = DATA.playlists.find(x => x.id === pid); return p ? '▦ ' + p.name : ''; }),
+      ...state.seedArtists.map(a => '♪ ' + a)].filter(Boolean);
+    const saved = state.savedProfiles.length ? `<h3 class="sectionTitle">Saved tonight profiles</h3>
+      <div class="rows">${state.savedProfiles.map(p => `<div class="savedRow">
+        <button class="row savedMain" data-load-profile="${esc(p.id)}">
+          <span class="rowName">${esc(p.name)}</span><span class="chev">›</span></button>
+        <button class="btnDanger savedDelete" data-delete-profile="${esc(p.id)}"
+          aria-label="Delete saved profile ${esc(p.name)}">Delete</button></div>`).join('')}</div>` : '';
+    const skipped = feedback.skippedIds.size ? `<section class="tray">
+      <h3 class="trayTitle">Skipped songs (${feedback.skippedIds.size})</h3>
+      <p class="trayNote">Skipped songs stay out of recommendations until you reset them.
+      They are never banned forever.</p>
+      <div class="trayActions"><button class="btnSecondary" id="resetSkipped">Reset skipped songs</button></div>
+      </section>` : '';
+    app.innerHTML = `${topBar('', 'Song Finder')}
       <h2>Let's build your profile tonight</h2>
-      <p class="sub">Vibes, genre, and songs you feel like listening to — then I pick
-      5 new songs from each angle, plus 5 more from your own library.</p>
+      <p class="sub">Vibes, genre, and songs you feel like listening to — then
+      5 genuinely new songs, plus 5 more from your own library, one from each angle.</p>
+      ${state.notice ? `<p class="notice">${esc(state.notice)}</p>` : ''}
       <div class="rows">
-        ${summaryRow('Vibes', [...state.vibes].join(', '), 'vibes')}
-        ${summaryRow('Genre', [...state.genres].join(', '), 'genres')}
-        ${summaryRow('Song', pickNames.length ? pickNames.length + ' picked: ' + pickNames.slice(0,3).join(', ') + (pickNames.length > 3 ? '…' : '') : '', 'songs')}
+        ${summaryRow('Vibes + genre', [...state.vibes, ...state.genres].join(', '), 'profile')}
+        ${summaryRow('Songs', seedCount() ? seedCount() + ' picked: ' + seedBits.slice(0,3).join(', ') + (seedBits.length > 3 ? '…' : '') : '', 'songs')}
       </div>
-      <button class="next" id="start">${state.vibes.size || state.genres.size || state.pickIds.length ? 'Continue' : 'Start'}</button>
-      ${state.pickIds.length ? '<button class="ghost" id="buildNow">Build my profile now</button>' : ''}
+      ${seedCount() ? '<button class="btnSecondary fullBtn" id="buildNow">Build my profile now</button>' : ''}
+      ${saved}
       ${playlistTray()}
-      <p class="note">${liked.length} liked songs · ${DATA.playlists.length} playlists in your library snapshot</p>`;
-    app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.screen = b.dataset.go; render(); });
-    document.getElementById('start').onclick = () => {
-      state.screen = !state.vibes.size ? 'vibes' : !state.genres.size ? 'genres' : 'songs'; render();
-    };
+      ${skipped}
+      <p class="note">${liked.length.toLocaleString('en-US')} liked songs · ${DATA.playlists.length} playlists ·
+      ${newCount} new songs in the catalog</p>
+      ${bottomBar('', (state.vibes.size || state.genres.size || seedCount()) ? 'Continue' : 'Start tonight', 'startBtn')}`;
+    app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    document.getElementById('startBtn').onclick = () =>
+      go(state.vibes.size || state.genres.size ? 'songs' : 'profile');
     const bn = document.getElementById('buildNow');
     if (bn) bn.onclick = buildProfile;
+    app.querySelectorAll('[data-load-profile]').forEach(b => b.onclick = () => {
+      const p = state.savedProfiles.find(x => x.id === b.dataset.loadProfile);
+      if (!p) return;
+      state.vibes = new Set(p.vibes); state.genres = new Set(p.genres);
+      state.pickIds = p.pickIds.filter(id => byId.has(id));
+      state.seedPlaylistIds = p.seedPlaylistIds.filter(pid => DATA.playlists.some(x => x.id === pid));
+      state.seedArtists = [...p.seedArtists];
+      state.shelfIds = []; state.notice = '';
+      go('songs');
+    });
+    app.querySelectorAll('[data-delete-profile]').forEach(b => b.onclick = () => {
+      const p = state.savedProfiles.find(x => x.id === b.dataset.deleteProfile);
+      if (!p) return;
+      openConfirm('Delete this saved profile?',
+        '“' + p.name + '” will be removed from this device. Your songs and playlist stay.',
+        'Delete profile', () => {
+          state.savedProfiles = state.savedProfiles.filter(x => x.id !== p.id);
+          saveProfiles(); render(true);
+        });
+    });
+    const reset = document.getElementById('resetSkipped');
+    if (reset) reset.onclick = () => {
+      const n = feedback.skippedIds.size;
+      openConfirm('Reset skipped songs?',
+        n + ' skipped song' + (n === 1 ? '' : 's') + ' can be recommended again. Nothing else changes.',
+        'Reset ' + n + ' song' + (n === 1 ? '' : 's'), () => {
+          feedback.skippedIds.clear(); saveFeedback(); render(true);
+        });
+    };
     attachTrayHandlers();
   }
-  function chipScreen(title, sub, groups, selected, nextScreen, nextLabel) {
-    app.innerHTML = `<h2>${title}</h2><p class="sub">${sub} <span class="count" id="chipCount"></span></p>
-      ${groups.map(([label, items]) => `<section class="group"><h3>${esc(label)}</h3>
+
+  function chipSection(title, groups, selected, kind) {
+    return `<h3 class="sectionTitle">${title} <span class="count" id="${kind}Count"></span></h3>` +
+      groups.map(([label, items]) => `<section class="group"><h4>${esc(label)}</h4>
         <div class="chips">${items.map(x =>
-          `<button class="chip ${selected.has(x) ? 'on' : ''}" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      </section>`).join('')}
-      <button class="next" id="next">${nextLabel}</button>
-      <button class="back" id="back">Back</button>`;
-    const updateCount = () => {
-      const n = selected.size;
-      document.getElementById('chipCount').textContent = n ? '· ' + n + ' picked' : '';
-      document.getElementById('next').textContent = nextLabel + (n ? ' (' + n + ' picked)' : '');
+          `<button class="chip" data-chip-kind="${kind}" data-chip="${esc(x)}"
+            aria-pressed="${selected.has(x) ? 'true' : 'false'}">${esc(x)}</button>`).join('')}</div>
+      </section>`).join('');
+  }
+  function renderProfile() {
+    app.innerHTML = `${topBar('Home', 'Step 1 of 2 · Profile')}
+      <h2>Your profile tonight</h2>
+      <p class="sub">Pick vibes and genre(s) — as many as feel right. Both are
+      skippable; you can build from songs alone.</p>
+      ${chipSection('Vibes', VIBE_GROUPS, state.vibes, 'vibes')}
+      ${chipSection('Genre(s)', GENRE_GROUPS, state.genres, 'genres')}
+      ${bottomBar('', 'Next — songs', 'nextBtn')}`;
+    const updateCounts = () => {
+      document.getElementById('vibesCount').textContent =
+        state.vibes.size ? '· ' + state.vibes.size + ' picked' : '';
+      document.getElementById('genresCount').textContent =
+        state.genres.size ? '· ' + state.genres.size + ' picked' : '';
+      const n = state.vibes.size + state.genres.size;
+      document.getElementById('nextBtn').textContent = 'Next — songs' + (n ? ' (' + n + ' picked)' : '');
     };
     app.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
+      const set = b.dataset.chipKind === 'vibes' ? state.vibes : state.genres;
       const v = b.dataset.chip;
-      if (selected.has(v)) selected.delete(v); else selected.add(v);
-      b.classList.toggle('on');
-      updateCount();
+      if (set.has(v)) set.delete(v); else set.add(v);
+      b.setAttribute('aria-pressed', set.has(v) ? 'true' : 'false');
+      state.shelfIds = [];
+      updateCounts();
     });
-    updateCount();
-    document.getElementById('next').onclick = () => { state.screen = nextScreen; render(); };
-    document.getElementById('back').onclick = () => { state.screen = 'home'; render(); };
+    updateCounts();
+    document.getElementById('backBtn').onclick = () => go('home');
+    document.getElementById('nextBtn').onclick = () => go('songs');
   }
-  function songItem(t) {
+
+  function songRow(t) {
     const picked = state.pickIds.includes(t.id);
-    return `<button class="item ${picked ? 'picked' : ''}" data-song="${t.id}">
-      ${picked ? '<span class="mark">Picked ✓</span>' : ''}${esc(t.title)}${t.explicit ? ' [E]' : ''}
-      <small>${esc(t.artist)}</small></button>`;
+    return `<button class="item ${picked ? 'picked' : ''}" data-song="${t.id}" aria-pressed="${picked}">
+      ${artHtml('track', t.id, t.title, 'artRow')}
+      <span class="itemMeta"><span class="itemTitle">${esc(t.title)}${t.explicit ? ' [E]' : ''}</span>
+      <small>${esc(t.artist)}</small></span>
+      <span class="dot">${picked ? '✓' : ''}</span></button>`;
   }
-  function renderSongs() {
+  function shelfCard(t) {
+    const picked = state.pickIds.includes(t.id);
+    return `<button class="shelfCard ${picked ? 'picked' : ''}" data-song="${t.id}" aria-pressed="${picked}"
+      aria-label="${esc(t.title)} by ${esc(t.artist)}">
+      ${artHtml('track', t.id, t.title, 'artShelf')}
+      <span class="dot shelfDot">${picked ? '✓' : ''}</span>
+      <span class="shelfTitle">${esc(t.title)}</span>
+      <span class="shelfArtist">${esc(t.artist)}</span></button>`;
+  }
+  function dealShelf() {
+    const dealt = shelfDeal(tracks, { vibes: [...state.vibes], genres: [...state.genres] },
+      state.pickIds, Math.random, 9);
+    state.shelfIds = dealt.map(t => t.id);
+  }
+  function songsBodyHtml() {
     const q = norm(state.query);
     const match = t => !q || t._search.includes(q);
-    const profileList = profileFiltered(tracks,
-      { vibes: [...state.vibes], genres: [...state.genres] });
-    let body = '';
-    if (state.tab === 'profile') {
-      const list = profileList.filter(match);
+    const moreBtn = total => total > state.showCount
+      ? `<button class="btnSecondary fullBtn" id="moreBtn">Show more (${total - state.showCount} more)</button>` : '';
+    if (state.tab === 'shelf') {
+      if (!state.shelfIds.length) dealShelf();
+      const shelf = state.shelfIds.map(id => byId.get(id)).filter(Boolean);
       const forWhat = [...state.vibes, ...state.genres].join(' + ');
-      body = (forWhat
-        ? `<p class="sub">Your songs for ${esc(forWhat)} — best matches first.</p>`
-        : '<p class="sub">Pick some vibes or genres first, and your songs that fit will show up here.</p>') +
-        `<div class="list">${list.slice(0, state.showCount).map(songItem).join('')}</div>` +
-        (list.length > state.showCount
-          ? `<button class="ghost" id="more">Show more (${list.length - state.showCount} more)</button>` : '') +
-        (forWhat && !list.length ? '<p class="sub">No songs of yours match that search.</p>' : '');
-    } else if (state.tab === 'liked') {
-      const list = liked.filter(match);
-      body = `<div class="list">${list.slice(0, state.showCount).map(songItem).join('')}</div>` +
-        (list.length > state.showCount
-          ? `<button class="ghost" id="more">Show more (${list.length - state.showCount} more)</button>` : '') +
-        (!list.length ? '<p class="sub">No liked songs match that search.</p>' : '');
-    } else if (!state.openPlaylist) {
-      const pls = DATA.playlists.filter(p => !q || norm(p.name).includes(q) ||
-        p.trackIds.some(id => { const t = byId.get(id); return t && match(t); }));
-      body = `<div class="list">${pls.slice(0, state.showCount).map(p =>
-        `<button class="item" data-pl="${esc(p.id)}">${esc(p.name)}<small>${p.trackIds.length} songs</small></button>`).join('')}</div>` +
-        (pls.length > state.showCount
-          ? `<button class="ghost" id="more">Show more (${pls.length - state.showCount} more)</button>` : '') +
-        (!pls.length ? '<p class="sub">No playlists match that search.</p>' : '');
-    } else {
-      const pl = DATA.playlists.find(p => p.id === state.openPlaylist);
-      const list = (pl ? pl.trackIds.map(id => byId.get(id)).filter(Boolean) : []).filter(match);
-      body = `<button class="back" id="closePl">← All playlists</button>
-        <h3 class="plName">${esc(pl ? pl.name : '')} (${list.length})</h3>
-        <div class="list">${list.slice(0, state.showCount).map(songItem).join('')}</div>` +
-        (list.length > state.showCount
-          ? `<button class="ghost" id="more">Show more (${list.length - state.showCount} more)</button>` : '') +
-        (!list.length ? '<p class="sub">No songs here match that search.</p>' : '');
+      return `<p class="sub">${forWhat
+          ? 'Your songs for ' + esc(forWhat) + ' — tap the ones you feel like listening to.'
+          : 'A shelf from your liked songs — tap the ones you feel like listening to.'}</p>
+        <div class="shelfGrid">${shelf.map(shelfCard).join('')}</div>
+        <button class="btnSecondary fullBtn" id="shuffleShelf">Shuffle shelf — deal 9 more</button>`;
     }
-    const title = state.pickIds.length === 0
-      ? 'Can you pick 1 song that you would like to listen?'
-      : 'Can you pick another?';
-    app.innerHTML = `<h2>${title}</h2>
-      <p class="sub">Pick as many as you can — from your liked songs or any playlist.
-      ${state.pickIds.length} picked so far.</p>
-      <input class="search" id="search" type="search" placeholder="Search songs, artists, playlists…"
-        value="${esc(state.query)}" autocomplete="off">
-      <div class="tabs">
-        <button class="tab ${state.tab === 'profile' ? 'on' : ''}" data-tab="profile">For your profile (${profileList.length})</button>
-        <button class="tab ${state.tab === 'liked' ? 'on' : ''}" data-tab="liked">Liked songs (${liked.length})</button>
-        <button class="tab ${state.tab === 'playlists' ? 'on' : ''}" data-tab="playlists">Playlists (${DATA.playlists.length})</button>
-      </div>
-      ${body}
-      ${state.pickIds.length ? `<div class="pickedBar">
-          ${state.pickIds.map(id => { const t = byId.get(id); return t ?
-            `<button class="seed" data-unpick="${id}" title="Remove">${esc(t.title)} ✕</button>` : ''; }).join('')}
-        </div>
-        <button class="next sticky" id="build">Build my profile (${state.pickIds.length} picked)</button>` : ''}
-      <button class="back" id="back">Back</button>`;
-    const search = document.getElementById('search');
-    search.oninput = () => {
-      state.query = search.value; state.showCount = 60;
-      const pos = search.selectionStart; renderSongs();
-      const s2 = document.getElementById('search'); s2.focus();
-      try { s2.setSelectionRange(pos, pos); } catch (e) {}
-    };
-    app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
-      state.tab = b.dataset.tab; state.openPlaylist = null; state.showCount = 60; render();
+    if (state.tab === 'search') {
+      const list = q ? libraryTracks.filter(match) : [];
+      return `<p class="sub">Search all ${libraryTracks.length.toLocaleString('en-US')} songs in your library.</p>
+        <div class="list" id="songList">${list.slice(0, state.showCount).map(songRow).join('')}</div>
+        ${moreBtn(list.length)}
+        ${q && !list.length ? '<p class="sub">No songs match that search.</p>' : ''}
+        ${!q ? '<p class="sub">Type a song or artist above.</p>' : ''}`;
+    }
+    if (state.tab === 'liked') {
+      const list = liked.filter(match);
+      return `<div class="list" id="songList">${list.slice(0, state.showCount).map(songRow).join('')}</div>
+        ${moreBtn(list.length)}${!list.length ? '<p class="sub">No liked songs match that search.</p>' : ''}`;
+    }
+    if (state.tab === 'artists') {
+      const list = artistList.filter(a => !q || norm(a.name).includes(q));
+      return `<p class="sub">Seed a whole artist instead of single songs.</p>
+        <div class="list" id="songList">${list.slice(0, state.showCount).map(a => {
+          const on = state.seedArtists.includes(a.name);
+          return `<button class="item ${on ? 'picked' : ''}" data-seed-ar="${esc(a.name)}" aria-pressed="${on}">
+            <span class="itemMeta"><span class="itemTitle">♪ ${esc(a.name)}</span>
+            <small>${a.count} song${a.count === 1 ? '' : 's'} in your library</small></span>
+            <span class="dot">${on ? '✓' : ''}</span></button>`;
+        }).join('')}</div>${moreBtn(list.length)}
+        ${!list.length ? '<p class="sub">No artists match that search.</p>' : ''}`;
+    }
+    // playlists
+    if (!state.openPlaylist) {
+      const pls = DATA.playlists.filter(p => !q || norm(p.name).includes(q));
+      return `<p class="sub">Open a playlist to pick songs, or seed the whole playlist.</p>
+        <div class="list" id="songList">${pls.slice(0, state.showCount).map(p => {
+          const bare = p.id.replace('spotify:playlist:', '');
+          const on = state.seedPlaylistIds.includes(p.id);
+          return `<div class="plPickRow">
+            <button class="item plOpen" data-pl="${esc(p.id)}">
+              ${artHtml('playlist', bare, p.name, 'artRow')}
+              <span class="itemMeta"><span class="itemTitle">${esc(p.name)}</span>
+              <small>${p.trackIds.length} songs</small></span><span class="chev">›</span></button>
+            <button class="btnSecondary seedBtn" data-seed-pl="${esc(p.id)}" aria-pressed="${on}">${on ? 'Seeded ✓' : 'Seed'}</button>
+          </div>`;
+        }).join('')}</div>${moreBtn(pls.length)}
+        ${!pls.length ? '<p class="sub">No playlists match that name.</p>' : ''}`;
+    }
+    const pl = DATA.playlists.find(p => p.id === state.openPlaylist);
+    const list = (pl ? pl.trackIds.map(id => byId.get(id)).filter(Boolean) : []).filter(match);
+    const seeded = pl && state.seedPlaylistIds.includes(pl.id);
+    return `<button class="backBtn" id="closePl">‹ All playlists</button>
+      <h3 class="plName">${esc(pl ? pl.name : '')} (${list.length})</h3>
+      ${pl ? `<button class="btnSecondary fullBtn" data-seed-pl="${esc(pl.id)}" aria-pressed="${!!seeded}">${seeded ? 'Seeded ✓' : 'Seed'}</button>` : ''}
+      <div class="list" id="songList">${list.slice(0, state.showCount).map(songRow).join('')}</div>
+      ${moreBtn(list.length)}${!list.length ? '<p class="sub">No songs here match that search.</p>' : ''}`;
+  }
+  function attachSongsBody() {
+    app.querySelectorAll('[data-song]').forEach(b => b.onclick = () => togglePick(b.dataset.song));
+    app.querySelectorAll('[data-seed-pl]').forEach(b => b.onclick = () => togglePlaylistSeed(b.dataset.seedPl));
+    app.querySelectorAll('[data-seed-ar]').forEach(b => b.onclick = () => toggleArtistSeed(b.dataset.seedAr));
+    app.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
+      state.openPlaylist = b.dataset.pl; state.showCount = 60; render(true);
     });
-    app.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { state.openPlaylist = b.dataset.pl; state.showCount = 60; render(); });
     const close = document.getElementById('closePl');
-    if (close) close.onclick = () => { state.openPlaylist = null; state.showCount = 60; render(); };
-    const more = document.getElementById('more');
-    if (more) more.onclick = () => { state.showCount += 60; render(); };
-    app.querySelectorAll('[data-song]').forEach(b => b.onclick = () => {
-      const id = b.dataset.song;
-      state.pickIds = state.pickIds.includes(id)
-        ? state.pickIds.filter(x => x !== id) : [...state.pickIds, id];
-      render();
-    });
-    app.querySelectorAll('[data-unpick]').forEach(b => b.onclick = () => {
-      state.pickIds = state.pickIds.filter(x => x !== b.dataset.unpick); render();
-    });
-    const build = document.getElementById('build');
-    if (build) build.onclick = buildProfile;
-    document.getElementById('back').onclick = () => { state.screen = 'home'; render(); };
+    if (close) close.onclick = () => { state.openPlaylist = null; state.showCount = 60; render(true); };
+    const more = document.getElementById('moreBtn');
+    if (more) more.onclick = () => { state.showCount += 60; refreshSongsBody(); };
+    const shuffle = document.getElementById('shuffleShelf');
+    if (shuffle) shuffle.onclick = () => { dealShelf(); refreshSongsBody(); };
+    hydrateArt();
   }
+  function refreshSongsBody() {
+    const body = document.getElementById('songsBody');
+    if (!body) { render(true); return; }
+    body.innerHTML = songsBodyHtml();
+    attachSongsBody();
+  }
+  function renderSongs() {
+    const tabs = [['shelf', 'Shelf'], ['search', 'Search'], ['liked', 'Liked'],
+      ['playlists', 'Playlists'], ['artists', 'Artists']];
+    const title = seedCount() === 0
+      ? 'Can you pick 1 song that you would like to listen?' : 'Can you pick another?';
+    app.innerHTML = `${topBar('Profile', 'Step 2 of 2 · Songs')}
+      <h2 id="songsTitle">${title}</h2>
+      ${pickedBarHtml()}
+      <div class="tabs" role="tablist">${tabs.map(([key, label]) =>
+        `<button class="tab" role="tab" data-tab="${key}"
+          aria-selected="${state.tab === key}">${label}</button>`).join('')}</div>
+      ${state.tab !== 'shelf' ? `<input class="search" id="searchInput" type="search"
+        placeholder="Search songs, artists, playlists…" value="${esc(state.query)}" autocomplete="off">` : ''}
+      <div id="songsBody">${songsBodyHtml()}</div>
+      ${bottomBar(seedCount() ? 'Pick as many as you can — or build now'
+        : 'Songs, a playlist, or an artist — any seed works',
+        'Build my profile' + (seedCount() ? ' (' + seedCount() + ' picked)' : ''), 'buildBtn')}`;
+    document.getElementById('backBtn').onclick = () => go('profile');
+    app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+      state.tab = b.dataset.tab; state.openPlaylist = null; state.showCount = 60;
+      render(true);
+    });
+    const search = document.getElementById('searchInput');
+    if (search) {
+      let timer = null;
+      search.oninput = () => {
+        state.query = search.value; state.showCount = 60;
+        clearTimeout(timer);
+        timer = setTimeout(refreshSongsBody, 160);
+      };
+    }
+    attachPickedBar();
+    attachSongsBody();
+    document.getElementById('buildBtn').onclick = buildProfile;
+  }
+
   function buildProfile() {
-    state.profile = { vibes: [...state.vibes], genres: [...state.genres], pickIds: [...state.pickIds] };
+    state.profile = { vibes: [...state.vibes], genres: [...state.genres],
+      pickIds: [...state.pickIds], seedPlaylistIds: [...state.seedPlaylistIds],
+      seedArtists: [...state.seedArtists] };
     state.built = buildResults({ tracks, playlists: DATA.playlists }, state.profile, feedback);
-    state.screen = 'results'; render();
-    window.scrollTo(0, 0);
+    state.listenIndex = 0;
+    go('listen');
   }
-  function resultCard(r, i) {
-    const t = r.track;
-    return `<div class="result">
-      <div class="why">${esc(r.label)}</div>
-      <div class="song">${esc(t.title)}${t.explicit ? ' [E]' : ''}</div>
-      <div class="artist">${esc(t.artist)} · ${(t.saved || t.library) ? 'From your library' : 'New for you'}</div>
-      <p class="whyText">${esc(r.why)}</p>
-      <div class="links">
-        <a class="linkBtn" href="${esc(t.url)}" target="_blank" rel="noopener">Spotify</a>
-        <a class="linkBtn" href="${esc(yt(t))}" target="_blank" rel="noopener">YouTube</a>
-        <button class="linkBtn" data-reroll="${i}">Another</button>
-      </div>
-      <div class="feedback">
-        <button data-keep="${i}" class="${playlistIds.includes(t.id) ? 'on' : ''}">${playlistIds.includes(t.id) ? 'Kept ✓' : 'Keep'}</button>
-        <button data-skip="${i}">Skip</button>
-        ${(state.built.skipHistory || []).some(e => e.index === i)
-          ? `<button data-back="${i}" class="backBtn">↩ Back</button>` : ''}
-      </div>
+  function cardActionsHtml(i) {
+    const t = state.built.results[i].track;
+    const kept = playlistIds.includes(t.id);
+    const canBack = (state.built.skipHistory || []).some(e => e.index === i);
+    return `<div class="cardActions">
+      <button class="btnCard" data-keep="${i}" aria-pressed="${kept}">${kept ? 'Kept ✓' : 'Keep'}</button>
+      <button class="btnCard" data-skip="${i}">Skip</button>
+      <button class="btnCard" data-reroll="${i}">Another</button>
+      <button class="btnCard" data-back="${i}" ${canBack ? '' : 'disabled'}>↩ Back</button>
     </div>`;
   }
-  function renderResults() {
-    const built = state.built, p = state.profile;
-    const currentIds = built.results.map(r => r.track.id);
-    const allKept = currentIds.every(id => playlistIds.includes(id));
-    const lastSkip = (built.skipHistory || [])[built.skipHistory.length - 1];
-    let html = `<h2>Your profile tonight</h2>
-      <p class="sub">${esc(p.vibes.join(', ') || 'No vibes picked')} ·
-      ${esc(p.genres.join(', ') || 'No genre picked')} ·
-      ${p.pickIds.length} picked song${p.pickIds.length === 1 ? '' : 's'}</p>
-      <button class="next buildPlaylist" id="buildPlaylist" ${allKept ? 'disabled' : ''}>
-        ${allKept ? 'All 10 in your playlist ✓' : 'Build playlist — add all 10'}</button>
-      ${lastSkip ? `<div class="undoBar"><span>Skipped “${esc(lastSkip.track.title)}”</span>
-        <button id="undoSkip">↩ Back</button></div>` : ''}
-      ${playlistTray()}`;
-    for (const section of ['new', 'library']) {
-      const cards = built.results.map((r, i) => [r, i]).filter(([r]) => r.section === section);
-      if (!cards.length) continue;
-      html += `<h3 class="sectionTitle">${section === 'new' ? 'Your 5 picks' : '5 from your library'}</h3>` +
-        cards.map(([r, i]) => resultCard(r, i)).join('');
-    }
-    html += `<button class="next" id="again">Build another profile</button>
-      <button class="ghost" id="tweak">Tweak my picks</button>`;
-    app.innerHTML = html;
-    app.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
-      rerollResult(state.built, state.profile, Number(b.dataset.reroll)); render();
-    });
-    const buildPl = document.getElementById('buildPlaylist');
-    if (buildPl) buildPl.onclick = () => {
-      const ids = state.built.results.map(r => r.track.id);
-      addAllToPlaylist(playlistIds, ids);
-      ids.forEach(id => { feedback.keptIds.add(id); feedback.skippedIds.delete(id); });
-      savePlaylist(); render();
-    };
-    const undo = document.getElementById('undoSkip');
-    if (undo) undo.onclick = () => {
-      backSkip(state.built, state.profile, feedback, playlistIds);
-      savePlaylist(); render();
-    };
-    app.querySelectorAll('[data-back]').forEach(b => b.onclick = () => {
-      backSkip(state.built, state.profile, feedback, playlistIds, Number(b.dataset.back));
-      savePlaylist(); render();
-    });
+  function attachCardActions(after) {
     app.querySelectorAll('[data-keep]').forEach(b => b.onclick = () => {
       const t = state.built.results[Number(b.dataset.keep)].track;
       if (playlistIds.includes(t.id)) {
-        removeFromPlaylist(playlistIds, t.id);
-        feedback.keptIds.delete(t.id);
+        removeFromPlaylist(playlistIds, t.id); feedback.keptIds.delete(t.id);
       } else {
         addToPlaylist(playlistIds, t.id);
         feedback.keptIds.add(t.id); feedback.skippedIds.delete(t.id);
       }
-      savePlaylist(); render();
+      savePlaylist(); after();
     });
     app.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => {
       skipResult(state.built, state.profile, Number(b.dataset.skip), feedback, playlistIds);
-      savePlaylist(); render();
+      savePlaylist(); after();
     });
-    attachTrayHandlers();
-    document.getElementById('again').onclick = () => {
-      state.vibes.clear(); state.genres.clear(); state.pickIds = [];
-      state.query = ''; state.openPlaylist = null; state.screen = 'home'; render();
-    };
-    document.getElementById('tweak').onclick = () => { state.screen = 'songs'; render(); };
+    app.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
+      rerollResult(state.built, state.profile, Number(b.dataset.reroll)); after();
+    });
+    app.querySelectorAll('[data-back]').forEach(b => b.onclick = () => {
+      backSkip(state.built, state.profile, feedback, playlistIds, Number(b.dataset.back));
+      savePlaylist(); after();
+    });
   }
-  function render() {
+  function renderListen() {
+    const built = state.built;
+    const i = Math.min(state.listenIndex, built.results.length - 1);
+    const r = built.results[i], t = r.track;
+    const isNew = r.section === 'new';
+    app.innerHTML = `${topBar('Songs', 'Listen · ' + (i + 1) + ' of ' + built.results.length)}
+      <div class="progress" aria-hidden="true"><span style="width:${(i + 1) / built.results.length * 100}%"></span></div>
+      <div class="listenCard">
+        <div class="why">${esc(r.label)} · ${isNew ? 'New for you' : 'From your library'}</div>
+        <div class="listenHead">${artHtml('track', t.id, t.title, 'artListen')}
+          <div class="listenMeta"><div class="song">${esc(t.title)}${t.explicit ? ' [E]' : ''}</div>
+          <div class="artist">${esc(t.artist)}</div>
+          <p class="whyText">${esc(r.why)}</p></div></div>
+        <iframe class="embed" title="Spotify player — ${esc(t.title)}"
+          src="https://open.spotify.com/embed/track/${esc(t.id)}"
+          loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+        <div class="linkRow">
+          <a class="btnSecondary linkBtn" href="${esc(t.url)}" target="_blank" rel="noopener">Spotify</a>
+          <a class="btnSecondary linkBtn" href="${esc(yt(t))}" target="_blank" rel="noopener">YouTube</a>
+        </div>
+        ${cardActionsHtml(i)}
+      </div>
+      <button class="btnSecondary fullBtn" id="toSummary">See all ${built.results.length} songs</button>
+      ${bottomBar(playlistIds.length + ' in your playlist',
+        i < built.results.length - 1 ? 'Next song' : 'Finish — see all ' + built.results.length, 'nextSongBtn')}`;
+    document.getElementById('backBtn').onclick = () => go('songs');
+    document.getElementById('toSummary').onclick = () => go('summary');
+    document.getElementById('nextSongBtn').onclick = () => {
+      if (state.listenIndex < built.results.length - 1) { state.listenIndex++; render(); }
+      else go('summary');
+    };
+    attachCardActions(() => render(true));
+    hydrateArt();
+  }
+  function resultCard(r, i) {
+    const t = r.track;
+    return `<div class="result">
+      <div class="why">${esc(r.label)} · ${r.section === 'new' ? 'New for you' : 'From your library'}</div>
+      <div class="resultHead">${artHtml('track', t.id, t.title, 'artRow')}
+        <div class="listenMeta"><div class="song">${esc(t.title)}${t.explicit ? ' [E]' : ''}</div>
+        <div class="artist">${esc(t.artist)}</div></div></div>
+      <p class="whyText">${esc(r.why)}</p>
+      <div class="linkRow">
+        <a class="btnSecondary linkBtn" href="${esc(t.url)}" target="_blank" rel="noopener">Spotify</a>
+        <a class="btnSecondary linkBtn" href="${esc(yt(t))}" target="_blank" rel="noopener">YouTube</a>
+      </div>
+      ${cardActionsHtml(i)}
+    </div>`;
+  }
+  function renderSummary() {
+    const built = state.built, p = state.profile;
+    const currentIds = built.results.map(r => r.track.id);
+    const allKept = currentIds.every(id => playlistIds.includes(id));
+    const skippedList = [...feedback.skippedIds].map(id => byId.get(id)).filter(Boolean);
+    let html = `${topBar('Listen', 'Your profile tonight')}
+      <h2>Your ${built.results.length} songs</h2>
+      <p class="sub">${esc(p.vibes.join(', ') || 'No vibes picked')} ·
+      ${esc(p.genres.join(', ') || 'No genre picked')} ·
+      ${p.pickIds.length} picked song${p.pickIds.length === 1 ? '' : 's'}${(p.seedPlaylistIds.length || p.seedArtists.length)
+        ? ' · ' + (p.seedPlaylistIds.length + p.seedArtists.length) + ' playlist/artist seed' +
+          (p.seedPlaylistIds.length + p.seedArtists.length === 1 ? '' : 's') : ''}</p>
+      ${state.notice ? `<p class="notice">${esc(state.notice)}</p>` : ''}`;
+    for (const section of ['new', 'library']) {
+      const cards = built.results.map((r, i) => [r, i]).filter(([r]) => r.section === section);
+      if (!cards.length) continue;
+      html += `<h3 class="sectionTitle">${section === 'new' ? 'Your 5 picks — new for you' : '5 from your library'}</h3>` +
+        cards.map(([r, i]) => resultCard(r, i)).join('');
+    }
+    html += playlistTray();
+    if (skippedList.length) {
+      html += `<section class="tray"><h3 class="trayTitle">Skipped (${skippedList.length})</h3>
+        <div class="plList">${skippedList.map(t => `<div class="plRow">
+          <span class="plSong">${esc(t.title)}<small>${esc(t.artist)}</small></span>
+          <button class="btnSecondary unskipBtn" data-unskip="${t.id}">Undo skip</button></div>`).join('')}</div>
+        <div class="trayActions"><button class="btnSecondary" id="resetSkipped2">Reset all skipped</button></div>
+        <p class="trayNote">Skipped songs stay out until you undo or reset them — never banned forever.</p></section>`;
+    }
+    html += `<button class="btnSecondary fullBtn" id="listenAgain">Listen again</button>
+      <button class="btnSecondary fullBtn" id="saveProfile">Save this profile for another night</button>
+      <button class="btnSecondary fullBtn" id="tweakBtn">Tweak my picks</button>
+      <button class="btnDanger fullBtn" id="againBtn">Build another profile</button>
+      ${bottomBar(playlistIds.length + ' in your playlist',
+        allKept ? 'All ' + built.results.length + ' in your playlist ✓'
+          : 'Build playlist — add all ' + built.results.length, 'buildPlaylistBtn', allKept)}`;
+    app.innerHTML = html;
+    document.getElementById('backBtn').onclick = () => go('listen');
+    attachCardActions(() => render(true));
+    attachTrayHandlers();
+    app.querySelectorAll('[data-unskip]').forEach(b => b.onclick = () => {
+      feedback.skippedIds.delete(b.dataset.unskip); saveFeedback(); render(true);
+    });
+    const reset2 = document.getElementById('resetSkipped2');
+    if (reset2) reset2.onclick = () => {
+      const n = feedback.skippedIds.size;
+      openConfirm('Reset skipped songs?',
+        n + ' skipped song' + (n === 1 ? '' : 's') + ' can be recommended again. Nothing else changes.',
+        'Reset ' + n + ' song' + (n === 1 ? '' : 's'), () => {
+          feedback.skippedIds.clear(); saveFeedback(); render(true);
+        });
+    };
+    document.getElementById('buildPlaylistBtn').onclick = () => {
+      addAllToPlaylist(playlistIds, currentIds);
+      currentIds.forEach(id => { feedback.keptIds.add(id); feedback.skippedIds.delete(id); });
+      savePlaylist(); render(true);
+    };
+    document.getElementById('listenAgain').onclick = () => { state.listenIndex = 0; go('listen'); };
+    document.getElementById('saveProfile').onclick = () => {
+      const saved = serializeProfile(state);
+      state.savedProfiles = [saved, ...state.savedProfiles].slice(0, 12);
+      saveProfiles();
+      state.notice = 'Saved “' + saved.name + '” — find it on the home screen.';
+      render(true);
+    };
+    document.getElementById('tweakBtn').onclick = () => go('songs');
+    document.getElementById('againBtn').onclick = () => {
+      const bits = [];
+      if (state.vibes.size) bits.push(state.vibes.size + ' vibe' + (state.vibes.size === 1 ? '' : 's'));
+      if (state.genres.size) bits.push(state.genres.size + ' genre' + (state.genres.size === 1 ? '' : 's'));
+      if (seedCount()) bits.push(seedCount() + ' picked seed' + (seedCount() === 1 ? '' : 's'));
+      openConfirm('Build another profile?',
+        'This clears ' + (bits.length ? bits.join(', ') : 'your current profile') +
+        ' and starts fresh. Your playlist, kept songs and saved profiles stay.',
+        'Clear and start fresh', () => {
+          state.vibes.clear(); state.genres.clear(); state.pickIds = [];
+          state.seedPlaylistIds = []; state.seedArtists = [];
+          state.query = ''; state.openPlaylist = null; state.shelfIds = [];
+          state.built = null; state.profile = null; state.notice = '';
+          go('home');
+        });
+    };
+    hydrateArt();
+  }
+
+  function go(screen) { state.screen = screen; state.notice = state.notice && screen === 'home' ? state.notice : ''; render(); }
+  function render(preserveScroll) {
+    const y = preserveScroll ? window.scrollY : 0;
     if (state.screen === 'home') renderHome();
-    else if (state.screen === 'vibes') chipScreen('Pick your vibes',
-      'As many as feel right tonight.', VIBE_GROUPS, state.vibes, 'genres', 'Next — genre');
-    else if (state.screen === 'genres') chipScreen('Pick your genre(s)',
-      'One, or a few mixed together.', GENRE_GROUPS, state.genres, 'songs', 'Next — songs');
+    else if (state.screen === 'profile') renderProfile();
     else if (state.screen === 'songs') renderSongs();
-    else if (state.screen === 'results') renderResults();
+    else if (state.screen === 'listen') renderListen();
+    else if (state.screen === 'summary') renderSummary();
+    window.scrollTo(0, y);
+    hydrateArt();
   }
   render();
 }

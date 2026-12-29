@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song Finder — fixed design preview (not shipped)</title>
+<style>
+/* ===== ONE BUTTON SYSTEM (the whole point of this preview) =====
+   Primary   : 56px, full width, gradient. Exactly one per screen,
+               always in the bottom action bar. Never moves.
+   Secondary : 52px, surface + border. Same radius/padding everywhere.
+   Danger    : 52px, secondary shape, pink text + pink border.
+               Destructive = this look + confirm sheet, nothing else.
+   Chip      : 48px min-height pill, toggle, aria-pressed.
+   CardAction: 52px, bordered, 4 fixed equal slots on every card.
+               Back is always present (disabled, not vanished).
+   Back      : 48px min-height, top-left, same place every screen.
+   Row       : 64px min-height list row, fixed right-side indicator.
+   Bottom bar: sticky, safe-area padding, content padded so nothing
+               is ever hidden under it. */
+*{box-sizing:border-box}
+:root{--bg:#0d0b16;--surface:#1a1628;--surface2:#241d38;--text:#f2eefc;
+--muted:#a79fc0;--accent:#8b6fe8;--accent2:#e88bb0;--border:#342b52;--danger:#e88bb0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#070510;color:var(--text)}
+.banner{max-width:430px;margin:0 auto;padding:14px 16px 4px;text-align:center}
+.banner b{color:var(--accent2);letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.banner p{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 0}
+.selector{display:flex;gap:6px;max-width:430px;margin:12px auto 0;padding:0 16px;flex-wrap:wrap;justify-content:center}
+.selector button{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);
+color:var(--muted);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:800;min-height:44px}
+.selector button.on{background:var(--accent);color:#fff;border-color:transparent}
+.phone{max-width:430px;margin:14px auto 28px;background:radial-gradient(120% 50% at 50% 0%,#2a1f4d 0%,var(--bg) 55%);
+border:1px solid var(--border);border-radius:28px;overflow:hidden;display:none}
+.phone.on{display:block}
+.screen{padding:16px 16px 12px;min-height:640px}
+.topbar{display:flex;align-items:center;gap:10px;min-height:48px}
+.backBtn{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:14px;padding:0 16px;min-height:48px;font-size:15px;font-weight:800}
+.step{color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+h1{font-size:27px;line-height:1.15;margin:10px 0 8px}
+.sub{color:var(--muted);line-height:1.45;margin:0 0 16px;font-size:15px}
+.rows{display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;
+font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:16px;padding:16px;min-height:72px}
+.rowName{font-size:18px;font-weight:900}
+.rowVal{color:var(--muted);font-size:13px;font-weight:700;text-align:right}
+.chev{color:var(--muted);font-weight:900;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);
+border-radius:999px;padding:0 16px;min-height:48px;font-size:15px;font-weight:800}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+.countLine{color:var(--muted);font-size:13px;font-weight:700;margin:0 0 12px;min-height:18px}
+.search{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--surface);
+border:1px solid var(--border);border-radius:16px;padding:0 16px;min-height:54px;margin-bottom:10px;outline:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);
+border-radius:16px;min-height:52px;font-weight:900;font-size:14px;padding:0 6px}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff;border-color:transparent}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;cursor:pointer;
+border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;
+padding:12px 16px;min-height:64px}
+.item .meta{flex:1;min-width:0}
+.item .t{font-size:16px;font-weight:800;line-height:1.3}
+.item .a{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--border);
+display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.item[aria-pressed="true"]{border-color:var(--accent)}
+.item[aria-pressed="true"] .dot{background:var(--accent);border-color:transparent}
+.sectionTitle{font-size:20px;margin:22px 0 12px}
+.result{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:16px;margin-bottom:12px}
+.why{color:var(--accent2);font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.song{font-size:21px;font-weight:900;margin-top:6px;line-height:1.25}
+.artist{color:var(--muted);margin-top:3px;font-size:14px}
+.whyText{color:var(--muted);line-height:1.45;margin:10px 0 0;font-size:14px}
+.linkRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.cardActions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.btn{font:inherit;cursor:pointer;border-radius:16px;font-weight:800}
+.btnPrimary{width:100%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));
+color:#fff;min-height:56px;font-size:17px;font-weight:900}
+.btnSecondary{border:1px solid var(--border);background:var(--surface2);color:var(--text);
+min-height:52px;font-size:15px;padding:0 10px}
+.btnDanger{border:1px solid var(--danger);background:transparent;color:var(--danger);
+min-height:52px;font-size:15px;padding:0 10px}
+.btnCard{border:1px solid var(--border);background:var(--surface2);color:var(--text);
+min-height:52px;font-size:14px;padding:0 2px}
+.btnCard[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}
+.btnCard:disabled{opacity:.35;cursor:default}
+.bottomBar{position:sticky;bottom:0;background:rgba(13,11,22,.92);backdrop-filter:blur(8px);
+border-top:1px solid var(--border);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bottomBar .hint{color:var(--muted);font-size:13px;font-weight:700;text-align:center;margin:0 0 10px;min-height:18px}
+.tray{border:1px solid var(--border);background:var(--surface);border-radius:20px;padding:16px;margin-top:16px}
+.trayTitle{font-size:18px;margin:0 0 6px}
+.plRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);min-height:56px}
+.plRow:last-of-type{border-bottom:0}
+.plNum{color:var(--muted);font-weight:800;font-size:13px;min-width:20px;text-align:right}
+.plSong{flex:1;font-weight:800;line-height:1.3;min-width:0;font-size:15px}
+.plSong small{display:block;color:var(--muted);font-size:13px;font-weight:600}
+.plRemove{font:inherit;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);
+border-radius:12px;min-width:48px;min-height:48px;font-size:16px;flex:none}
+.trayActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.note{color:var(--muted);font-size:13px;line-height:1.5;margin:12px 0 0}
+.sheet{border:1px solid var(--danger);background:var(--surface2);border-radius:20px;padding:16px;margin-top:16px}
+.sheet h3{margin:0 0 6px;font-size:17px}
+.sheet p{color:var(--muted);line-height:1.45;margin:0 0 14px;font-size:14px}
+.sheet .trayActions{margin-top:0}
+.legend{max-width:430px;margin:0 auto 36px;padding:0 16px;color:var(--muted);font-size:13px;line-height:1.6}
+.legend b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="banner"><b>Preview only — not shipped</b>
+<p>Song Finder with one button system. Same flow you approved:
+profile tonight → vibes → genre(s) → pick songs → 5 + 5.
+Tap the screens below; chips and Keep toggle so you can feel it.</p></div>
+<div class="selector" id="selector"></div>
+
+<!-- HOME -->
+<section class="phone" data-screen="Home">
+ <div class="screen">
+  <div class="topbar"><span class="step">Song Finder</span></div>
+  <h1>Let's build your profile tonight</h1>
+  <p class="sub">Vibes, genre, and songs you feel like listening to — then
+  5 songs from each angle, plus 5 more from your own library.</p>
+  <div class="rows">
+   <button class="row"><span class="rowName">Vibes</span><span class="rowVal">Dreamy, Dark, Night</span><span class="chev">›</span></button>
+   <button class="row"><span class="rowName">Genre</span><span class="rowVal">Shoegaze, Japanese indie</span><span class="chev">›</span></button>
+   <button class="row"><span class="rowName">Song</span><span class="rowVal">3 picked</span><span class="chev">›</span></button>
+  </div>
+  <p class="note">2,163 liked songs · 202 playlists in your library snapshot</p>
+ </div>
+ <div class="bottomBar"><p class="hint">One primary button. Always here.</p>
+  <button class="btn btnPrimary">Continue</button></div>
+</section>
+
+<!-- VIBES -->
+<section class="phone" data-screen="Vibes">
+ <div class="screen">
+  <div class="topbar"><button class="backBtn">‹ Back</button><span class="step">Step 1 of 3 · Vibes</span></div>
+  <h1>Pick your vibes</h1>
+  <p class="countLine" data-count>3 picked — as many as feel right tonight</p>
+  <div class="chips" data-chips="Dreamy,Dark,Bright,Energetic,Chill,Melancholy,Groovy,Heavy,Floating,Nostalgic,Angry,Calm,Romantic,Lonely,Euphoric,Mysterious,Warm,Cold,Rainy,Sunny,Night,Morning,Driving,Raw,Polished,Weird,Cozy,Playful" data-on="Dreamy,Dark,Night"></div>
+ </div>
+ <div class="bottomBar"><button class="btn btnPrimary">Next — genre</button></div>
+</section>
+
+<!-- GENRE -->
+<section class="phone" data-screen="Genre">
+ <div class="screen">
+  <div class="topbar"><button class="backBtn">‹ Back</button><span class="step">Step 2 of 3 · Genre</span></div>
+  <h1>Pick your genre(s)</h1>
+  <p class="countLine" data-count>2 picked — one, or a few mixed together</p>
+  <div class="chips" data-chips="Shoegaze,Dream pop,Japanese indie,J-pop,City pop,Vocaloid,Post-punk,Goth,New wave,Indie rock,Alternative rock,Garage rock,Punk,Hard rock,Metal,Classic rock,Surf rock,Psychedelic,Jangle pop,Brazilian rock,MPB,Bossa nova,Samba,Jazz,Blues,Folk,Country,Soul,Funk,Disco,R&amp;B,Hip-hop,Electronic,Synthwave,Ambient,Trip-hop,Lo-fi,Pop,K-pop,Classical,Reggae" data-on="Shoegaze,Japanese indie"></div>
+ </div>
+ <div class="bottomBar"><button class="btn btnPrimary">Next — songs</button></div>
+</section>
+
+<!-- SONGS -->
+<section class="phone" data-screen="Songs">
+ <div class="screen">
+  <div class="topbar"><button class="backBtn">‹ Back</button><span class="step">Step 3 of 3 · Songs</span></div>
+  <h1>Can you pick another?</h1>
+  <p class="countLine">3 picked so far — pick as many as you can</p>
+  <input class="search" type="search" placeholder="Search songs, artists, playlists…">
+  <div class="tabs">
+   <button class="tab" aria-selected="true">Liked songs (2,163)</button>
+   <button class="tab" aria-selected="false">Playlists (202)</button>
+  </div>
+  <div class="list">
+   <button class="item" aria-pressed="true"><span class="meta"><span class="t">ミラレルミラー</span><span class="a" style="display:block">Namitape</span></span><span class="dot">✓</span></button>
+   <button class="item" aria-pressed="true"><span class="meta"><span class="t">Invisible Pink</span><span class="a" style="display:block">Madobe rika</span></span><span class="dot">✓</span></button>
+   <button class="item" aria-pressed="true"><span class="meta"><span class="t">Home Time</span><span class="a" style="display:block">milo</span></span><span class="dot">✓</span></button>
+   <button class="item" aria-pressed="false"><span class="meta"><span class="t">ナイトクルージング</span><span class="a" style="display:block">Fishmans</span></span><span class="dot"></span></button>
+   <button class="item" aria-pressed="false"><span class="meta"><span class="t">1999</span><span class="a" style="display:block">Hitsujibungaku</span></span><span class="dot"></span></button>
+   <button class="item" aria-pressed="false"><span class="meta"><span class="t">Dissolved Girl</span><span class="a" style="display:block">Massive Attack, Sarah Jay Hawley</span></span><span class="dot"></span></button>
+  </div>
+  <p class="note">Rows never change height when picked — the circle fills,
+  nothing moves under your finger. Picked songs stay listed in the bar below.</p>
+ </div>
+ <div class="bottomBar"><p class="hint">ミラレルミラー · Invisible Pink · Home Time</p>
+  <button class="btn btnPrimary">Build my profile (3 picked)</button></div>
+</section>
+
+<!-- RESULTS -->
+<section class="phone" data-screen="Results">
+ <div class="screen">
+  <div class="topbar"><button class="backBtn">‹ Back</button><span class="step">Your profile tonight</span></div>
+  <h1>Your 10 songs</h1>
+  <p class="sub">Dreamy, Dark, Night · Shoegaze, Japanese indie · 3 picked songs</p>
+
+  <h2 class="sectionTitle">Your 5 picks</h2>
+  <div class="result">
+   <div class="why">Based on your vibes</div>
+   <div class="song">Glory Box</div>
+   <div class="artist">Portishead · From your library</div>
+   <p class="whyText">matches your dreamy + dark + night vibe</p>
+   <div class="linkRow">
+    <button class="btn btnSecondary">Spotify</button>
+    <button class="btn btnSecondary">YouTube</button>
+   </div>
+   <div class="cardActions">
+    <button class="btn btnCard" data-keep aria-pressed="false">Keep</button>
+    <button class="btn btnCard">Skip</button>
+    <button class="btn btnCard">Another</button>
+    <button class="btn btnCard" disabled>↩ Back</button>
+   </div>
+  </div>
+  <div class="result">
+   <div class="why">Based on your genre(s)</div>
+   <div class="song">夜鷹</div>
+   <div class="artist">Kinokoteikoku · New for you</div>
+   <p class="whyText">Shoegaze + Japanese indie</p>
+   <div class="linkRow">
+    <button class="btn btnSecondary">Spotify</button>
+    <button class="btn btnSecondary">YouTube</button>
+   </div>
+   <div class="cardActions">
+    <button class="btn btnCard" data-keep aria-pressed="true">Kept ✓</button>
+    <button class="btn btnCard">Skip</button>
+    <button class="btn btnCard">Another</button>
+    <button class="btn btnCard">↩ Back</button>
+   </div>
+  </div>
+  <p class="note">Every card, same 4 slots in the same order.
+  Back is greyed out until you skip — it never appears and shoves
+  Keep/Skip sideways. Skipping shows an undo bar that reserves its
+  space instead of pushing the page down.</p>
+
+  <h2 class="sectionTitle">5 from your library</h2>
+  <div class="result">
+   <div class="why">Based on your picked songs</div>
+   <div class="song">She's So Metal</div>
+   <div class="artist">Milo Korbenski · From your library</div>
+   <p class="whyText">shares Indie rock + Post-punk with your picks</p>
+   <div class="linkRow">
+    <button class="btn btnSecondary">Spotify</button>
+    <button class="btn btnSecondary">YouTube</button>
+   </div>
+   <div class="cardActions">
+    <button class="btn btnCard" data-keep aria-pressed="false">Keep</button>
+    <button class="btn btnCard">Skip</button>
+    <button class="btn btnCard">Another</button>
+    <button class="btn btnCard" disabled>↩ Back</button>
+   </div>
+  </div>
+
+  <section class="tray">
+   <h3 class="trayTitle">Your playlist (2)</h3>
+   <div class="plRow"><span class="plNum">1</span>
+    <span class="plSong">夜鷹<small>Kinokoteikoku</small></span>
+    <button class="plRemove" aria-label="Remove 夜鷹">✕</button></div>
+   <div class="plRow"><span class="plNum">2</span>
+    <span class="plSong">Goodbye<small>Namitape</small></span>
+    <button class="plRemove" aria-label="Remove Goodbye">✕</button></div>
+   <div class="trayActions">
+    <button class="btn btnSecondary">Copy Spotify links</button>
+    <button class="btn btnDanger">Clear playlist</button>
+   </div>
+   <p class="trayNote" style="color:var(--muted);font-size:13px;line-height:1.5">
+   This playlist lives in this page. Copy the Spotify links to turn it
+   into a real Spotify playlist.</p>
+  </section>
+
+  <div class="sheet">
+   <h3>Clear your playlist?</h3>
+   <p>This removes all 2 songs from the playlist you're building.
+   Your profile and picks stay. This can't be undone.</p>
+   <div class="trayActions">
+    <button class="btn btnSecondary">Cancel</button>
+    <button class="btn btnDanger">Clear 2 songs</button>
+   </div>
+  </div>
+  <p class="note">Destructive actions always look like this and ask
+  like this — including “Build another profile”, which currently
+  wipes your vibes/genres/picks with no warning at all.</p>
+ </div>
+ <div class="bottomBar"><p class="hint">2 of 10 in your playlist</p>
+  <button class="btn btnPrimary">Build playlist — add all 10</button></div>
+</section>
+
+<div class="legend">
+<b>The system, in one breath:</b> one primary button per screen, always in the
+bottom bar above the safe area · Back top-left, 48px, goes to the previous
+step · chips 48px with a picked count · song rows 64px with a fixed circle ·
+every result card has Spotify/YouTube, then Keep · Skip · Another · Back in
+fixed equal slots · danger is pink-outlined and always confirms with the
+exact scope, Cancel deletes nothing · nothing re-renders the whole page, so
+nothing jumps under your finger.
+</div>
+
+<script>
+// Preview-only wiring: screen selector, chip toggles, keep toggles.
+const phones=[...document.querySelectorAll('.phone')];
+const sel=document.getElementById('selector');
+phones.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.textContent=p.dataset.screen;
+  b.onclick=()=>{phones.forEach(x=>x.classList.remove('on'));
+    sel.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    p.classList.add('on');b.classList.add('on');window.scrollTo(0,0);};
+  sel.appendChild(b);
+  if(i===0){p.classList.add('on');b.classList.add('on');}
+});
+document.querySelectorAll('[data-chips]').forEach(box=>{
+  const on=new Set((box.dataset.on||'').split(',').filter(Boolean));
+  box.dataset.chips.split(',').forEach(name=>{
+    const b=document.createElement('button');
+    b.className='chip';b.textContent=name;
+    b.setAttribute('aria-pressed',on.has(name)?'true':'false');
+    b.onclick=()=>b.setAttribute('aria-pressed',
+      b.getAttribute('aria-pressed')==='true'?'false':'true');
+    box.appendChild(b);
+  });
+});
+document.querySelectorAll('[data-keep]').forEach(b=>{
+  b.onclick=()=>{const on=b.getAttribute('aria-pressed')==='true';
+    b.setAttribute('aria-pressed',on?'false':'true');
+    b.textContent=on?'Keep':'Kept ✓';};
+});
+document.querySelectorAll('.item').forEach(b=>{
+  b.onclick=()=>{const on=b.getAttribute('aria-pressed')==='true';
+    b.setAttribute('aria-pressed',on?'false':'true');
+    b.querySelector('.dot').textContent=on?'':'✓';};
+});
+</script>
+</body>
+</html>
