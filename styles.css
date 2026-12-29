@@ -190,6 +190,8 @@ min-height:52px;padding:6px 4px;font-size:13.5px;font-weight:700;line-height:1.2
 .playerChips{max-height:180px;overflow-y:auto;margin:8px 0 0}
 .playerPlList{max-height:240px;overflow-y:auto;margin-top:10px}
 .playerFrame{width:100%;height:152px;border:0;border-radius:14px;background:var(--surface);display:block}
+[data-player-slot] iframe{width:100%;height:152px;border:0;border-radius:14px;background:var(--surface);display:block}
+.playerLoading{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
 .playerNav{display:flex;gap:8px;align-items:center;margin-top:10px}
 .playerNav .muted{flex:none;min-width:52px;text-align:center}
 .playerOpen{display:inline-flex;align-items:center;min-height:48px;margin-top:2px}

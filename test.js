@@ -503,5 +503,20 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('openSongPlaylist') && appSrc.includes('songPlaylistView') &&
      appSrc.includes('playerRetryEmbed') && appSrc.includes('rate-limiting previews'),
     'v3.1.1 journey playlist + player fallback in source');
+  // v3.1.2 exact tap cycle + IFrame API autoplay + close stops.
+  ok(app.cardTapAction(false, false) === 'like', 'tap unliked = Like');
+  ok(app.cardTapAction(true, false) === 'showButtons',
+    'tap already-liked = show buttons');
+  ok(app.cardTapAction(true, true) === 'unlike',
+    'tap with buttons visible = undo Like');
+  ok(app.spotifyTrackUri('abc') === 'spotify:track:abc', 'track URI for loadEntity');
+  ok(appSrc.includes('embed/iframe-api/v1') && appSrc.includes('loadEntity') &&
+     appSrc.includes('embedController.play()') &&
+     appSrc.includes('onSpotifyIframeApiReady'),
+    'IFrame API controller + play() in source');
+  ok(appSrc.includes('embedController.pause()') &&
+     appSrc.includes('embedController.destroy()') &&
+     appSrc.includes("playerFrame.src = 'about:blank'"),
+    'close stops: pause + destroy controller, blank fallback iframe');
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

@@ -42,7 +42,7 @@ ok(css.includes('env(safe-area-inset-bottom)'), 'safe-area bottom padding presen
 ok(text().includes('Active Listening'), 'library first, Active Listening');
 ok(text().includes('Liked songs · 2163'), 'system line liked count');
 ok(text().includes('Playlists'), 'playlists first');
-// v3.1.1: Library must not burst oEmbed (was 201 concurrent on load)
+// v3.1.2: Library must not burst oEmbed (was 201 concurrent on load)
 ok(window.__fetchCalls.length <= 2,
   'art queue cap: <=2 oEmbed started on Library load, got ' + window.__fetchCalls.length);
 ok(new Set(window.__fetchCalls).size === window.__fetchCalls.length,
@@ -79,63 +79,113 @@ const recMetas = [...document.querySelectorAll('#recSection .cardMeta')].map(e =
 ok(recMetas.length > 0 && recMetas.every(m =>
   m.includes('New for you') || m.includes('not liked')),
   'every rec card is new or playlist-only not-liked: ' + recMetas.join(' | '));
-// clean cards: tap highlights, Like/Kick/Later around, Play below
+// exact tap cycle: tap = Like, tap liked = buttons, tap w/ buttons = undo
 ok(!document.querySelector('.card [data-act="playSelected"]'),
   'no play button inside unselected cards');
 ok(!document.querySelector('.cardWrap.sel'), 'nothing highlighted before tap');
+const firstCardTitle = document.querySelector('.grid .cardTitle').textContent;
 click('.grid .card');
-ok(document.querySelector('.cardWrap.sel .card.highlighted'), 'tap highlights the card');
+ok(text().includes('Liked — reference song'), 'tap unliked card Likes immediately');
+ok(text().includes('Reference: 1'), 'reference count updates on tap-like');
+ok(!document.querySelector('.cardWrap.sel'),
+  'tap-like: no buttons yet, card normal but liked');
 ok(!document.querySelector('.playerWrap') || document.querySelector('.playerWrap').hidden,
-  'tap does not open modal player');
+  'tap-like does not open modal player');
+click('.grid .card');
+ok(document.querySelector('.cardWrap.sel .card.highlighted'),
+  'tap already-liked card shows buttons (highlighted, same size)');
 ok(document.querySelector('.cardWrap.sel [data-act="cardLike"]') &&
    document.querySelector('.cardWrap.sel [data-act="cardKick"]') &&
    document.querySelector('.cardWrap.sel [data-act="cardLater"]'),
-  'Like/Kick/Later appear around highlighted card');
+  'Like/Kick/Later appear around liked card');
 ok(document.querySelector('.cardWrap.sel [data-act="playSelected"]'),
-  'Play button below highlighted card');
-// like -> reference, from the card
+  'Play button below liked card');
+ok(document.querySelector('.cardWrap.sel .cardTitle').textContent === firstCardTitle,
+  'buttons on the same card that was liked');
+// tap card while buttons visible = undo Like
+click('.grid .cardWrap.sel .card');
+ok(text().includes('Reference removed'), 'tap with buttons visible undoes Like');
+ok(text().includes('Reference: 0'), 'reference count back to 0 after undo');
+ok(!document.querySelector('.cardWrap.sel'), 'undo: buttons hide, card normal');
+// re-like, buttons, Like button also unlikes
+click('.grid .card');
+click('.grid .card');
 click('[data-act="cardLike"]');
-ok(text().includes('Liked — reference song'), 'card Like status');
-ok(text().includes('Reference: 1'), 'reference count updates');
-ok(!document.querySelector('.cardWrap.sel'),
-  'action done: card back to normal, no buttons');
-// play -> modal player with autoplay, 3 actions above
+ok(text().includes('Reference: 0') && !document.querySelector('.cardWrap.sel'),
+  'Like button in buttons unlikes, card normal');
+// like again -> buttons -> Play opens modal (IFrame API controller)
+click('.grid .card');
 click('.grid .card');
 click('[data-act="playSelected"]');
 ok(!document.querySelector('.cardWrap.sel'), 'Play: card normal behind modal');
-ok(document.querySelector('.playerSheet iframe'), 'Play opens Spotify player sheet');
-ok(document.querySelector('.playerSheet iframe').src.includes('autoplay=1'),
-  'player embed autoplays after Play tap');
+ok(document.querySelector('script[src*="embed/iframe-api"]'),
+  'Play lazily loads Spotify IFrame API script');
+ok(text().includes('Loading Spotify player'), 'player loading state before API ready');
+// mock the IFrame API: controller replaces placeholder with an iframe
+window.__embedCalls = [];
+const mockApi = { createController: (el, opts, cb) => {
+  window.__embedCalls.push('create:' + opts.uri);
+  const frame = document.createElement('iframe');
+  frame.src = 'https://open.spotify.com/embed/track/' + opts.uri.split(':').pop();
+  el.replaceWith(frame);
+  const listeners = {};
+  const controller = {
+    addListener: (ev, fn) => { listeners[ev] = fn; },
+    loadEntity: uri => window.__embedCalls.push('loadEntity:' + uri),
+    loadUri: uri => window.__embedCalls.push('loadUri:' + uri),
+    play: () => window.__embedCalls.push('play'),
+    pause: () => window.__embedCalls.push('pause'),
+    destroy: () => { window.__embedCalls.push('destroy'); frame.remove(); },
+  };
+  window.__mockListeners = listeners;
+  cb(controller);
+  if (listeners.ready) listeners.ready();
+} };
+window.onSpotifyIframeApiReady(mockApi);
+ok(document.querySelector('.playerSheet iframe'), 'controller iframe in player sheet');
+ok(window.__embedCalls.some(c => c.startsWith('create:spotify:track:')),
+  'controller created with track URI');
+ok(window.__embedCalls.includes('play'), 'Play tap calls controller.play()');
 ok(document.querySelectorAll('.playerActions .playerAct').length === 3,
   'exactly 3 actions above player: Like/Kick/Later');
 ok(text().includes('Like ✓ · reference'), 'like means reference in journey context');
-// next/prev autoplay
+// next/prev autoplay via loadEntity + play
 const titleBefore = document.querySelector('.playerTitles h3').textContent;
+const callsBeforeNext = window.__embedCalls.length;
 click('[data-act="playerNext"]');
 ok(document.querySelector('.playerTitles h3').textContent !== titleBefore,
   'next moves within list');
-ok(document.querySelector('.playerSheet iframe').src.includes('autoplay=1'),
-  'Next autoplays preview (autoplay=1 embed)');
+ok(window.__embedCalls.slice(callsBeforeNext).some(c => c.startsWith('loadEntity:spotify:track:')) &&
+   window.__embedCalls.slice(callsBeforeNext).includes('play'),
+  'Next: loadEntity + play() (autoplay)');
 const realNow = window.Date.now;
 window.Date.now = () => realNow() + 1000;
+const callsBeforePrev = window.__embedCalls.length;
 click('[data-act="playerPrev"]');
 window.Date.now = realNow;
 ok(document.querySelector('.playerTitles h3').textContent === titleBefore,
   'prev moves back');
-ok(document.querySelector('.playerSheet iframe').src.includes('autoplay=1'),
-  'Previous autoplays preview (autoplay=1 embed)');
+ok(window.__embedCalls.slice(callsBeforePrev).some(c => c.startsWith('loadEntity:spotify:track:')) &&
+   window.__embedCalls.slice(callsBeforePrev).includes('play'),
+  'Previous: loadEntity + play() (autoplay)');
 const frameEl = document.querySelector('.playerSheet iframe');
-const frameSrc = frameEl.src;
 click('[data-act="playerKick"]');
-ok(document.querySelector('.playerSheet iframe') === frameEl &&
-   document.querySelector('.playerSheet iframe').src === frameSrc,
-  'single persistent iframe: panel re-render does not reload embed');
+ok(document.querySelector('.playerSheet iframe') === frameEl,
+  'single controller iframe: panel re-render does not reload embed');
 click('[data-act="playerKick"]');
 click('[data-act="closePlayer"]');
 ok(document.querySelector('.playerWrap').hidden, 'player closes back to list');
-// kick from card -> different vibe routing, highlight clears (card replaced)
+ok(window.__embedCalls.includes('pause') && window.__embedCalls.includes('destroy'),
+  'closing modal stops song: pause + destroy controller');
+ok(!document.querySelector('.playerSheet iframe'),
+  'closing modal removes embed iframe (src gone, song cannot continue)');
+// kick from card: like first, tap again for buttons, then Kick
 [...document.querySelectorAll('.grid .card')]
   .find(e => !e.textContent.includes('reference'))
+  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+[...document.querySelectorAll('.grid .card')]
+  .find(e => e.textContent.includes('reference') &&
+    !document.querySelector('.cardWrap.sel'))
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 click('[data-act="cardKick"]');
 ok(text().includes('Different vibe') && text().includes('Hate it'), 'kick choices: different vibe or hate it');
@@ -143,29 +193,29 @@ click('[data-act="kickDifferent"]');
 ok(document.querySelector('[data-act="kickToward"]'), 'different-vibe word choices');
 click('[data-act="kickToward"]');
 ok(document.body.textContent.includes('floating toward'), 'kick routes toward chosen vibe');
-// later from card -> listen later + specific playlist
+// later from card: like, buttons, Later
 click('.grid .card');
+if (!document.querySelector('.cardWrap.sel')) click('.grid .card');
 click('[data-act="cardLater"]');
 ok(text().includes('Listen later') && text().includes('Specific playlist'), 'later choices');
 click('[data-act="laterListen"]');
 ok(text().includes('Saved — listen later'), 'later saves to listen later');
 ok(!document.querySelector('.cardWrap.sel'), 'Later action: card back to normal');
 click('.grid .card');
+if (!document.querySelector('.cardWrap.sel')) click('.grid .card');
 click('[data-act="cardLater"]');
 click('[data-act="laterPlaylist"]');
 ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices listed');
 click('[data-act="laterAddSpotify"]');
 ok(text().includes('in app only'), 'spotify playlist add labeled local-only');
 ok(!document.querySelector('.cardWrap.sel'), 'playlist add: card back to normal');
-// tap highlighted card again dismisses; tap elsewhere dismisses
+// tap elsewhere dismisses buttons, stays liked
 click('.grid .card');
-click('.grid .cardWrap.sel .card');
-ok(!document.querySelector('.cardWrap.sel'), 'tap highlighted card again dismisses');
-click('.grid .card');
-ok(document.querySelector('.cardWrap.sel'), 'highlight again');
+if (!document.querySelector('.cardWrap.sel')) click('.grid .card');
+ok(document.querySelector('.cardWrap.sel'), 'buttons visible on liked card');
 document.querySelector('.recHead h3').dispatchEvent(
   new window.MouseEvent('click', { bubbles: true }));
-ok(!document.querySelector('.cardWrap.sel'), 'tap elsewhere dismisses highlight');
+ok(!document.querySelector('.cardWrap.sel'), 'tap elsewhere dismisses buttons');
 // clean mode via shiny circle
 click('[data-act="toggleClean"]');
 ok(!document.querySelector('.tabs'), 'clean mode hides journey tabs');
@@ -255,7 +305,7 @@ ok(document.querySelector('[data-end-list="reference"] .endItem'),
   'reference expands from header');
 // play fixed button opens modal, like in-playlist there
 click('[data-end-list="new"] [data-act="playSelected"]');
-ok(document.querySelector('.playerSheet iframe'), 'fixed Play opens modal player');
+ok(document.querySelector('.playerSheet iframe'), 'fixed Play opens modal player (controller recreated)');
 ok(text().includes('Like · in playlist') || text().includes('Like ✓ · in playlist'),
   'like means in-playlist at journey end');
 click('[data-act="playerLike"]');
@@ -263,7 +313,7 @@ ok(text().includes('Liked — in final playlist'), 'end like keeps into final');
 click('[data-act="closePlayer"]');
 click('[data-act="backToJourney"]');
 ok(document.querySelector('.tabs'), 'back to journey, still open');
-// v3.1.1 Song tab Playlists: tap playlist opens tracklist in journey
+// v3.1.2 Song tab Playlists: tap playlist opens tracklist in journey
 click('[data-act="tab"][data-id="song"]');
 click('[data-act="songLayer"][data-id="playlists"]');
 ok(document.querySelector('[data-act="openSongPlaylist"]'),
@@ -280,13 +330,21 @@ ok(document.querySelectorAll('.grid .card').length >= 1, 'dealt cards from playl
 const freshRow = [...document.querySelectorAll('.trow')]
   .find(e => !e.textContent.includes('reference'));
 freshRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-ok(document.querySelector('.rowWrap.sel [data-act="cardLike"]'),
-  'tracklist row tap highlights with Like/Kick/Later');
-click('[data-act="cardLike"]');
 const refCountAfter = Number((text().match(/Reference: (\d+)/) || [0, 0])[1]);
 ok(refCountAfter === refCountBefore + 1,
-  'Like in playlist tracklist adds reference (' + refCountBefore + '->' + refCountAfter + ')');
-ok(!document.querySelector('.rowWrap.sel'), 'playlist Like: row back to normal');
+  'tap row in playlist tracklist Likes as reference (' + refCountBefore + '->' + refCountAfter + ')');
+ok(!document.querySelector('.rowWrap.sel'), 'tap-like row: no buttons yet');
+[...document.querySelectorAll('.trow')]
+  .find(e => e.textContent.includes('reference'))
+  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+ok(document.querySelector('.rowWrap.sel [data-act="cardLike"]'),
+  'tap liked row shows Like/Kick/Later buttons');
+click('.rowWrap.sel .trow');
+ok(Number((text().match(/Reference: (\d+)/) || [0, 0])[1]) === refCountBefore,
+  'tap row with buttons visible undoes Like');
+[...document.querySelectorAll('.trow')]
+  .find(e => !e.textContent.includes('reference'))
+  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 // player fallback on embed error: Like/Kick/Later still work
 [...document.querySelectorAll('.trow')]
   .find(e => e.textContent.includes('reference'))
@@ -312,7 +370,7 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.1 · 2026-12-29'), 'v3.1.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.2 · 2026-12-29'), 'v3.1.2 footer');
 
 // Hold-and-drag reorder: no arrows anywhere, drag persists.
 click('.mainNav [data-main="library"]');

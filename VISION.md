@@ -377,3 +377,17 @@ years in snapshot); real Spotify playlist creation (no auth route).
   Like/Kick/Later overlay the side (left/right by column), Play
   below, no layout shift; tap again dismisses; any action (incl.
   Kick/Later choices and Play) returns the card to normal.
+
+- v3.1.2 (2026-12-29, Andrew): exact card tap cycle — tap card =
+  Like (reference/in-final by context, no buttons); tap already-liked
+  card = small Like/Kick/Later/Play buttons around same-size card;
+  tap card while buttons visible = undo Like. Action buttons perform
+  + return normal; tap elsewhere dismisses buttons, stays liked.
+  Closing modal player stops the song (pause + destroy controller,
+  blank fallback iframe). Next/Previous autoplay: plain embed
+  autoplay=1 did not work on his phone, so player now uses Spotify
+  Embed IFrame API (lazy-loaded on first Play, one controller,
+  loadEntity + play() on Play/Next/Prev taps, one retry inside the
+  tap's activation window, plain-embed fallback if API fails).
+  Spotify docs: play() without user interaction may be blocked
+  (e.g. Safari) — our calls ride explicit taps; phone confirms.

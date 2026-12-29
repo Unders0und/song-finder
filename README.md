@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.1.1 · 2026-12-29.**
+Andrew's personal music library + playlist-building app. **v3.1.2 · 2026-12-29.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -39,9 +39,12 @@ A subtle portal motif (Chrono Trigger: jump in, destination unknown).
   more, no repeats). Recommendations below in the same layout, with
   their own deal-more button — and they are **not in his liked songs**
   (genuinely new, or already in his playlists but not liked, labeled
-  per card). Tapping a card highlights it: Like / Kick / Later appear
-  around it (side depends on column), Play below opens the modal
-  player. Tapping the shiny portal circle toggles clean view: back,
+  per card). Card tap cycle: tap = Like; tap already-liked = Like /
+  Kick / Later around the same-size card (side depends on column) +
+  Play below (opens modal player); tap with buttons visible = undo
+  Like. Closing the player stops the song. Player uses Spotify's
+  Embed IFrame API (loadEntity + play() on Play/Next/Prev) for
+  Next/Previous autoplay, plain embed as fallback. Tapping the shiny portal circle toggles clean view: back,
   playlist button, tabs and search hide, leaving layers, cards and
   deal-more; scroll snaps down to recommendations. Tap it again to
   restore.

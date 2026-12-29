@@ -198,6 +198,8 @@ min-height:52px;padding:6px 4px;font-size:13.5px;font-weight:700;line-height:1.2
 .playerChips{max-height:180px;overflow-y:auto;margin:8px 0 0}
 .playerPlList{max-height:240px;overflow-y:auto;margin-top:10px}
 .playerFrame{width:100%;height:152px;border:0;border-radius:14px;background:var(--surface);display:block}
+[data-player-slot] iframe{width:100%;height:152px;border:0;border-radius:14px;background:var(--surface);display:block}
+.playerLoading{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
 .playerNav{display:flex;gap:8px;align-items:center;margin-top:10px}
 .playerNav .muted{flex:none;min-width:52px;text-align:center}
 .playerOpen{display:inline-flex;align-items:center;min-height:48px;margin-top:2px}
@@ -294,7 +296,7 @@ text-decoration:none;color:var(--text)}
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
   Journeys, saved playlists, fed art and listen-later live on this device — please don't clear site data.<br>
-  Active Listening v3.1.1 · 2026-12-29</p>
+  Active Listening v3.1.2 · 2026-12-29</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="true">Library</button>
@@ -1164,10 +1166,22 @@ function dealRanked(pool, seen, count, rng) {
   return dealt;
 }
 /* Spotify embed; autoplay=1 after an explicit tap (Play / Next / Prev).
-   Spotify/the browser may still require interaction inside the embed. */
+   Spotify/the browser may still require interaction inside the embed.
+   v3.1.2: the plain embed is only the fallback — the primary player is
+   Spotify's Embed IFrame API (loadEntity + play() on Next/Prev taps),
+   because autoplay=1 alone did not autoplay on Andrew's phone. */
 function spotifyEmbedUrl(id, autoplay) {
   return 'https://open.spotify.com/embed/track/' + id +
     '?utm_source=generator' + (autoplay ? '&autoplay=1' : '');
+}
+function spotifyTrackUri(id) { return 'spotify:track:' + id; }
+/* Card tap state machine (Andrew, exact, 2026-12-29):
+   tap unliked card = Like (no buttons);
+   tap already-liked card = show buttons;
+   tap card while buttons visible = undo Like (buttons hide). */
+function cardTapAction(liked, buttonsVisible) {
+  if (buttonsVisible) return 'unlike';
+  return liked ? 'showButtons' : 'like';
 }
 /* Art fetching discipline (v3.1.1, after a real 429): Spotify oEmbed is
    rate-limited, so art is visible-only, queued, deduped and cached.
@@ -1249,10 +1263,11 @@ if (typeof module !== 'undefined' && module.exports) {
     recommendPool, dealRanked, toggleInList, closeGenres, nameSuggestions, countryMatch,
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
-    artFetchDecision, artCooldownMs, embedNeedsSrcChange };
+    artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
+    cardTapAction };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.1) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.2) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1520,9 +1535,10 @@ if (typeof document !== 'undefined') {
   }
 
   /* ---- shared pieces ---- */
-  /* Clean song cards/rows: art, title, artist, origin only. Tapping a
-     card highlights it and Like/Kick/Later appear around it (side
-     depending on column) with Play below; Play opens the modal player. */
+  /* Clean song cards/rows: art, title, artist, origin only. Tap =
+     Like; tap already-liked = Like/Kick/Later around it (side by
+     column) + Play below; tap with buttons visible = undo Like.
+     Play opens the modal player. */
   function originLabel(t) {
     if (!t.saved && t.library) return 'In your playlists · not liked';
     if (t.saved || t.library) return 'From your library';
@@ -1615,11 +1631,12 @@ if (typeof document !== 'undefined') {
     const badge = originLabel(t);
     const status = songStatus(t);
     const sel = isSelected(t, o);
+    const liked = o.mode === 'final' ? isFinal : isRef;
     const side = (typeof o.index === 'number' && o.index % 3 === 2) ? 'side-left' : 'side-right';
     return `<div class="cardWrap${sel ? ' sel ' + side : ''}">
       <button class="card${isRef || isFinal ? ' cardOn' : ''}${sel ? ' highlighted' : ''}"
-        data-act="selectCard" ${playerAttrs(t, o)} aria-pressed="${sel}"
-        aria-label="${esc(t.title)} by ${esc(t.artist)}">
+        data-act="selectCard" ${playerAttrs(t, o)} aria-pressed="${liked}"
+        aria-label="${esc(t.title)} by ${esc(t.artist)}${liked ? ', liked' : ''}">
         ${artHtml('track', t.id, t.title, 'cardArt')}
         <span class="cardText">
           <span class="cardTitle">${esc(t.title)}</span>
@@ -1637,10 +1654,11 @@ if (typeof document !== 'undefined') {
     const status = songStatus(t);
     const sub = [t.artist, o.meta || '', status].filter(Boolean).join(' · ');
     const sel = isSelected(t, o);
+    const liked = o.mode === 'final' ? isFinal : isRef;
     return `<div class="rowWrap${sel ? ' sel' : ''}">
       <button class="trow${isRef || isFinal ? ' cardOn' : ''}${sel ? ' highlighted' : ''}"
-        data-act="selectCard" ${playerAttrs(t, o)} aria-pressed="${sel}"
-        aria-label="${esc(t.title)} by ${esc(t.artist)}">
+        data-act="selectCard" ${playerAttrs(t, o)} aria-pressed="${liked}"
+        aria-label="${esc(t.title)} by ${esc(t.artist)}${liked ? ', liked' : ''}">
         ${artHtml('track', t.id, t.title, 'rowArt')}
         <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
           <span class="trowSub">${esc(sub)}</span></span>
@@ -1788,7 +1806,7 @@ if (typeof document !== 'undefined') {
           data-ref="${pl.id}" data-label="${esc(playlistName(pl))}">Add to collection</button>
         <button class="btnGhost grow" data-act="journeyFromPlaylist" data-id="${pl.id}">Start journey here</button>
       </div>
-      <p class="muted small">Tap a song — Like, Kick or Later appear around it. Like makes it a reference song.</p>
+      <p class="muted small">Tap a song to Like it (reference). Tap it again for Kick / Later / Play; tap it once more to undo the Like.</p>
       <input id="libPlaylistSearch" class="search" type="search" placeholder="Search in this playlist…"
         value="${esc(state.libPlaylistQuery)}" aria-label="Search in this playlist">
       ${pq ? `<p class="muted small">${shownIds.length} matching songs</p>` : ''}
@@ -1856,7 +1874,7 @@ if (typeof document !== 'undefined') {
       <h2>Floating toward you</h2>
       <p class="muted small">Listen later — songs saved for another mood, or just for fun.</p>
       ${items.map(x => trackRow(x.t, { meta: x.toward ? 'toward ' + x.toward : '', from: 'later', listIds: items.map(y => y.id) })).join('')
-        || '<p class="muted">Nothing floating yet. Tap a song, then Later, anywhere it appears.</p>'}`;
+        || '<p class="muted">Nothing floating yet. Tap a song to Like it, tap again, then Later.</p>'}`;
   }
   function backBtn(to) {
     return `<button class="backBtn" data-act="back" data-id="${to}">‹ Back</button>`;
@@ -1981,15 +1999,15 @@ if (typeof document !== 'undefined') {
             aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
       ${state.clean ? '' : `<p class="muted small">${state.songLayer === 'filtered' && !q
-        ? 'Your library, filtered by the journey. Tap a card — Like, Kick or Later appear around it, Play below. Deal more, no repeats.'
+        ? 'Your library, filtered by the journey. Tap a card to Like it, tap again for Kick / Later / Play, tap once more to undo. Deal more, no repeats.'
         : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`}
       ${top}`;
   }
   /* Song tab → Playlists → tap a playlist: its tracklist opens inside
      the journey (v3.1.1; before, the tap went to a Library view that
      the journey renderer shadowed, so nothing visibly happened).
-     Same mechanic as Filtered: tap highlights, Like = reference,
-     Kick/Later around it, Play below; deal 9 from the playlist. */
+     Same mechanic as Filtered: tap = Like (reference), tap liked =
+     Kick/Later/Play buttons, tap with buttons = undo Like; deal 9. */
   function songPlaylistView(pl) {
     const q = norm(state.songPlaylistQuery);
     const allIds = [...(store.playlistAdds[pl.id] || []), ...pl.trackIds]
@@ -2257,11 +2275,76 @@ if (typeof document !== 'undefined') {
     state.confirm = { title, body, label, fn };
     render(true);
   }
-  /* ---- Player sheet: tap a card/row, Spotify player + Like/Kick/Later ---- */
-  /* One persistent iframe element, reused across every render: its src
-     changes only on a real track change (Play/Next/Prev/retry taps),
-     never because Like/Kick/Later re-rendered the sheet. */
+  /* ---- Player sheet: Play opens Spotify player + Like/Kick/Later ---- */
+  /* Primary: Spotify Embed IFrame API. autoplay=1 on a plain embed did
+     not autoplay Next/Prev on Andrew's phone, so Play/Next/Prev now
+     loadEntity(uri) + play() on one controller (explicit taps = user
+     interaction; Spotify docs note play() without interaction may be
+     blocked, e.g. Safari). The API script loads lazily on first Play
+     (no request storm, 429 lesson); if it fails/times out, fall back
+     to the plain autoplay embed. Closing the modal stops the song:
+     pause + destroy the controller / blank the fallback iframe. */
   let playerFrame = null, playerFrameTimer = null;
+  let spotifyApiState = 'idle'; /* idle | loading | ready | failed */
+  let spotifyApi = null, embedController = null;
+  let controllerTrackId = '', controllerStartedFor = '';
+  let apiLoadTimer = null, playRetryTimer = null;
+  function controllerPlay() {
+    if (!embedController) return;
+    try { embedController.play(); } catch (e) { /* embed gates it */ }
+  }
+  function schedulePlayRetry(trackId) {
+    clearTimeout(playRetryTimer);
+    /* One retry while the tap's user-activation window is still open,
+       only if playback never started for this track. */
+    playRetryTimer = setTimeout(() => {
+      const p = state.player;
+      if (p && p.id === trackId && p.autoplay &&
+          controllerStartedFor !== trackId) controllerPlay();
+    }, 1200);
+  }
+  function stopPlayerEmbed() {
+    clearTimeout(playerFrameTimer);
+    clearTimeout(playRetryTimer);
+    if (embedController) {
+      try { embedController.pause(); } catch (e) {}
+      try { embedController.destroy(); } catch (e) {}
+      embedController = null;
+    }
+    controllerTrackId = ''; controllerStartedFor = '';
+    if (playerFrame) {
+      playerFrame.src = 'about:blank';
+      playerFrame.dataset.trackId = '';
+      playerFrame.dataset.autoplay = '0';
+      if (playerFrame.parentNode) playerFrame.parentNode.removeChild(playerFrame);
+    }
+  }
+  function loadSpotifyApi() {
+    if (spotifyApiState === 'loading' || spotifyApiState === 'ready') return;
+    spotifyApiState = 'loading';
+    window.onSpotifyIframeApiReady = api => {
+      spotifyApi = api; spotifyApiState = 'ready';
+      clearTimeout(apiLoadTimer);
+      if (state.player && state.player.embedState === 'loading') render(true);
+    };
+    const script = document.createElement('script');
+    script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    script.async = true;
+    script.addEventListener('error', () => {
+      if (spotifyApiState === 'loading') {
+        spotifyApiState = 'failed'; clearTimeout(apiLoadTimer);
+        if (state.player) render(true);
+      }
+    });
+    document.head.appendChild(script);
+    clearTimeout(apiLoadTimer);
+    apiLoadTimer = setTimeout(() => {
+      if (spotifyApiState === 'loading') {
+        spotifyApiState = 'failed';
+        if (state.player && state.player.embedState === 'loading') render(true);
+      }
+    }, 7000);
+  }
   function ensurePlayerFrame() {
     if (playerFrame) return playerFrame;
     playerFrame = document.createElement('iframe');
@@ -2281,13 +2364,9 @@ if (typeof document !== 'undefined') {
     });
     return playerFrame;
   }
-  function mountPlayerFrame() {
-    const slot = document.querySelector('[data-player-slot]');
-    const p = state.player;
-    if (!slot || !p) return;
+  function mountPlainEmbed(slot, p, force) {
     const frame = ensurePlayerFrame();
-    slot.appendChild(frame);
-    const force = !!p.embedForce; p.embedForce = false;
+    if (frame.parentNode !== slot) slot.appendChild(frame);
     if (embedNeedsSrcChange(frame.dataset.trackId || '',
         frame.dataset.autoplay === '1', p.id, p.autoplay, force)) {
       frame.dataset.trackId = p.id;
@@ -2305,6 +2384,102 @@ if (typeof document !== 'undefined') {
       }, 9000);
     }
   }
+  function createEmbedController(slot, p) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'playerFrame playerLoading';
+    placeholder.textContent = 'Loading Spotify player…';
+    slot.innerHTML = '';
+    slot.appendChild(placeholder);
+    controllerTrackId = p.id;
+    controllerStartedFor = '';
+    p.embedState = 'loading';
+    clearTimeout(playerFrameTimer);
+    playerFrameTimer = setTimeout(() => {
+      if (state.player && state.player.embedState === 'loading' &&
+          controllerStartedFor !== state.player.id) {
+        stopPlayerEmbed();
+        state.player.embedState = 'error'; render(true);
+      }
+    }, 9000);
+    spotifyApi.createController(placeholder,
+      { uri: spotifyTrackUri(p.id), width: '100%', height: 152 },
+      controller => {
+        embedController = controller;
+        const frame = slot.querySelector('iframe');
+        if (frame) {
+          frame.classList.add('playerFrame');
+          frame.addEventListener('error', () => {
+            const cur = state.player;
+            if (cur) { stopPlayerEmbed(); cur.embedState = 'error'; render(true); }
+          });
+        }
+        controller.addListener('ready', () => {
+          const cur = state.player;
+          if (cur && cur.autoplay && controllerStartedFor !== cur.id)
+            controllerPlay();
+        });
+        controller.addListener('playback_started', e => {
+          const uri = e && e.data && e.data.playingURI;
+          controllerStartedFor = uri ? uri.split(':').pop()
+            : (state.player ? state.player.id : '');
+          clearTimeout(playerFrameTimer);
+          if (state.player) state.player.embedState = 'ready';
+        });
+        controller.addListener('playback_update', e => {
+          if (e && e.data && !e.data.isPaused) {
+            controllerStartedFor = state.player ? state.player.id : '';
+            clearTimeout(playerFrameTimer);
+            if (state.player) state.player.embedState = 'ready';
+          }
+        });
+        const cur = state.player;
+        if (!cur) { stopPlayerEmbed(); return; }
+        if (controllerTrackId !== cur.id) {
+          controllerTrackId = cur.id;
+          if (controller.loadEntity) controller.loadEntity(spotifyTrackUri(cur.id));
+          else controller.loadUri(spotifyTrackUri(cur.id));
+        }
+        if (cur.autoplay) { controllerPlay(); schedulePlayRetry(cur.id); }
+      });
+  }
+  function mountPlayerFrame() {
+    const slot = document.querySelector('[data-player-slot]');
+    const p = state.player;
+    if (!slot || !p) return;
+    const force = !!p.embedForce; p.embedForce = false;
+    if (embedController) {
+      if (controllerTrackId !== p.id) {
+        controllerTrackId = p.id;
+        controllerStartedFor = '';
+        if (embedController.loadEntity)
+          embedController.loadEntity(spotifyTrackUri(p.id));
+        else embedController.loadUri(spotifyTrackUri(p.id));
+        p.embedState = 'loading';
+        clearTimeout(playerFrameTimer);
+        playerFrameTimer = setTimeout(() => {
+          if (state.player === p && p.embedState === 'loading' &&
+              controllerStartedFor !== p.id) {
+            stopPlayerEmbed(); p.embedState = 'error'; render(true);
+          }
+        }, 9000);
+        if (p.autoplay) { controllerPlay(); schedulePlayRetry(p.id); }
+      } else if (force && p.autoplay) {
+        controllerPlay(); schedulePlayRetry(p.id);
+      }
+      return;
+    }
+    if (spotifyApiState === 'ready' && spotifyApi) {
+      createEmbedController(slot, p);
+      return;
+    }
+    if (spotifyApiState === 'failed') {
+      mountPlainEmbed(slot, p, force);
+      return;
+    }
+    if (!slot.querySelector('.playerLoading'))
+      slot.innerHTML = '<div class="playerFrame playerLoading">Loading Spotify player…</div>';
+    loadSpotifyApi();
+  }
   function openPlayer(id, context, mode, listIds) {
     const list = (listIds && listIds.length ? listIds : [id]).filter(x => byId.has(x));
     state.player = { id, context: context || 'library', mode: mode || 'reference',
@@ -2317,6 +2492,7 @@ if (typeof document !== 'undefined') {
   }
   function closePlayer() {
     const y = state.player ? state.player.scrollY : 0;
+    stopPlayerEmbed(); /* closing the modal stops the song */
     state.player = null; state.playerQuery = '';
     render(false);
     window.scrollTo(0, y);
@@ -2334,8 +2510,8 @@ if (typeof document !== 'undefined') {
   }
   /* Persistent player overlay outside #app: re-renders of the page or
      the sheet's own Like/Kick/Later panels never recreate or move the
-     iframe (moving an iframe reloads it), so the embed loads once per
-     explicit Play/Next/Prev/retry and only on a real track change. */
+     embed, so it loads once per explicit Play and only changes track
+     on Next/Prev/retry. Closing destroys it (song stops). */
   let playerRoot = null;
   function ensurePlayerRoot() {
     if (playerRoot) return playerRoot;
@@ -2384,6 +2560,8 @@ if (typeof document !== 'undefined') {
     root.querySelector('[data-player-panel]').innerHTML = songPanel(t, p.panel);
     const wrap = root.querySelector('[data-player-framewrap]');
     const fallback = p.embedState === 'cooldown' || p.embedState === 'error';
+    if (fallback && (embedController ||
+        (playerFrame && playerFrame.dataset.trackId))) stopPlayerEmbed();
     const mode = fallback ? 'fallback:' + t.id : 'embed';
     if (wrap.dataset.mode !== mode) {
       wrap.dataset.mode = mode;
@@ -2419,6 +2597,20 @@ if (typeof document !== 'undefined') {
     save(); render(true);
   }
   const activeSong = () => state.player || state.selected;
+  /* Like = reference (journey/library) or in-final (journey end). */
+  const isLikedId = (id, mode) => mode === 'final'
+    ? J().finalIds.includes(id) : J().referenceIds.includes(id);
+  function setLiked(id, mode, on) {
+    if (mode === 'final') {
+      J().finalIds = on ? addIdOnce(J().finalIds, id)
+        : J().finalIds.filter(x => x !== id);
+      return on ? 'Liked — in final playlist' : 'Removed from final playlist';
+    }
+    J().referenceIds = on ? addIdOnce(J().referenceIds, id)
+      : J().referenceIds.filter(x => x !== id);
+    if (on) delete J().kicked[id];
+    return on ? 'Liked — reference song' : 'Reference removed';
+  }
   function kickSheet(id, from) {
     const t = byId.get(id);
     const yes = [...statedWords(J().vibes, 'yes'), ...statedWords(J().genres, 'yes')];
@@ -2593,6 +2785,7 @@ if (typeof document !== 'undefined') {
         p.status = 'Still cooling down — give Spotify a minute, then retry.';
         render(true); return;
       }
+      stopPlayerEmbed();
       p.embedState = 'loading'; p.embedForce = true; p.autoplay = true;
       render(true); },
     playerLike: () => { const p = state.player; if (!p) return;
@@ -2642,30 +2835,42 @@ if (typeof document !== 'undefined') {
       p.panel = ''; save();
       if (!state.player) { notice(p.status); state.selected = null; }
       render(true); },
+    /* Exact tap cycle: tap = Like; tap already-liked = buttons;
+       tap while buttons visible = undo Like. */
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
-      if (state.selected && state.selected.id === id &&
-          state.selected.context === context) state.selected = null;
-      else state.selected = { id, context, mode: el.dataset.mode,
-        listIds: (el.dataset.list || '').split(',').filter(Boolean),
-        panel: '', status: '' };
+      const mode = el.dataset.mode;
+      const buttonsVisible = !!(state.selected && state.selected.id === id &&
+        state.selected.context === context);
+      const act = cardTapAction(isLikedId(id, mode), buttonsVisible);
       state.cardQuery = '';
-      render(true);
+      if (act === 'like') {
+        const status = setLiked(id, mode, true);
+        state.selected = null;
+        save(); if (state.journeyOpen) dealRecs();
+        notice(status + ' · tap again for Kick / Later / Play');
+        render(true);
+      } else if (act === 'unlike') {
+        const status = setLiked(id, mode, false);
+        state.selected = null;
+        save(); if (state.journeyOpen) dealRecs();
+        notice(status);
+        render(true);
+      } else {
+        state.selected = { id, context, mode,
+          listIds: (el.dataset.list || '').split(',').filter(Boolean),
+          panel: '', status: '' };
+        render(true);
+      }
     },
     playSelected: el => { state.selected = null;
       openPlayer(el.dataset.id, el.dataset.context,
         el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)); },
     cardLike: () => { const p = state.selected; if (!p) return;
-      if (p.mode === 'final') {
-        J().finalIds = toggleInList(J().finalIds, p.id);
-        p.status = J().finalIds.includes(p.id) ? 'Liked — in final playlist' : 'Removed from final playlist';
-      } else {
-        J().referenceIds = toggleInList(J().referenceIds, p.id);
-        if (J().referenceIds.includes(p.id)) delete J().kicked[p.id];
-        p.status = J().referenceIds.includes(p.id) ? 'Liked — reference song' : 'Reference removed';
-      }
-      p.panel = ''; save(); if (state.journeyOpen) dealRecs();
-      notice(p.status); state.selected = null; render(true); },
+      /* Buttons only show on a liked card, so Like here unlikes. */
+      const status = setLiked(p.id, p.mode, !isLikedId(p.id, p.mode));
+      save(); if (state.journeyOpen) dealRecs();
+      notice(status); state.selected = null; render(true); },
     cardKick: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     cardLater: () => { const p = state.selected; if (!p) return;
@@ -2783,7 +2988,7 @@ if (typeof document !== 'undefined') {
       if (pl && !J().name) J().name = playlistName(pl);
       save(); openJourney('song');
       notice('Journey started from ' + (pl ? playlistName(pl) : 'playlist') +
-        ' — tap a card, then Like, to pick reference songs.');
+        ' — tap a card to Like it as a reference song.');
     },
     journeyFromArtist: el => {
       const top = libraryTracks.filter(t => t.artist === el.dataset.id).slice(0, 3);
