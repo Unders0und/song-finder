@@ -475,5 +475,33 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'bottom-half pool: playlist-only + genuinely new both present');
   ok(appSrc.includes('playerLike') && appSrc.includes('kickToward') &&
      appSrc.includes('laterAddSpotify'), 'player Like/Kick/Later actions present');
+  // v3.1.1 art queue discipline + single-embed src changes.
+  ok(app.ART_MAX_CONCURRENT === 2, 'art concurrency capped at 2');
+  const att = new Set(['track:a']);
+  ok(app.artFetchDecision('track:a', {}, att, {}, 1000, 0) === 'attempted',
+    'art: never refetch same key in session');
+  ok(app.artFetchDecision('track:b', { 'track:b': 'u' }, att, {}, 1000, 0) === 'cached',
+    'art: cached key not refetched');
+  ok(app.artFetchDecision('track:c', {}, att, { 'track:c': 2000 }, 1000, 0) === 'backoff',
+    'art: failure negative-cached with backoff');
+  ok(app.artFetchDecision('track:d', {}, att, {}, 1000, 5000) === 'cooldown',
+    'art: 429 cooldown blocks fetching');
+  ok(app.artFetchDecision('track:e', {}, att, {}, 6000, 5000) === 'fetch',
+    'art: fetching resumes after cooldown');
+  ok(app.artCooldownMs(429, null) === app.ART_429_COOLDOWN_MS, '429 cooldown default');
+  ok(app.artCooldownMs(429, '120') === 120000, '429 honors Retry-After');
+  ok(app.artCooldownMs(404, null) === app.ART_FAIL_BACKOFF_MS, 'other failures back off');
+  ok(!app.embedNeedsSrcChange('x', true, 'x', true, false),
+    'embed: panel re-render does not change src');
+  ok(app.embedNeedsSrcChange('x', true, 'y', true, false),
+    'embed: track change changes src');
+  ok(app.embedNeedsSrcChange('x', true, 'x', true, true),
+    'embed: explicit Play/retry forces one reload');
+  ok(appSrc.includes('IntersectionObserver') && appSrc.includes('artAttempted') &&
+     appSrc.includes('songFinderArtCooldown'),
+    'art: visible-only observer + session dedupe + persisted cooldown in source');
+  ok(appSrc.includes('openSongPlaylist') && appSrc.includes('songPlaylistView') &&
+     appSrc.includes('playerRetryEmbed') && appSrc.includes('rate-limiting previews'),
+    'v3.1.1 journey playlist + player fallback in source');
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

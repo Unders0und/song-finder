@@ -358,3 +358,22 @@ years in snapshot); real Spotify playlist creation (no auth route).
   More from your library, tap adds to final / untap removes, fixed
   Play + Refresh on each suggestion, refresh-list stays, clear
   separation between lists.
+
+- v3.1.1 (2026-12-29, Andrew bugs): Spotify embed showed "429 Too
+  Many" — root cause was art: Library fired 201 concurrent oEmbed
+  requests on load, Song Playlists layer refired 207 duplicates
+  (failures unremembered), and every player re-render recreated the
+  embed iframe. Fix: visible-only art queue (IntersectionObserver,
+  max 2 concurrent, paced starts, session dedupe, persistent cache +
+  negative cache, global 429 cooldown with placeholders staying);
+  one persistent player iframe outside the re-rendered page, src
+  changes only on Play/Next/Prev/retry track change, Next/Prev
+  debounced, honest rate-limit fallback (Open in Spotify + Retry,
+  Like/Kick/Later still work). Song tab Playlists: tapping a playlist
+  opens its tracklist inside the journey (header, search within,
+  deal 9, tap Like/Kick/Later/Play, Like = reference, back restores
+  list scroll) — before, the tap targeted a Library view the journey
+  renderer shadowed. Selected card stays the SAME size: small
+  Like/Kick/Later overlay the side (left/right by column), Play
+  below, no layout shift; tap again dismisses; any action (incl.
+  Kick/Later choices and Play) returns the card to normal.

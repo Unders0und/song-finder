@@ -1,4 +1,4 @@
-/* Active Listening v3.1.0 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.1 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -200,28 +200,47 @@ min-height:52px;padding:6px 4px;font-size:13.5px;font-weight:700;line-height:1.2
 .cardText{display:flex;flex-direction:column;gap:3px;min-width:0}
 .card.highlighted,.trow.highlighted{border-color:var(--text);
 box-shadow:0 0 0 1.5px var(--text),0 10px 28px rgba(0,0,0,.5)}
-.cardWrap.sel{grid-column:1/-1;display:grid;gap:8px;align-items:stretch;
-grid-template-columns:minmax(0,1fr) 88px;
-grid-template-areas:"card side" "play play" "status status" "panel panel"}
-.cardWrap.sel.side-left{grid-template-columns:88px minmax(0,1fr);
-grid-template-areas:"side card" "play play" "status status" "panel panel"}
-.cardWrap.sel>.card{grid-area:card;flex-direction:row;align-items:center;gap:12px;padding:10px}
-.cardWrap.sel .cardArt{width:76px;height:76px;flex:none}
-.cardWrap.sel .cardTitle{font-size:16px}
-.cardWrap.sel .cardArtist{font-size:13.5px}
-.cardSide{grid-area:side;display:flex;flex-direction:column;gap:8px}
-.cardSide .playerAct{flex:1;min-height:48px}
-.cardPlay{grid-area:play;border:0;background:#f2f2f0;color:#111;border-radius:999px;
-min-height:52px;font-weight:800;font-size:15px;width:100%}
-.cardStatus{grid-area:status;margin:0;color:var(--muted);font-size:13px;text-align:center}
-.cardPanel{grid-area:panel;margin:0}
+/* Selected card stays the SAME size in the grid (Andrew, v3.1.1):
+   small buttons overlay the side (left/right by column), Play below,
+   no layout shift. Visual buttons are small; hit areas stay ~48px
+   via the button box itself. Tap again dismisses; any action
+   returns the card to normal. */
+.cardWrap{position:relative}
+.cardWrap.sel{z-index:6}
+.cardWrap.sel .cardSide{position:absolute;top:6px;display:flex;
+flex-direction:column;gap:4px;width:50px;z-index:7}
+.cardWrap.sel.side-right .cardSide{right:-14px}
+.cardWrap.sel.side-left .cardSide{left:-14px}
+.cardSide .playerAct{min-height:48px;padding:2px;font-size:11.5px;
+border-radius:11px;background:rgba(7,7,8,.92);border-color:var(--border2);
+box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.cardSide .playerAct.on{background:#f2f2f0;color:#111}
+.cardWrap.sel .cardPlay{position:absolute;left:0;right:0;top:calc(100% + 4px);
+background:#f2f2f0;color:#111;border:0;border-radius:999px;font-weight:800;
+min-height:48px;font-size:13.5px;z-index:7;
+box-shadow:0 10px 24px rgba(0,0,0,.55)}
+.cardWrap.sel .cardStatus{display:none}
+.cardWrap.sel .cardPanel{position:absolute;top:calc(100% + 56px);z-index:8;
+width:min(330px,calc(100vw - 32px));background:var(--surface2);
+box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.cardWrap.sel.side-right .cardPanel{left:0}
+.cardWrap.sel.side-left .cardPanel{right:0}
 .rowWrap{margin-bottom:8px}
 .rowWrap>.trow{margin-bottom:0}
-.rowWrap.sel{border:1px solid var(--border2);border-radius:16px;padding:8px;background:rgba(255,255,255,.025)}
-.rowActionsBar{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;margin-top:8px;
-grid-template-areas:"side play" "status status" "panel panel"}
-.rowActionsBar .cardSide{flex-direction:row}
-.rowActionsBar .cardPlay{grid-area:play;width:auto;padding:0 18px}
+.rowWrap{position:relative}
+.rowWrap.sel{z-index:6}
+.rowWrap.sel .trow{border-color:var(--text)}
+.rowActionsBar{position:absolute;right:6px;top:6px;z-index:7;display:flex;
+align-items:flex-start;gap:4px}
+.rowActionsBar .cardSide{display:flex;flex-direction:row;gap:4px}
+.rowActionsBar .cardSide .playerAct{width:54px}
+.rowActionsBar .cardPlay{width:76px;min-height:48px;font-size:13px;
+background:#f2f2f0;color:#111;border:0;font-weight:800;
+border-radius:11px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.rowActionsBar .cardStatus{display:none}
+.rowActionsBar .cardPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:8;
+width:min(330px,calc(100vw - 32px));background:var(--surface2);
+box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .recSub{margin:2px 0 0}
 .portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
 display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
@@ -249,3 +268,13 @@ text-align:left;min-height:60px}
 .endItem.inFinal .endMain{border-color:var(--text);background:rgba(255,255,255,.07)}
 .endFixed{min-width:52px;font-size:16px}
 .endEmpty{margin:8px}
+
+/* v3.1.1 — 429 fallback + journey playlist tracklist */
+.playerFallback{border:1px dashed var(--border2);border-radius:16px;
+padding:14px;background:var(--surface)}
+.playerFallback p{margin:0 0 8px}
+.playerFallbackBtn{display:inline-flex;align-items:center;justify-content:center;
+text-decoration:none;color:var(--text)}
+.playerWrap[hidden]{display:none}
+.plJourneyHead{margin:4px 0 10px}
+.plJourneyHead .detailHead{margin:10px 0 0}

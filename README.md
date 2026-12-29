@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.1.0 · 2026-12-29.**
+Andrew's personal music library + playlist-building app. **v3.1.1 · 2026-12-29.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -85,8 +85,17 @@ from the library (playlist, artist, genre, vibe).
 candidates (not in liked/playlists, deduped by id and title+artist).
 Track genre/vibe tagging is the v2 tagging (41 genres); the 164-genre
 compass vocabulary is shown read-only until tracks are retagged.
-Album art is lazy-fetched via Spotify oEmbed, cached in localStorage,
-initials placeholder, offline-safe.
+Album art is fetched via Spotify oEmbed only for visible/nearby cards
+through a paced queue (max 2 concurrent, deduped, persistent cache +
+negative cache, global cooldown on 429 — Library once fired 201
+concurrent requests and Spotify rate-limited the player embed).
+The player is one persistent iframe whose src changes only on
+Play/Next/Prev/retry; on a known cooldown or embed failure it shows
+an honest rate-limit fallback (Open in Spotify / Retry preview)
+with Like/Kick/Later still working. Song tab → Playlists → tapping a
+playlist opens its tracklist inside the journey to pick reference
+songs. Selected cards stay the same size with small side buttons and
+Play below; any action returns the card to normal.
 
 Journeys, saved playlists, fed art, listen-later, folders, collections,
 renames and order live in localStorage on his device — **don't clear
@@ -102,16 +111,18 @@ regenerate `data.js`, rebuild, push.
 
 ## Tests
 
-`node test.js` — 1,307 checks: v2 logic (groups, counts, fence, angles,
+`node test.js` — 1,321 checks: v2 logic (groups, counts, fence, angles,
 rerolls, shelf, seeds, saved profiles) plus v3 journey logic (exclusive
 selection tap/hold, compass/branch coverage, name-word parsing,
 two-layer context isolation, new/library fence per layer, DEFINITELY NOT
 penalty, deal-without-repeats, final selection).
-`NODE_PATH=<jsdom> node dom-test.js` — 99-check DOM walk (library →
+`NODE_PATH=<jsdom> node dom-test.js` — 119-check DOM walk (library →
 doors/parked → journey, card highlight Like/Kick/Later/Play, autoplay
 Next/Prev, clean portal mode, not-liked bottom half, end collapse/
 tap-toggle → floating). Phone viewports verified headless Chromium
-360/390/412, screenshots in `audit/phone-v310/`.
+360/390/412, screenshots in `audit/phone-v311/` (selected card
+same-size, playlist tracklist, player fallback; oEmbed request
+counts before/after in measurements).
 `node build.js` rebuilds `song-finder.html`.
 
 ## Files

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#070708">
 <title>Active Listening</title>
 <style>
-/* Active Listening v3.1.0 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.1 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -208,28 +208,47 @@ min-height:52px;padding:6px 4px;font-size:13.5px;font-weight:700;line-height:1.2
 .cardText{display:flex;flex-direction:column;gap:3px;min-width:0}
 .card.highlighted,.trow.highlighted{border-color:var(--text);
 box-shadow:0 0 0 1.5px var(--text),0 10px 28px rgba(0,0,0,.5)}
-.cardWrap.sel{grid-column:1/-1;display:grid;gap:8px;align-items:stretch;
-grid-template-columns:minmax(0,1fr) 88px;
-grid-template-areas:"card side" "play play" "status status" "panel panel"}
-.cardWrap.sel.side-left{grid-template-columns:88px minmax(0,1fr);
-grid-template-areas:"side card" "play play" "status status" "panel panel"}
-.cardWrap.sel>.card{grid-area:card;flex-direction:row;align-items:center;gap:12px;padding:10px}
-.cardWrap.sel .cardArt{width:76px;height:76px;flex:none}
-.cardWrap.sel .cardTitle{font-size:16px}
-.cardWrap.sel .cardArtist{font-size:13.5px}
-.cardSide{grid-area:side;display:flex;flex-direction:column;gap:8px}
-.cardSide .playerAct{flex:1;min-height:48px}
-.cardPlay{grid-area:play;border:0;background:#f2f2f0;color:#111;border-radius:999px;
-min-height:52px;font-weight:800;font-size:15px;width:100%}
-.cardStatus{grid-area:status;margin:0;color:var(--muted);font-size:13px;text-align:center}
-.cardPanel{grid-area:panel;margin:0}
+/* Selected card stays the SAME size in the grid (Andrew, v3.1.1):
+   small buttons overlay the side (left/right by column), Play below,
+   no layout shift. Visual buttons are small; hit areas stay ~48px
+   via the button box itself. Tap again dismisses; any action
+   returns the card to normal. */
+.cardWrap{position:relative}
+.cardWrap.sel{z-index:6}
+.cardWrap.sel .cardSide{position:absolute;top:6px;display:flex;
+flex-direction:column;gap:4px;width:50px;z-index:7}
+.cardWrap.sel.side-right .cardSide{right:-14px}
+.cardWrap.sel.side-left .cardSide{left:-14px}
+.cardSide .playerAct{min-height:48px;padding:2px;font-size:11.5px;
+border-radius:11px;background:rgba(7,7,8,.92);border-color:var(--border2);
+box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.cardSide .playerAct.on{background:#f2f2f0;color:#111}
+.cardWrap.sel .cardPlay{position:absolute;left:0;right:0;top:calc(100% + 4px);
+background:#f2f2f0;color:#111;border:0;border-radius:999px;font-weight:800;
+min-height:48px;font-size:13.5px;z-index:7;
+box-shadow:0 10px 24px rgba(0,0,0,.55)}
+.cardWrap.sel .cardStatus{display:none}
+.cardWrap.sel .cardPanel{position:absolute;top:calc(100% + 56px);z-index:8;
+width:min(330px,calc(100vw - 32px));background:var(--surface2);
+box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.cardWrap.sel.side-right .cardPanel{left:0}
+.cardWrap.sel.side-left .cardPanel{right:0}
 .rowWrap{margin-bottom:8px}
 .rowWrap>.trow{margin-bottom:0}
-.rowWrap.sel{border:1px solid var(--border2);border-radius:16px;padding:8px;background:rgba(255,255,255,.025)}
-.rowActionsBar{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;margin-top:8px;
-grid-template-areas:"side play" "status status" "panel panel"}
-.rowActionsBar .cardSide{flex-direction:row}
-.rowActionsBar .cardPlay{grid-area:play;width:auto;padding:0 18px}
+.rowWrap{position:relative}
+.rowWrap.sel{z-index:6}
+.rowWrap.sel .trow{border-color:var(--text)}
+.rowActionsBar{position:absolute;right:6px;top:6px;z-index:7;display:flex;
+align-items:flex-start;gap:4px}
+.rowActionsBar .cardSide{display:flex;flex-direction:row;gap:4px}
+.rowActionsBar .cardSide .playerAct{width:54px}
+.rowActionsBar .cardPlay{width:76px;min-height:48px;font-size:13px;
+background:#f2f2f0;color:#111;border:0;font-weight:800;
+border-radius:11px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.rowActionsBar .cardStatus{display:none}
+.rowActionsBar .cardPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:8;
+width:min(330px,calc(100vw - 32px));background:var(--surface2);
+box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .recSub{margin:2px 0 0}
 .portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
 display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
@@ -257,6 +276,16 @@ text-align:left;min-height:60px}
 .endItem.inFinal .endMain{border-color:var(--text);background:rgba(255,255,255,.07)}
 .endFixed{min-width:52px;font-size:16px}
 .endEmpty{margin:8px}
+
+/* v3.1.1 — 429 fallback + journey playlist tracklist */
+.playerFallback{border:1px dashed var(--border2);border-radius:16px;
+padding:14px;background:var(--surface)}
+.playerFallback p{margin:0 0 8px}
+.playerFallbackBtn{display:inline-flex;align-items:center;justify-content:center;
+text-decoration:none;color:var(--text)}
+.playerWrap[hidden]{display:none}
+.plJourneyHead{margin:4px 0 10px}
+.plJourneyHead .detailHead{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -265,7 +294,7 @@ text-align:left;min-height:60px}
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
   Journeys, saved playlists, fed art and listen-later live on this device — please don't clear site data.<br>
-  Active Listening v3.1.0 · 2026-12-29</p>
+  Active Listening v3.1.1 · 2026-12-29</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="true">Library</button>
@@ -1140,6 +1169,34 @@ function spotifyEmbedUrl(id, autoplay) {
   return 'https://open.spotify.com/embed/track/' + id +
     '?utm_source=generator' + (autoplay ? '&autoplay=1' : '');
 }
+/* Art fetching discipline (v3.1.1, after a real 429): Spotify oEmbed is
+   rate-limited, so art is visible-only, queued, deduped and cached.
+   Library used to fire 201 concurrent oEmbed requests on load. */
+const ART_MAX_CONCURRENT = 2;
+const ART_START_DELAY_MS = 300;
+const ART_FAIL_BACKOFF_MS = 15 * 60 * 1000;
+const ART_429_COOLDOWN_MS = 5 * 60 * 1000;
+function artFetchDecision(key, cache, attempted, failures, now, cooldownUntil) {
+  if (!key || (cache && cache[key])) return 'cached';
+  if (attempted && attempted.has(key)) return 'attempted';
+  if (cooldownUntil && now < cooldownUntil) return 'cooldown';
+  if (failures && failures[key] && now < failures[key]) return 'backoff';
+  return 'fetch';
+}
+function artCooldownMs(status, retryAfterSec) {
+  if (status !== 429) return ART_FAIL_BACKOFF_MS;
+  const ra = Number(retryAfterSec);
+  if (Number.isFinite(ra) && ra > 0)
+    return Math.min(Math.max(ra * 1000, 30000), 30 * 60 * 1000);
+  return ART_429_COOLDOWN_MS;
+}
+/* One persistent player iframe: src changes only on a real track change
+   (or an explicit retry), never on Like/Kick/Later panel re-renders. */
+function embedNeedsSrcChange(currentId, currentAutoplay, nextId, nextAutoplay, force) {
+  if (force) return true;
+  if (!currentId) return true;
+  return currentId !== nextId || !!currentAutoplay !== !!nextAutoplay;
+}
 function addIdOnce(list, id) {
   const out = [...(list || [])];
   if (!out.includes(id)) out.push(id);
@@ -1190,10 +1247,12 @@ if (typeof module !== 'undefined' && module.exports) {
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, toggleInList, closeGenres, nameSuggestions, countryMatch,
-    vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl };
+    vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
+    ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
+    artFetchDecision, artCooldownMs, embedNeedsSrcChange };
 }
 
-/* ---------------- Browser UI (Active Listening v3.0.3) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.1) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1242,18 +1301,41 @@ if (typeof document !== 'undefined') {
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     folderFilter: 'all', newFolder: '', newCollection: '',
     selected: null, cardQuery: '', clean: false,
+    songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
+    songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
     endOpen: { reference: false, new: true, library: true },
   };
 
-  /* ---- album art (Spotify oEmbed, cached, initials placeholder) ---- */
-  let artCache = {};
+  /* ---- album art (Spotify oEmbed, visible-only queue, cached) ----
+     v3.1.1 after Andrew hit "429 Too Many": Library rendered 201
+     playlist rows and hydrateArt fired 201 concurrent oEmbed fetches;
+     failures were not remembered, so the Song Playlists layer refired
+     207 duplicates. Now: IntersectionObserver (visible/near only),
+     max 2 concurrent with a start delay, in-flight + queued + session
+     dedupe (never refetch a key in a session), persistent cache,
+     persistent negative cache, and a global cooldown on 429 during
+     which placeholders simply stay. */
+  let artCache = {}, artFailures = {}, artCooldownUntil = 0;
   try { artCache = JSON.parse(localStorage.getItem('songFinderArt') || '{}'); } catch (e) { artCache = {}; }
-  const artPending = new Set();
+  try { artFailures = JSON.parse(localStorage.getItem('songFinderArtFail') || '{}'); } catch (e) { artFailures = {}; }
+  try { artCooldownUntil = Number(localStorage.getItem('songFinderArtCooldown') || 0) || 0; } catch (e) {}
+  const artAttempted = new Set();   /* session: never refetch a key */
+  const artQueued = new Set();
+  const artQueue = [];
+  let artInFlight = 0, artTimer = null, artObserver = null;
   function saveArt() {
     try {
       const keys = Object.keys(artCache);
       if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete artCache[k]);
       localStorage.setItem('songFinderArt', JSON.stringify(artCache));
+    } catch (e) {}
+  }
+  function saveArtFailures() {
+    try {
+      const now = Date.now();
+      Object.keys(artFailures).forEach(k => { if (artFailures[k] <= now) delete artFailures[k]; });
+      localStorage.setItem('songFinderArtFail', JSON.stringify(artFailures));
+      localStorage.setItem('songFinderArtCooldown', String(artCooldownUntil || 0));
     } catch (e) {}
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -1267,33 +1349,91 @@ if (typeof document !== 'undefined') {
       `<span class="artInit">${esc(initials(label))}</span>` +
       (url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '') + '</span>';
   }
-  function fetchArt(kind, id) {
-    const key = kind + ':' + id;
-    if (artCache[key] || artPending.has(key) || typeof fetch === 'undefined') return;
-    artPending.add(key);
-    fetch('https://open.spotify.com/oembed?url=' +
-      encodeURIComponent('https://open.spotify.com/' + kind + '/' + id))
-      .then(r => r.ok ? r.json() : null)
-      .then(j => {
-        artPending.delete(key);
-        if (j && j.thumbnail_url) {
-          artCache[key] = j.thumbnail_url; saveArt();
-          document.querySelectorAll('[data-art="' + key + '"]').forEach(el => {
-            if (!el.querySelector('img')) {
-              const img = document.createElement('img');
-              img.src = j.thumbnail_url; img.alt = ''; img.loading = 'lazy';
-              el.appendChild(img);
-            }
-          });
-        }
-      }).catch(() => artPending.delete(key));
-  }
-  function hydrateArt() {
-    document.querySelectorAll('[data-art]').forEach(el => {
-      const [kind, id] = el.dataset.art.split(/:(.+)/);
-      if (kind && id && !artCache[el.dataset.art]) fetchArt(kind, id);
+  function paintArt(key, url) {
+    document.querySelectorAll('[data-art="' + key + '"]').forEach(el => {
+      if (!el.querySelector('img')) {
+        const img = document.createElement('img');
+        img.src = url; img.alt = ''; img.loading = 'lazy';
+        el.appendChild(img);
+      }
     });
   }
+  function queueArt(key) {
+    const decision = artFetchDecision(key, artCache, artAttempted,
+      artFailures, Date.now(), artCooldownUntil);
+    if (decision !== 'fetch' || artQueued.has(key)) return;
+    artQueued.add(key);
+    artQueue.push(key);
+    pumpArtQueue();
+  }
+  function pumpArtQueue() {
+    if (artTimer || artInFlight >= ART_MAX_CONCURRENT || !artQueue.length) return;
+    if (Date.now() < artCooldownUntil) { artQueue.length = 0; artQueued.clear(); return; }
+    const key = artQueue.shift();
+    artQueued.delete(key);
+    /* Re-check at start time: a 429 may have landed while queued. */
+    if (artFetchDecision(key, artCache, artAttempted, artFailures,
+        Date.now(), artCooldownUntil) !== 'fetch') { pumpArtQueue(); return; }
+    artAttempted.add(key);
+    artInFlight++;
+    const [kind, id] = key.split(/:(.+)/);
+    let status = 0, retryAfter = null;
+    fetch('https://open.spotify.com/oembed?url=' +
+      encodeURIComponent('https://open.spotify.com/' + kind + '/' + id))
+      .then(r => {
+        status = r.status;
+        try { retryAfter = r.headers && r.headers.get && r.headers.get('Retry-After'); } catch (e) {}
+        return r.ok ? r.json() : null;
+      })
+      .then(j => {
+        if (j && j.thumbnail_url) {
+          artCache[key] = j.thumbnail_url; saveArt();
+          paintArt(key, j.thumbnail_url);
+        } else if (status === 429) {
+          /* Respect the limit: stop everything, placeholders stay. */
+          artCooldownUntil = Date.now() + artCooldownMs(429, retryAfter);
+          artQueue.length = 0; artQueued.clear();
+          saveArtFailures();
+        } else {
+          artFailures[key] = Date.now() + artCooldownMs(status, retryAfter);
+          saveArtFailures();
+        }
+      })
+      .catch(() => {
+        artFailures[key] = Date.now() + ART_FAIL_BACKOFF_MS;
+        saveArtFailures();
+      })
+      .finally(() => {
+        artInFlight--;
+        /* Pace starts so a visible grid never bursts Spotify. */
+        artTimer = setTimeout(() => { artTimer = null; pumpArtQueue(); },
+          ART_START_DELAY_MS);
+        pumpArtQueue();
+      });
+    if (artInFlight < ART_MAX_CONCURRENT && artQueue.length) {
+      artTimer = setTimeout(() => { artTimer = null; pumpArtQueue(); },
+        ART_START_DELAY_MS);
+    }
+  }
+  function hydrateArt() {
+    const els = [...document.querySelectorAll('[data-art]')]
+      .filter(el => !artCache[el.dataset.art]);
+    if (typeof IntersectionObserver === 'undefined') {
+      els.forEach(el => queueArt(el.dataset.art));
+      return;
+    }
+    if (artObserver) artObserver.disconnect();
+    artObserver = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          artObserver.unobserve(en.target);
+          queueArt(en.target.dataset.art);
+        }
+      });
+    }, { rootMargin: '240px 0px' });
+    els.forEach(el => artObserver.observe(el));
+  }
+  const spotifyCoolingDown = () => Date.now() < artCooldownUntil;
 
   function notice(msg) {
     state.notice = msg;
@@ -1616,18 +1756,23 @@ if (typeof document !== 'undefined') {
         <button data-act="openLater">Listen later · ${store.listenLater.length}</button>
       </div>${body}`;
   }
-  function plRow(p, i) {
+  function plRow(p, i, act) {
     const pid = p.id.replace('spotify:playlist:', '');
     const drag = store.sort === 'order' && typeof i === 'number'
       ? ` data-reorder-item="${esc(p.id)}"` : '';
     return `<div class="lrowWrap"${drag}>
-      <button class="lrow grow" data-act="openPlaylist" data-id="${p.id}">
+      <button class="lrow grow" data-act="${act || 'openPlaylist'}" data-id="${p.id}">
         ${artHtml('playlist', pid, playlistName(p), 'rowArt')}
         <span class="grow left">${esc(playlistName(p))}</span>
         <span class="muted">${p.trackIds.length}</span></button></div>`;
   }
   function playlistView(pl) {
-    const ids = pl.trackIds.slice(0, state.showCount);
+    const pq = norm(state.libPlaylistQuery);
+    const allIds = [...(store.playlistAdds[pl.id] || []), ...pl.trackIds]
+      .filter((id, i, a) => a.indexOf(id) === i);
+    const shownIds = pq ? allIds.filter(id => { const t = byId.get(id);
+      return t && t._search.includes(pq); }) : pl.trackIds;
+    const ids = shownIds.slice(0, state.showCount);
     const folderOpts = ['<option value="">No folder</option>'].concat(
       store.folders.map(f => `<option value="${f.id}"${store.playlistFolder[pl.id] === f.id ? ' selected' : ''}>${esc(f.name)}</option>`)).join('');
     return `${backBtn('library')}
@@ -1644,14 +1789,17 @@ if (typeof document !== 'undefined') {
         <button class="btnGhost grow" data-act="journeyFromPlaylist" data-id="${pl.id}">Start journey here</button>
       </div>
       <p class="muted small">Tap a song — Like, Kick or Later appear around it. Like makes it a reference song.</p>
-      ${(store.playlistAdds[pl.id] || []).length ? `<h3 class="sec">Added in app</h3>
+      <input id="libPlaylistSearch" class="search" type="search" placeholder="Search in this playlist…"
+        value="${esc(state.libPlaylistQuery)}" aria-label="Search in this playlist">
+      ${pq ? `<p class="muted small">${shownIds.length} matching songs</p>` : ''}
+      ${!pq && (store.playlistAdds[pl.id] || []).length ? `<h3 class="sec">Added in app</h3>
         <p class="muted small">Added here in Active Listening — your Spotify playlist itself is unchanged (snapshot).</p>
         ${(store.playlistAdds[pl.id] || []).map(id => byId.get(id)).filter(Boolean)
           .map(t => trackRow(t, { from: 'playlist', listIds: store.playlistAdds[pl.id] })).join('')}` : ''}
       ${ids.map(id => byId.get(id)).filter(Boolean)
         .map(t => trackRow(t, { from: 'playlist', listIds: pl.trackIds })).join('')}
-      ${pl.trackIds.length > state.showCount
-        ? `<button class="dealBtn" data-act="showMore">Show more (${pl.trackIds.length - state.showCount} left)</button>` : ''}`;
+      ${shownIds.length > state.showCount
+        ? `<button class="dealBtn" data-act="showMore">Show more (${shownIds.length - state.showCount} left)</button>` : ''}`;
   }
   function trackListView(title, sub, list, extra) {
     return `${backBtn('library')}<h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p>
@@ -1817,7 +1965,10 @@ if (typeof document !== 'undefined') {
       top = liked.slice(0, state.showCount).map(t => trackRow(t, { from: 'liked', listIds: liked.map(x => x.id) })).join('') +
         (liked.length > state.showCount ? '<button class="dealBtn" data-act="showMore">Show more</button>' : '');
     } else if (state.songLayer === 'playlists') {
-      top = DATA.playlists.filter(p => p.name !== 'Liked Songs').map(p => plRow(p)).join('');
+      const open = DATA.playlists.find(p => p.id === state.songPlaylistId);
+      top = open ? songPlaylistView(open)
+        : DATA.playlists.filter(p => p.name !== 'Liked Songs')
+            .map(p => plRow(p, undefined, 'openSongPlaylist')).join('');
     } else {
       top = `<p class="muted">Your whole library — playlists, artists, genres, vibes, collections.</p>
         <button class="btnGhost full" data-act="goLibrary">Open Library</button>`;
@@ -1833,6 +1984,38 @@ if (typeof document !== 'undefined') {
         ? 'Your library, filtered by the journey. Tap a card — Like, Kick or Later appear around it, Play below. Deal more, no repeats.'
         : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`}
       ${top}`;
+  }
+  /* Song tab → Playlists → tap a playlist: its tracklist opens inside
+     the journey (v3.1.1; before, the tap went to a Library view that
+     the journey renderer shadowed, so nothing visibly happened).
+     Same mechanic as Filtered: tap highlights, Like = reference,
+     Kick/Later around it, Play below; deal 9 from the playlist. */
+  function songPlaylistView(pl) {
+    const q = norm(state.songPlaylistQuery);
+    const allIds = [...(store.playlistAdds[pl.id] || []), ...pl.trackIds]
+      .filter((id, i, a) => a.indexOf(id) === i);
+    const tracksAll = allIds.map(id => byId.get(id)).filter(Boolean);
+    const shown = q ? tracksAll.filter(t => t._search.includes(q)) : tracksAll;
+    const dealt = state.songPlaylistDealIds.map(id => byId.get(id)).filter(Boolean);
+    return `<div class="plJourneyHead">
+        <button class="backBtn" data-act="closeSongPlaylist">‹ Playlists</button>
+        <div class="detailHead">${artHtml('playlist',
+            pl.id.replace('spotify:playlist:', ''), playlistName(pl), 'bigArt')}
+          <div><h2>${esc(playlistName(pl))}</h2>
+          <p class="muted">${pl.trackIds.length} songs · pick reference songs</p></div></div>
+      </div>
+      <input id="songPlaylistSearch" class="search" type="search"
+        placeholder="Search in this playlist…" value="${esc(state.songPlaylistQuery)}"
+        aria-label="Search in this playlist">
+      <button class="dealBtn" data-act="dealSongPlaylist">↻ Deal 9 from this playlist</button>
+      ${dealt.length ? `<div class="grid">${dealt.map((t, i) =>
+        songCard(t, { index: i, from: 'songPlaylist', listIds: state.songPlaylistDealIds })).join('')}</div>` : ''}
+      <h3 class="sec">Tracklist${q ? ' · ' + shown.length + ' matching' : ''}</h3>
+      ${shown.slice(0, state.plShowCount).map(t =>
+        trackRow(t, { from: 'songPlaylist', listIds: shown.map(x => x.id) })).join('')
+        || '<p class="muted">No songs match.</p>'}
+      ${shown.length > state.plShowCount
+        ? `<button class="dealBtn" data-act="showMorePlaylist">Show more (${shown.length - state.plShowCount} left)</button>` : ''}`;
   }
   function vibesTab() {
     return `<p class="muted small">Tap for YES · hold for NO · leave unsaid to say nothing.</p>
@@ -2039,7 +2222,8 @@ if (typeof document !== 'undefined') {
     const sel = focusId && typeof active.selectionStart === 'number'
       ? active.selectionStart : null;
     const y = window.scrollY;
-    app.innerHTML = viewHtml() + playerSheet() + confirmSheet() + actionSheet();
+    app.innerHTML = viewHtml() + confirmSheet() + actionSheet();
+    renderPlayer();
     document.querySelectorAll('.mainNav button').forEach(b => {
       const on = b.dataset.main === state.main && !state.journeyOpen;
       b.classList.toggle('on', on);
@@ -2074,10 +2258,59 @@ if (typeof document !== 'undefined') {
     render(true);
   }
   /* ---- Player sheet: tap a card/row, Spotify player + Like/Kick/Later ---- */
+  /* One persistent iframe element, reused across every render: its src
+     changes only on a real track change (Play/Next/Prev/retry taps),
+     never because Like/Kick/Later re-rendered the sheet. */
+  let playerFrame = null, playerFrameTimer = null;
+  function ensurePlayerFrame() {
+    if (playerFrame) return playerFrame;
+    playerFrame = document.createElement('iframe');
+    playerFrame.className = 'playerFrame';
+    playerFrame.title = 'Spotify player';
+    playerFrame.setAttribute('allow',
+      'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+    playerFrame.addEventListener('load', () => {
+      clearTimeout(playerFrameTimer);
+      const p = state.player;
+      if (p && p.embedState === 'loading') { p.embedState = 'ready'; }
+    });
+    playerFrame.addEventListener('error', () => {
+      clearTimeout(playerFrameTimer);
+      const p = state.player;
+      if (p) { p.embedState = 'error'; render(true); }
+    });
+    return playerFrame;
+  }
+  function mountPlayerFrame() {
+    const slot = document.querySelector('[data-player-slot]');
+    const p = state.player;
+    if (!slot || !p) return;
+    const frame = ensurePlayerFrame();
+    slot.appendChild(frame);
+    const force = !!p.embedForce; p.embedForce = false;
+    if (embedNeedsSrcChange(frame.dataset.trackId || '',
+        frame.dataset.autoplay === '1', p.id, p.autoplay, force)) {
+      frame.dataset.trackId = p.id;
+      frame.dataset.autoplay = p.autoplay ? '1' : '0';
+      frame.src = spotifyEmbedUrl(p.id, p.autoplay);
+      p.embedState = 'loading';
+      clearTimeout(playerFrameTimer);
+      /* A 429 page inside a cross-origin iframe still fires load and
+         cannot be inspected; a load that never completes, or a known
+         Spotify cooldown, is what we can honestly detect. */
+      playerFrameTimer = setTimeout(() => {
+        if (state.player === p && p.embedState === 'loading') {
+          p.embedState = 'error'; render(true);
+        }
+      }, 9000);
+    }
+  }
   function openPlayer(id, context, mode, listIds) {
     const list = (listIds && listIds.length ? listIds : [id]).filter(x => byId.has(x));
     state.player = { id, context: context || 'library', mode: mode || 'reference',
       listIds: list.length ? list : [id], panel: '', status: '', autoplay: true,
+      embedState: spotifyCoolingDown() ? 'cooldown' : 'loading',
+      embedForce: true, lastNavAt: 0,
       scrollY: window.scrollY || 0 };
     state.playerQuery = '';
     render(true);
@@ -2099,11 +2332,37 @@ if (typeof document !== 'undefined') {
     if (store.neverIds.includes(t.id)) bits.push('Hate it — never');
     return bits.join(' · ');
   }
-  function playerSheet() {
+  /* Persistent player overlay outside #app: re-renders of the page or
+     the sheet's own Like/Kick/Later panels never recreate or move the
+     iframe (moving an iframe reloads it), so the embed loads once per
+     explicit Play/Next/Prev/retry and only on a real track change. */
+  let playerRoot = null;
+  function ensurePlayerRoot() {
+    if (playerRoot) return playerRoot;
+    playerRoot = document.createElement('div');
+    playerRoot.className = 'sheetWrap playerWrap';
+    playerRoot.dataset.act = 'playerBackdrop';
+    playerRoot.hidden = true;
+    playerRoot.innerHTML = `<div class="sheet playerSheet" role="dialog" aria-label="Player">
+        <div class="playerHead"><div class="playerTitles"></div>
+          <button class="iconBtn" data-act="closePlayer" aria-label="Close player">✕</button></div>
+        <div class="playerActions" role="group" aria-label="Song actions"></div>
+        <div data-player-panel></div>
+        <div data-player-framewrap></div>
+        <div class="playerNav"></div>
+        <a class="muted small playerOpen" target="_blank" rel="noopener">Open in Spotify ↗</a>
+      </div>`;
+    document.body.appendChild(playerRoot);
+    return playerRoot;
+  }
+  function renderPlayer() {
+    const root = ensurePlayerRoot();
     const p = state.player;
-    if (!p) return '';
+    if (!p) { root.hidden = true; return; }
     const t = byId.get(p.id);
-    if (!t) return '';
+    if (!t) { root.hidden = true; return; }
+    root.hidden = false;
+    root.querySelector('.playerSheet').setAttribute('aria-label', 'Player: ' + t.title);
     const idx = p.listIds.indexOf(p.id);
     const origin = (t.saved || t.library) ? 'From your library' : 'New for you';
     const liked = p.mode === 'final' ? J().finalIds.includes(t.id)
@@ -2112,45 +2371,51 @@ if (typeof document !== 'undefined') {
       ? (liked ? 'Like ✓ · in playlist' : 'Like · in playlist')
       : (liked ? 'Like ✓ · reference' : 'Like · reference');
     const status = playerStatus(t);
-    const panel = songPanel(t, p.panel);
-    return `<div class="sheetWrap playerWrap" data-act="playerBackdrop">
-      <div class="sheet playerSheet" role="dialog" aria-label="Player: ${esc(t.title)}">
-        <div class="playerHead">
-          <div class="playerTitles"><h3>${esc(t.title)}</h3>
-            <p class="muted small">${esc(t.artist)} · ${origin}${status ? ' · ' + esc(status) : ''}</p></div>
-          <button class="iconBtn" data-act="closePlayer" aria-label="Close player">✕</button>
-        </div>
-        <div class="playerActions" role="group" aria-label="Song actions">
+    root.querySelector('.playerTitles').innerHTML =
+      `<h3>${esc(t.title)}</h3><p class="muted small">${esc(t.artist)} · ${origin}` +
+      `${status ? ' · ' + esc(status) : ''}</p>`;
+    root.querySelector('.playerActions').innerHTML = `
           <button class="playerAct${liked ? ' on' : ''}" data-act="playerLike"
             aria-pressed="${liked}">${likeLabel}</button>
           <button class="playerAct${p.panel.startsWith('kick') ? ' on' : ''}" data-act="playerKick"
             aria-expanded="${p.panel.startsWith('kick')}">Kick</button>
           <button class="playerAct${p.panel.startsWith('later') ? ' on' : ''}" data-act="playerLater"
-            aria-expanded="${p.panel.startsWith('later')}">Later</button>
-        </div>
-        ${panel}
-        <iframe class="playerFrame" title="Spotify player" loading="lazy"
-          src="${spotifyEmbedUrl(t.id, p.autoplay)}"
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-        <div class="playerNav">
+            aria-expanded="${p.panel.startsWith('later')}">Later</button>`;
+    root.querySelector('[data-player-panel]').innerHTML = songPanel(t, p.panel);
+    const wrap = root.querySelector('[data-player-framewrap]');
+    const fallback = p.embedState === 'cooldown' || p.embedState === 'error';
+    const mode = fallback ? 'fallback:' + t.id : 'embed';
+    if (wrap.dataset.mode !== mode) {
+      wrap.dataset.mode = mode;
+      wrap.innerHTML = fallback
+        ? `<div class="playerFallback" role="status">
+              <p><b>Spotify is rate-limiting previews right now.</b></p>
+              <p class="muted small">The preview hit Spotify's limit (429) — Like, Kick
+              and Later still work. Open the song in Spotify, or retry the
+              preview in a little while.</p>
+              <div class="btnRow">
+                <a class="btnGhost grow playerFallbackBtn"
+                  href="https://open.spotify.com/track/${t.id}"
+                  target="_blank" rel="noopener">Open in Spotify ↗</a>
+                <button class="btnGhost grow" data-act="playerRetryEmbed">Retry preview</button>
+              </div></div>`
+        : '<div data-player-slot></div>';
+    }
+    root.querySelector('.playerNav').innerHTML = `
           <button class="btnGhost grow" data-act="playerPrev" ${idx > 0 ? '' : 'disabled'}>‹ Prev</button>
           <span class="muted small">${idx >= 0 ? (idx + 1) + ' / ' + p.listIds.length : ''}</span>
           <button class="btnGhost grow" data-act="playerNext"
-            ${idx >= 0 && idx < p.listIds.length - 1 ? '' : 'disabled'}>Next ›</button>
-        </div>
-        <a class="muted small playerOpen" href="https://open.spotify.com/track/${t.id}"
-          target="_blank" rel="noopener">Open in Spotify ↗</a>
-      </div></div>`;
+            ${idx >= 0 && idx < p.listIds.length - 1 ? '' : 'disabled'}>Next ›</button>`;
+    root.querySelector('.playerOpen').href = 'https://open.spotify.com/track/' + t.id;
+    mountPlayerFrame();
   }
   function playerKick(why, status) {
     const p = state.player || state.selected; if (!p) return;
     if (why === 'never') store.neverIds = addIdOnce(store.neverIds, p.id);
     doKick(p.id, p.context, why, true);
     p.panel = ''; p.status = status;
-    /* Kicked from a dealt grid: the card was replaced, so unhighlight. */
-    if (!state.player && (p.context === 'shelf' || p.context === 'rec')) {
-      state.selected = null; notice(status);
-    }
+    /* Card context: action done, card goes back to normal. */
+    if (!state.player) { state.selected = null; notice(status); }
     save(); render(true);
   }
   const activeSong = () => state.player || state.selected;
@@ -2211,7 +2476,36 @@ if (typeof document !== 'undefined') {
     goLibrary: () => { state.journeyOpen = false; go({ kind: 'library' }, 'library'); },
     openLiked: () => go({ kind: 'liked' }),
     openLater: () => go({ kind: 'later' }),
-    openPlaylist: el => go({ kind: 'playlist', id: el.dataset.id }),
+    openPlaylist: el => { state.libPlaylistQuery = '';
+      go({ kind: 'playlist', id: el.dataset.id }); },
+    openSongPlaylist: el => {
+      state.songPlaylistListScrollY = window.scrollY || 0;
+      state.songPlaylistId = el.dataset.id;
+      state.songPlaylistQuery = '';
+      state.songPlaylistDealIds = [];
+      state.plShowCount = 80;
+      state.selected = null;
+      render(false); window.scrollTo(0, 0);
+    },
+    closeSongPlaylist: () => {
+      state.songPlaylistId = null;
+      state.selected = null;
+      render(false);
+      window.scrollTo(0, state.songPlaylistListScrollY || 0);
+    },
+    dealSongPlaylist: () => {
+      const pl = DATA.playlists.find(p => p.id === state.songPlaylistId);
+      if (!pl) return;
+      const pool = [...(store.playlistAdds[pl.id] || []), ...pl.trackIds]
+        .filter((id, i, a) => a.indexOf(id) === i)
+        .map(id => byId.get(id)).filter(Boolean);
+      const seen = state.songPlaylistDealIds;
+      let dealt = dealRanked(pool, seen, 9);
+      if (!dealt.length) dealt = dealRanked(pool, [], 9);
+      state.songPlaylistDealIds = dealt.map(t => t.id);
+      render(true);
+    },
+    showMorePlaylist: () => { state.plShowCount += 120; render(true); },
     openArtist: el => go({ kind: 'artist', id: el.dataset.id }),
     openGenre: el => go({ kind: 'genre', id: el.dataset.id }),
     openVibe: el => go({ kind: 'vibe', id: el.dataset.id }),
@@ -2282,12 +2576,25 @@ if (typeof document !== 'undefined') {
     closePlayer: () => closePlayer(),
     playerBackdrop: (el, ev) => { if (ev.target === el) closePlayer(); },
     playerPrev: () => { const p = state.player; if (!p) return;
+      if (Date.now() - (p.lastNavAt || 0) < 350) return; /* debounce embed reloads */
       const i = p.listIds.indexOf(p.id);
-      if (i > 0) { p.id = p.listIds[i - 1]; p.panel = ''; p.status = ''; p.autoplay = true; render(true); } },
+      if (i > 0) { p.lastNavAt = Date.now(); p.id = p.listIds[i - 1];
+        p.panel = ''; p.status = ''; p.autoplay = true;
+        p.embedState = spotifyCoolingDown() ? 'cooldown' : 'loading'; render(true); } },
     playerNext: () => { const p = state.player; if (!p) return;
+      if (Date.now() - (p.lastNavAt || 0) < 350) return;
       const i = p.listIds.indexOf(p.id);
       if (i >= 0 && i < p.listIds.length - 1) {
-        p.id = p.listIds[i + 1]; p.panel = ''; p.status = ''; p.autoplay = true; render(true); } },
+        p.lastNavAt = Date.now(); p.id = p.listIds[i + 1];
+        p.panel = ''; p.status = ''; p.autoplay = true;
+        p.embedState = spotifyCoolingDown() ? 'cooldown' : 'loading'; render(true); } },
+    playerRetryEmbed: () => { const p = state.player; if (!p) return;
+      if (spotifyCoolingDown()) {
+        p.status = 'Still cooling down — give Spotify a minute, then retry.';
+        render(true); return;
+      }
+      p.embedState = 'loading'; p.embedForce = true; p.autoplay = true;
+      render(true); },
     playerLike: () => { const p = state.player; if (!p) return;
       if (p.mode === 'final') {
         J().finalIds = toggleInList(J().finalIds, p.id);
@@ -2297,7 +2604,7 @@ if (typeof document !== 'undefined') {
         if (J().referenceIds.includes(p.id)) delete J().kicked[p.id];
         p.status = J().referenceIds.includes(p.id) ? 'Liked — reference song' : 'Reference removed';
       }
-      p.panel = ''; save(); render(true); },
+      p.panel = ''; save(); if (state.journeyOpen) dealRecs(); render(true); },
     playerKick: () => { const p = state.player; if (!p) return;
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     kickDifferent: () => { const p = activeSong(); if (p) { p.panel = 'kickVibe'; render(true); } },
@@ -2315,20 +2622,26 @@ if (typeof document !== 'undefined') {
     laterListen: () => { const p = activeSong(); if (!p) return;
       toggleLater(p.id);
       p.status = isLater(p.id) ? 'Saved — listen later' : 'Removed from listen later';
-      p.panel = ''; save(); render(true); },
+      p.panel = ''; save();
+      if (!state.player) { notice(p.status); state.selected = null; }
+      render(true); },
     laterPlaylist: () => { const p = activeSong(); if (p) { p.panel = 'laterPlaylist'; render(true); } },
     laterAddSaved: el => { const p = activeSong(); if (!p) return;
       const pl = store.savedPlaylists.find(x => x.id === el.dataset.id);
       if (!pl) return;
       pl.finalIds = addIdOnce(pl.finalIds, p.id);
       p.status = 'Added to “' + (pl.name || 'Untitled journey') + '” (app playlist)';
-      p.panel = ''; save(); render(true); },
+      p.panel = ''; save();
+      if (!state.player) { notice(p.status); state.selected = null; }
+      render(true); },
     laterAddSpotify: el => { const p = activeSong(); if (!p) return;
       const pl = DATA.playlists.find(x => x.id === el.dataset.id);
       if (!pl) return;
       store.playlistAdds[pl.id] = addIdOnce(store.playlistAdds[pl.id] || [], p.id);
       p.status = 'Added to “' + playlistName(pl) + '” in app only — Spotify unchanged';
-      p.panel = ''; save(); render(true); },
+      p.panel = ''; save();
+      if (!state.player) { notice(p.status); state.selected = null; }
+      render(true); },
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
       if (state.selected && state.selected.id === id &&
@@ -2339,8 +2652,9 @@ if (typeof document !== 'undefined') {
       state.cardQuery = '';
       render(true);
     },
-    playSelected: el => openPlayer(el.dataset.id, el.dataset.context,
-      el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)),
+    playSelected: el => { state.selected = null;
+      openPlayer(el.dataset.id, el.dataset.context,
+        el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)); },
     cardLike: () => { const p = state.selected; if (!p) return;
       if (p.mode === 'final') {
         J().finalIds = toggleInList(J().finalIds, p.id);
@@ -2350,7 +2664,8 @@ if (typeof document !== 'undefined') {
         if (J().referenceIds.includes(p.id)) delete J().kicked[p.id];
         p.status = J().referenceIds.includes(p.id) ? 'Liked — reference song' : 'Reference removed';
       }
-      p.panel = ''; save(); render(true); },
+      p.panel = ''; save(); if (state.journeyOpen) dealRecs();
+      notice(p.status); state.selected = null; render(true); },
     cardKick: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     cardLater: () => { const p = state.selected; if (!p) return;
@@ -2376,7 +2691,9 @@ if (typeof document !== 'undefined') {
     },
     tab: el => { state.tab = el.dataset.id; ensureDeals(); render(false); window.scrollTo(0, 0); },
     layer: el => { state.layer = el.dataset.id; dealRecs(); render(true); },
-    songLayer: el => { state.songLayer = el.dataset.id; state.showCount = 80; render(true); },
+    songLayer: el => { state.songLayer = el.dataset.id; state.showCount = 80;
+      if (el.dataset.id !== 'playlists') state.songPlaylistId = null;
+      render(true); },
     dealShelf: () => { dealShelf(); render(true); },
     dealRecs: () => { dealRecs(); render(true); },
     country: el => {
@@ -2686,7 +3003,8 @@ if (typeof document !== 'undefined') {
       'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
       'playerBackdrop', 'toggleClean', 'endToggle', 'endHeader',
-      'refreshEndOne', 'refreshEnd'];
+      'refreshEndOne', 'refreshEnd', 'playerRetryEmbed', 'dealSongPlaylist',
+      'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !ev.target.closest('.cardWrap, .rowWrap, .sheetWrap') &&
         !(el && keepSel.includes(el.dataset.act))) state.selected = null;
     if (el && actions[el.dataset.act]) actions[el.dataset.act](el, ev);
@@ -2703,7 +3021,8 @@ if (typeof document !== 'undefined') {
   document.addEventListener('input', ev => {
     const id = ev.target.id;
     if (!['libSearch', 'songSearch', 'genreSearch', 'journeyName', 'playerPlSearch',
-          'renamePl', 'newCollection', 'cardPlSearch'].includes(id)) return;
+          'renamePl', 'newCollection', 'cardPlSearch', 'songPlaylistSearch',
+          'libPlaylistSearch'].includes(id)) return;
     clearTimeout(inputTimer);
     inputTimer = setTimeout(() => {
       const v = ev.target.value;
@@ -2713,6 +3032,8 @@ if (typeof document !== 'undefined') {
       else if (id === 'newCollection') { state.newCollection = v; return; }
       else if (id === 'playerPlSearch') state.playerQuery = v;
       else if (id === 'cardPlSearch') state.cardQuery = v;
+      else if (id === 'songPlaylistSearch') { state.songPlaylistQuery = v; state.plShowCount = 80; }
+      else if (id === 'libPlaylistSearch') { state.libPlaylistQuery = v; state.showCount = 80; }
       else if (id === 'renamePl') {
         const pl = DATA.playlists.find(p => p.id === state.view.id);
         if (pl) {
