@@ -331,3 +331,8 @@ years in snapshot); real Spotify playlist creation (no auth route).
   to go"), same standing rule as the guitar app. Applies to library
   playlists, saved app playlists, collections + items, folders,
   final playlist.
+- v3.0.2 (2026-12-29): phone-first sizing rebuilt from guitar-app
+  density (520px column, 15px base, 52px nav buttons, 48px targets,
+  shrinkable card grid, 2x2 card actions, track-row actions wrap
+  below title). Verified headless Chromium 360x740/390x844/412x915,
+  zero horizontal overflow all screens; screenshots audit/phone-v302/.

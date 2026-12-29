@@ -1,5 +1,5 @@
 'use strict';
-/* Active Listening v3.0.1 — 50% library, 50% navigation.
+/* Active Listening v3.0.2 — 50% library, 50% navigation.
    Build-a-playlist is a 5-tab journey (Song/Vibes/Genre/Name/Image) over
    one shared state; recommendations in two layers (full journey default,
    this-tab-only), hard new/library fence. Pure logic exported for tests. */
@@ -599,7 +599,7 @@ function parseSavedProfiles(raw) {
 }
 
 
-/* ---------------- Active Listening v3.0.1 logic ----------------
+/* ---------------- Active Listening v3.0.2 logic ----------------
    Journey state, exclusive selection (tap YES / hold NO / unsaid),
    two-layer recommendations (full journey vs this-tab-only), hard
    new/library fence, deal-without-repeats. Pure + exported for tests. */
@@ -902,7 +902,7 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder };
 }
 
-/* ---------------- Browser UI (Active Listening v3.0.1) ----------------
+/* ---------------- Browser UI (Active Listening v3.0.2) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px

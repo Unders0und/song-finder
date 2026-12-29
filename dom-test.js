@@ -28,6 +28,15 @@ const click = sel => {
   return el;
 };
 
+
+// Phone sizing scale (v3.0.2, guitar-app density): no sub-48 targets in CSS,
+// shrinkable grid tracks so 360px cannot overflow.
+const css = fs.readFileSync(dir + '/styles.css', 'utf8');
+ok(!/min-height:(3\d|4[0-7])px/.test(css), 'no min-height below 48px in styles.css');
+ok(css.includes('repeat(3,minmax(0,1fr))'), 'card grid tracks can shrink (minmax 0)');
+ok(css.includes('max-width:520px'), 'phone column max-width 520 like guitar app');
+ok(css.includes('env(safe-area-inset-bottom)'), 'safe-area bottom padding present');
+
 ok(text().includes('Active Listening'), 'library first, Active Listening');
 ok(text().includes('Liked songs · 2163'), 'system line liked count');
 ok(text().includes('Playlists'), 'playlists first');
@@ -98,7 +107,7 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.0.1 · 2026-12-29'), 'v3.0.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.0.2 · 2026-12-29'), 'v3.0.2 footer');
 
 // Hold-and-drag reorder: no arrows anywhere, drag persists.
 click('.mainNav [data-main="library"]');
