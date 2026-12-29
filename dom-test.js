@@ -66,9 +66,49 @@ const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => 
 click('[data-act="dealShelf"]');
 const shelfAfter = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 ok(shelfBefore.join() !== shelfAfter.join(), 'deal more changes shelf');
-// keep a reference song
-click('.grid [data-act="toggleRef"]');
+// clean cards: no play/keep/kick/later buttons on cards, tap opens player
+ok(!document.querySelector('.card [data-act="play"], .card [data-act="kick"], .card [data-act="later"]'),
+  'no action buttons on song cards');
+ok(!document.querySelector('[data-act="play"]'), 'no play buttons anywhere');
+click('.grid .card');
+ok(document.querySelector('.playerSheet iframe'), 'card tap opens Spotify player sheet');
+ok(document.querySelectorAll('.playerActions .playerAct').length === 3,
+  'exactly 3 actions above player: Like/Kick/Later');
+ok(text().includes('Like · reference'), 'like means reference in journey context');
+// like -> reference
+click('[data-act="playerLike"]');
+ok(text().includes('Liked — reference song'), 'like status shown in player');
+click('[data-act="closePlayer"]');
+ok(!document.querySelector('.playerSheet'), 'player closes back to list');
 ok(text().includes('Reference: 1'), 'reference count updates');
+// kick -> different vibe routing
+click('.grid .card');
+click('[data-act="playerKick"]');
+ok(text().includes('Different vibe') && text().includes('Hate it'), 'kick choices: different vibe or hate it');
+click('[data-act="kickDifferent"]');
+ok(document.querySelector('[data-act="kickToward"]'), 'different-vibe word choices');
+click('[data-act="kickToward"]');
+ok(text().includes('floating toward'), 'kick routes toward chosen vibe');
+click('[data-act="closePlayer"]');
+// later -> listen later
+click('.grid .card');
+click('[data-act="playerLater"]');
+ok(text().includes('Listen later') && text().includes('Specific playlist'), 'later choices');
+click('[data-act="laterListen"]');
+ok(text().includes('Saved — listen later'), 'later saves to listen later');
+// later -> specific playlist (honest local add)
+click('[data-act="playerLater"]');
+click('[data-act="laterPlaylist"]');
+ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices listed');
+click('[data-act="laterAddSpotify"]');
+ok(text().includes('in app only'), 'spotify playlist add labeled local-only');
+// persistence asserted after debounce, below
+// next/prev within list
+const titleBefore = document.querySelector('.playerTitles h3').textContent;
+click('[data-act="playerNext"]');
+ok(document.querySelector('.playerTitles h3').textContent !== titleBefore ||
+   document.querySelector('[data-act="playerNext"]').disabled, 'next moves within list');
+click('[data-act="closePlayer"]');
 // vibes tab: tap YES
 click('[data-act="tab"][data-id="vibes"]');
 ok(text().includes('Tap for YES'), 'vibes mechanic stated');
@@ -99,15 +139,19 @@ click('[data-act="openEnd"]');
 ok(text().includes('Reference Songs'), 'end reference list');
 ok(text().includes('From your library') && text().includes('New for you'), 'end suggestion lists');
 ok(text().includes('final playlist'), 'final count visible');
+click('[data-act="openEnd"] .trow, .trow');
+ok(text().includes('Like · in playlist'), 'like means in-playlist at journey end');
+click('[data-act="playerLike"]');
+ok(text().includes('Liked — in final playlist'), 'end like keeps into final');
+click('[data-act="closePlayer"]');
 click('[data-act="backToJourney"]');
 ok(document.querySelector('.tabs'), 'back to journey, still open');
-// floating / listen later
-click('[data-act="later"]');
+// floating / listen later (saved via player above)
 click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.0.2 · 2026-12-29'), 'v3.0.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.0.3 · 2026-12-29'), 'v3.0.3 footer');
 
 // Hold-and-drag reorder: no arrows anywhere, drag persists.
 click('.mainNav [data-main="library"]');
@@ -122,6 +166,10 @@ const pev = (type, y) => new window.MouseEvent(type,
   { bubbles: true, clientX: 10, clientY: y });
 firstItem.dispatchEvent(pev('pointerdown', 10));
 setTimeout(() => {
+  const store1 = JSON.parse(window.localStorage.getItem('activeListening3') || '{}');
+  ok(Object.values(store1.playlistAdds || {}).some(a => a.length),
+    'playlist add persisted locally');
+  ok((store1.listenLater || []).length >= 1, 'listen later persisted');
   ok(firstItem.classList.contains('dragging'), 'long-press lifts the item');
   ok(document.body.classList.contains('dragLock'), 'scroll locked while dragging');
   document.dispatchEvent(pev('pointermove', 60));

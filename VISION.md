@@ -336,3 +336,11 @@ years in snapshot); real Spotify playlist creation (no auth route).
   shrinkable card grid, 2x2 card actions, track-row actions wrap
   below title). Verified headless Chromium 360x740/390x844/412x915,
   zero horizontal overflow all screens; screenshots audit/phone-v302/.
+
+- v3.0.3 (2026-12-29): cleaner song cards — art/title/artist/origin
+  only, no button rows; tapping card/row opens Spotify player sheet
+  with exactly 3 actions above player: Like (reference, or in-playlist
+  at journey end), Kick (different vibe -> float toward chosen word /
+  hate it right-now or never), Later (listen later / specific playlist;
+  Spotify playlist adds are local "in app only", shown as Added in app).
+  Prev/next within list, close restores scroll.

@@ -455,5 +455,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   const appSrc = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
   ok(!appSrc.includes('movePl') && !appSrc.includes('\u2191') && !appSrc.includes('\u2193'),
     'no reorder arrows in app source');
+  ok(app.addIdOnce(['a'], 'b').join() === 'a,b', 'addIdOnce adds');
+  ok(app.addIdOnce(['a'], 'a').join() === 'a', 'addIdOnce dedupes (playlist add)');
+  ok(!appSrc.includes('data-act="play"') && !appSrc.includes('cardActions'),
+    'clean cards: no play buttons / card action rows in source');
+  ok(appSrc.includes('playerLike') && appSrc.includes('kickToward') &&
+     appSrc.includes('laterAddSpotify'), 'player Like/Kick/Later actions present');
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);
