@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#070708">
 <title>Active Listening</title>
 <style>
-/* Active Listening v3.0 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.0.1 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -64,7 +64,7 @@ border-radius:14px;padding:10px 14px;min-height:60px;margin-bottom:8px}
 .lrowWrap{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}
 .lrowWrap .lrow{margin-bottom:0}
 .lrowWrap.grow .trow{flex:1}
-.moveBtns{display:flex;gap:6px;align-items:center}
+.rowActions{display:flex;gap:6px;align-items:center}
 .iconBtn{border:1px solid var(--border);background:var(--surface);border-radius:12px;
 min-height:48px;min-width:48px;padding:0 10px;font-size:13px;font-weight:650;
 display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text)}
@@ -165,6 +165,19 @@ width:100%;max-width:560px;padding:22px 18px calc(18px + env(safe-area-inset-bot
 .sheet h3{margin:0 0 8px;font-size:19px}
 .sheet p{color:var(--muted);line-height:1.5}
 @media (max-width:380px){.grid{gap:7px}.cardActions button{font-size:10px}}
+
+/* Hold-and-drag reorder */
+[data-reorder-item]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.dragging{position:fixed!important;z-index:60;margin:0!important;pointer-events:none;
+box-shadow:0 14px 34px rgba(0,0,0,.55);opacity:.97;transform:scale(1.02);
+border-radius:14px;background:var(--surface2)}
+.dragPlaceholder{border:1.5px dashed var(--border2);border-radius:14px;
+margin-bottom:8px;background:rgba(255,255,255,.03)}
+.chipRow .dragPlaceholder{margin-bottom:0;border-radius:999px}
+.dragShift{transition:transform .16s ease}
+body.dragLock{overscroll-behavior:none}
+body.dragLock [data-reorder-item]{touch-action:none}
+.reorderHint{margin:2px 2px 10px}
 </style>
 </head>
 <body>
@@ -173,7 +186,7 @@ width:100%;max-width:560px;padding:22px 18px calc(18px + env(safe-area-inset-bot
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
   Journeys, saved playlists, fed art and listen-later live on this device — please don't clear site data.<br>
-  Active Listening v3.0 · 2026-12-29</p>
+  Active Listening v3.0.1 · 2026-12-29</p>
 </div>
 <div id="player"></div>
 <nav class="mainNav" aria-label="Main">
@@ -186,7 +199,7 @@ const DATA={"generated":"2026-12-29","librarySnapshot":"2026-12-28","catalogGene
 </script>
 <script>
 'use strict';
-/* Active Listening v3.0 — 50% library, 50% navigation.
+/* Active Listening v3.0.1 — 50% library, 50% navigation.
    Build-a-playlist is a 5-tab journey (Song/Vibes/Genre/Name/Image) over
    one shared state; recommendations in two layers (full journey default,
    this-tab-only), hard new/library fence. Pure logic exported for tests. */
@@ -786,7 +799,7 @@ function parseSavedProfiles(raw) {
 }
 
 
-/* ---------------- Active Listening v3.0 logic ----------------
+/* ---------------- Active Listening v3.0.1 logic ----------------
    Journey state, exclusive selection (tap YES / hold NO / unsaid),
    two-layer recommendations (full journey vs this-tab-only), hard
    new/library fence, deal-without-repeats. Pure + exported for tests. */
@@ -1061,6 +1074,23 @@ function nameSuggestions(journey, playlistNames) {
   return { fromJourney: [...new Set(out)].slice(0, 4), style: style.slice(0, 6) };
 }
 
+/* Hold-and-drag reorder (never arrows): move one id within a list. */
+function reorderIds(ids, from, to) {
+  const out = [...(ids || [])];
+  if (from < 0 || from >= out.length) return out;
+  const target = Math.max(0, Math.min(out.length - 1, to));
+  const [item] = out.splice(from, 1);
+  out.splice(target, 0, item);
+  return out;
+}
+/* A visible subset was reordered (e.g. one folder): write the new
+   visible order back into the slots those ids occupied globally. */
+function mergeVisibleOrder(globalIds, visibleReordered) {
+  const visible = new Set(visibleReordered);
+  let i = 0;
+  return (globalIds || []).map(id => visible.has(id) ? visibleReordered[i++] : id);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { VIBES, GENRES, VIBE_GROUPS, GENRE_GROUPS, CATEGORIES, expandGenres, vibeScore, genreScore,
     pickedScore, categoryScore, profileFiltered, buildResults, rerollResult, skipResult, backSkip,
@@ -1069,10 +1099,10 @@ if (typeof module !== 'undefined' && module.exports) {
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, toggleInList, closeGenres, nameSuggestions, countryMatch,
-    vibeWordKey, vibeMatch };
+    vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder };
 }
 
-/* ---------------- Browser UI (Active Listening v3.0) ----------------
+/* ---------------- Browser UI (Active Listening v3.0.1) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1357,17 +1387,18 @@ if (typeof document !== 'undefined') {
       const folderChips = ['all', 'unfiled', ...store.folders.map(f => f.id)].map(f => {
         const label = f === 'all' ? 'All' : f === 'unfiled' ? 'Unfiled'
           : (store.folders.find(x => x.id === f) || {}).name || f;
-        return `<button class="chip small${state.folderFilter === f ? ' yes' : ''}"
+        const drag = (f !== 'all' && f !== 'unfiled') ? ` data-reorder-item="${esc(f)}"` : '';
+        return `<button class="chip small${state.folderFilter === f ? ' yes' : ''}"${drag}
           data-act="folderFilter" data-id="${esc(f)}" aria-pressed="${state.folderFilter === f}">${esc(label)}</button>`;
       }).join('');
       body = `
       ${store.savedPlaylists.length ? `<h3 class="sec">Your app playlists</h3>` +
-        store.savedPlaylists.map(p => `<div class="lrowWrap">
+        '<div data-reorder-list="saved">' + store.savedPlaylists.map(p => `<div class="lrowWrap" data-reorder-item="${p.id}">
           <button class="lrow grow" data-act="openSaved" data-id="${p.id}">
             <span>${esc(p.name || 'Untitled journey')}</span>
             <span class="muted">${p.finalIds.length} songs</span></button>
-          <button class="iconBtn" data-act="deleteSaved" data-id="${p.id}" aria-label="Delete">✕</button>
-        </div>`).join('') : ''}
+          <button class="iconBtn" data-no-drag data-act="deleteSaved" data-id="${p.id}" aria-label="Delete">✕</button>
+        </div>`).join('') + '</div>' : ''}
       <div class="secRow"><h3 class="sec">Playlists</h3>
         <label class="sortLab">Sort
           <select id="sortSel" aria-label="Sort playlists">
@@ -1375,9 +1406,10 @@ if (typeof document !== 'undefined') {
             <option value="name"${store.sort === 'name' ? ' selected' : ''}>Name</option>
             <option value="size"${store.sort === 'size' ? ' selected' : ''}>Most songs</option>
           </select></label></div>
-      <div class="chipRow">${folderChips}
+      <div class="chipRow" data-reorder-list="folders">${folderChips}
         <button class="chip small dashed" data-act="newFolder">+ Folder</button></div>
-      ${sortedPlaylists().map((p, i) => plRow(p, i)).join('')}
+      ${store.sort === 'order' ? '<p class="muted small reorderHint">Hold and drag to reorder.</p>' : ''}
+      <div data-reorder-list="playlists">${sortedPlaylists().map((p, i) => plRow(p, i)).join('')}</div>
       <h3 class="sec">Dimensions</h3>
       <div class="dimGrid">
         ${[['artists', 'Artists', artistList.length], ['albums', 'Albums', ''],
@@ -1399,15 +1431,13 @@ if (typeof document !== 'undefined') {
   }
   function plRow(p, i) {
     const pid = p.id.replace('spotify:playlist:', '');
-    const move = store.sort === 'order' && typeof i === 'number' && state.folderFilter === 'all'
-      ? `<span class="moveBtns">
-          <button class="iconBtn" data-act="movePl" data-id="${p.id}" data-dir="-1" aria-label="Move up">↑</button>
-          <button class="iconBtn" data-act="movePl" data-id="${p.id}" data-dir="1" aria-label="Move down">↓</button></span>` : '';
-    return `<div class="lrowWrap">
+    const drag = store.sort === 'order' && typeof i === 'number'
+      ? ` data-reorder-item="${esc(p.id)}"` : '';
+    return `<div class="lrowWrap"${drag}>
       <button class="lrow grow" data-act="openPlaylist" data-id="${p.id}">
         ${artHtml('playlist', pid, playlistName(p), 'rowArt')}
         <span class="grow left">${esc(playlistName(p))}</span>
-        <span class="muted">${p.trackIds.length}</span></button>${move}</div>`;
+        <span class="muted">${p.trackIds.length}</span></button></div>`;
   }
   function playlistView(pl) {
     const ids = pl.trackIds.slice(0, state.showCount);
@@ -1462,20 +1492,22 @@ if (typeof document !== 'undefined') {
       <div class="btnRow"><input id="newCollection" class="search grow" placeholder="New collection name"
         value="${esc(state.newCollection)}" aria-label="New collection name">
         <button class="btnGhost" data-act="createCollection">Create</button></div>
-      ${store.collections.map(c => `<div class="lrowWrap">
+      ${store.collections.length ? '<div data-reorder-list="collections">' +
+        store.collections.map(c => `<div class="lrowWrap" data-reorder-item="${c.id}">
         <button class="lrow grow" data-act="openCollection" data-id="${c.id}">
           <span>${esc(c.name)}</span><span class="muted">${c.items.length} items</span></button>
-        <button class="iconBtn" data-act="deleteCollection" data-id="${c.id}" aria-label="Delete collection">✕</button>
-      </div>`).join('') || '<p class="muted">No collections yet.</p>'}`;
+        <button class="iconBtn" data-no-drag data-act="deleteCollection" data-id="${c.id}" aria-label="Delete collection">✕</button>
+      </div>`).join('') + '</div>' : '<p class="muted">No collections yet.</p>'}`;
     return libraryView();
   }
   function collectionView(c) {
     return `${backBtn('collections')}<h2>${esc(c.name)}</h2>
-      ${c.items.map((it, i) => `<div class="lrowWrap">
+      ${c.items.length ? '<div data-reorder-list="collectionItems" data-reorder-owner="' + c.id + '">' +
+        c.items.map((it, i) => `<div class="lrowWrap" data-reorder-item="${i}">
         <button class="lrow grow" data-act="openCollectionItem" data-id="${c.id}" data-idx="${i}">
           <span>${esc(it.label)}</span><span class="muted">${esc(it.kind)}</span></button>
-        <button class="iconBtn" data-act="removeCollectionItem" data-id="${c.id}" data-idx="${i}"
-          aria-label="Remove from collection">✕</button></div>`).join('')
+        <button class="iconBtn" data-no-drag data-act="removeCollectionItem" data-id="${c.id}" data-idx="${i}"
+          aria-label="Remove from collection">✕</button></div>`).join('') + '</div>' : ''}
         || '<p class="muted">Empty — add playlists, artists, genres or vibes from their pages.</p>'}`;
   }
   function laterView() {
@@ -1686,7 +1718,7 @@ if (typeof document !== 'undefined') {
     const finalTracks = J().finalIds.map(id => byId.get(id)).filter(Boolean);
     const sugRow = (t, section) => `<div class="lrowWrap grow">
       ${trackRow(t)}
-      <span class="moveBtns">
+      <span class="rowActions">
         <button class="iconBtn${J().finalIds.includes(t.id) ? ' on' : ''}" data-act="toggleFinal"
           data-id="${t.id}" aria-pressed="${J().finalIds.includes(t.id)}">${J().finalIds.includes(t.id) ? 'Kept ✓' : 'Keep'}</button>
         <button class="iconBtn" data-act="refreshEndOne" data-id="${t.id}" data-section="${section}"
@@ -1713,7 +1745,10 @@ if (typeof document !== 'undefined') {
         <button class="chip small" data-act="refreshEnd" data-id="new">↻ Refresh list</button></div>
       ${state.endNew.map(id => byId.get(id)).filter(Boolean).map(t => sugRow(t, 'new')).join('')}
       <h3 class="sec">Final playlist · ${finalTracks.length}</h3>
-      ${finalTracks.map(t => trackRow(t)).join('') || '<p class="muted">Keep songs from the three lists above.</p>'}
+      ${finalTracks.length > 1 ? '<p class="muted small reorderHint">Hold and drag to reorder.</p>' : ''}
+      ${finalTracks.length ? '<div data-reorder-list="final">' + finalTracks.map(t =>
+        `<div data-reorder-item="${t.id}">${trackRow(t)}</div>`).join('') + '</div>'
+        : '<p class="muted">Keep songs from the three lists above.</p>'}
       <div class="btnCol">
         <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
         <div class="btnRow">
@@ -1943,16 +1978,6 @@ if (typeof document !== 'undefined') {
       const input = document.getElementById('folderName');
       if (input) input.focus();
     },
-    movePl: el => {
-      const ids = DATA.playlists.filter(p => p.name !== 'Liked Songs').map(p => p.id);
-      const order = store.playlistOrder.length ? [...store.playlistOrder] : ids;
-      ids.forEach(id => { if (!order.includes(id)) order.push(id); });
-      const i = order.indexOf(el.dataset.id);
-      const j = i + Number(el.dataset.dir);
-      if (i < 0 || j < 0 || j >= order.length) return;
-      [order[i], order[j]] = [order[j], order[i]];
-      store.playlistOrder = order; save(); render(true);
-    },
     showMore: () => { state.showCount += 120; render(true); },
     play: el => { state.nowPlaying = el.dataset.id; render(true); },
     closePlayer: () => { state.nowPlaying = ''; render(true); },
@@ -2102,6 +2127,153 @@ if (typeof document !== 'undefined') {
     },
   };
 
+  /* ---- Hold-and-drag reorder (never arrows) ----
+     Long-press lifts the item; drag moves it with a placeholder
+     holding its slot and siblings shifting; drop persists; Escape /
+     pointercancel / dropping far outside restores the old order.
+     Scroll and journey-swipe are locked while dragging, and the
+     click after a drag is swallowed. */
+  function commitReorder(list, owner, keys) {
+    if (list === 'playlists') {
+      const ids = DATA.playlists.filter(p => p.name !== 'Liked Songs').map(p => p.id);
+      const global = store.playlistOrder.length ? [...store.playlistOrder] : ids;
+      ids.forEach(id => { if (!global.includes(id)) global.push(id); });
+      store.playlistOrder = mergeVisibleOrder(global, keys);
+    } else if (list === 'saved') {
+      const byKey = new Map(store.savedPlaylists.map(x => [x.id, x]));
+      store.savedPlaylists = keys.map(k => byKey.get(k)).filter(Boolean);
+    } else if (list === 'collections') {
+      const byKey = new Map(store.collections.map(x => [x.id, x]));
+      store.collections = keys.map(k => byKey.get(k)).filter(Boolean);
+    } else if (list === 'collectionItems') {
+      const c = store.collections.find(x => x.id === owner);
+      if (c) c.items = keys.map(k => c.items[Number(k)]).filter(Boolean);
+    } else if (list === 'folders') {
+      const byKey = new Map(store.folders.map(x => [x.id, x]));
+      store.folders = keys.map(k => byKey.get(k)).filter(Boolean);
+    } else if (list === 'final') {
+      J().finalIds = mergeVisibleOrder(J().finalIds, keys);
+    } else return;
+    save();
+  }
+  let drag = null, suppressClickUntil = 0;
+  function dragItems(container) {
+    return [...container.querySelectorAll(':scope > [data-reorder-item]')];
+  }
+  function endDrag(commit) {
+    if (!drag) return;
+    const d = drag; drag = null;
+    clearTimeout(d.timer);
+    cancelAnimationFrame(d.raf);
+    document.body.classList.remove('dragLock');
+    if (!d.lifted) return;
+    suppressClickUntil = Date.now() + 400;
+    const keys = d.siblings.map(el => el.dataset.reorderItem);
+    keys.splice(d.insertAt, 0, d.key);
+    d.placeholder.remove();
+    d.el.classList.remove('dragging');
+    d.el.removeAttribute('style');
+    d.siblings.forEach(el => { el.classList.remove('dragShift'); el.style.transform = ''; });
+    if (commit && keys.join('|') !== d.originalKeys.join('|')) {
+      commitReorder(d.list, d.owner, keys);
+      notice('Order saved.');
+    }
+    render(true);
+  }
+  function dragMove(ev) {
+    if (!drag) return;
+    if (!drag.lifted) {
+      if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) > 10) {
+        clearTimeout(drag.timer); drag = null; /* it was a scroll */
+      }
+      return;
+    }
+    ev.preventDefault();
+    drag.x = ev.clientX; drag.y = ev.clientY;
+    drag.el.style.top = (ev.clientY - drag.grabDY) + 'px';
+    drag.el.style.left = (ev.clientX - drag.grabDX) + 'px';
+    let insertAt = drag.siblings.length;
+    for (let i = 0; i < drag.siblings.length; i++) {
+      const r = drag.siblings[i].getBoundingClientRect();
+      const before = drag.horizontal
+        ? (ev.clientY < r.top + r.height / 2 ||
+           (ev.clientY < r.bottom && ev.clientX < r.left + r.width / 2))
+        : ev.clientY < r.top + r.height / 2;
+      if (before) { insertAt = i; break; }
+    }
+    if (insertAt !== drag.insertAt) {
+      drag.insertAt = insertAt;
+      drag.container.insertBefore(drag.placeholder, drag.siblings[insertAt] || null);
+    }
+  }
+  function autoScroll() {
+    if (!drag || !drag.lifted) return;
+    const edge = 72;
+    if (drag.y < edge) window.scrollBy(0, -10);
+    else if (drag.y > window.innerHeight - edge) window.scrollBy(0, 10);
+    drag.raf = requestAnimationFrame(autoScroll);
+  }
+  document.addEventListener('pointerdown', ev => {
+    if (drag || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    const el = ev.target.closest('[data-reorder-item]');
+    if (!el || ev.target.closest('[data-no-drag], input, select, textarea')) return;
+    const container = el.closest('[data-reorder-list]');
+    if (!container) return;
+    const items = dragItems(container);
+    if (items.length < 2) return;
+    drag = { el, container, list: container.dataset.reorderList,
+      owner: container.dataset.reorderOwner || '', key: el.dataset.reorderItem,
+      startX: ev.clientX, startY: ev.clientY, x: ev.clientX, y: ev.clientY,
+      lifted: false, timer: null, raf: 0,
+      originalKeys: items.map(x => x.dataset.reorderItem),
+      siblings: items.filter(x => x !== el),
+      insertAt: items.indexOf(el),
+      horizontal: container.classList.contains('chipRow') };
+    drag.timer = setTimeout(() => {
+      if (!drag || drag.el !== el) return;
+      const r = el.getBoundingClientRect();
+      drag.lifted = true;
+      drag.grabDX = drag.x - r.left; drag.grabDY = drag.y - r.top;
+      drag.placeholder = document.createElement('div');
+      drag.placeholder.className = 'dragPlaceholder';
+      drag.placeholder.style.height = r.height + 'px';
+      if (drag.horizontal) drag.placeholder.style.width = r.width + 'px';
+      container.insertBefore(drag.placeholder, el);
+      el.classList.add('dragging');
+      el.style.width = r.width + 'px';
+      el.style.left = r.left + 'px';
+      el.style.top = r.top + 'px';
+      drag.siblings.forEach(x => x.classList.add('dragShift'));
+      document.body.classList.add('dragLock');
+      if (navigator.vibrate) navigator.vibrate(10);
+      drag.raf = requestAnimationFrame(autoScroll);
+    }, 350);
+  });
+  document.addEventListener('pointermove', dragMove, { passive: false });
+  document.addEventListener('pointerup', ev => {
+    if (!drag) return;
+    if (!drag.lifted) { clearTimeout(drag.timer); drag = null; return; }
+    const r = drag.container.getBoundingClientRect();
+    const outside = ev.clientX < r.left - 90 || ev.clientX > r.right + 90 ||
+      ev.clientY < r.top - 140 || ev.clientY > r.bottom + 140;
+    endDrag(!outside);
+  });
+  document.addEventListener('pointercancel', () => endDrag(false));
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && drag && drag.lifted) endDrag(false);
+  });
+  document.addEventListener('touchmove', ev => {
+    if (drag && drag.lifted) ev.preventDefault(); /* scroll lock */
+  }, { passive: false });
+  document.addEventListener('contextmenu', ev => {
+    if (ev.target.closest('[data-reorder-item]')) ev.preventDefault();
+  });
+  document.addEventListener('click', ev => {
+    if (Date.now() < suppressClickUntil) {
+      ev.preventDefault(); ev.stopPropagation();
+    }
+  }, true);
+
   /* Tap YES / hold NO, with no accidental tap after a hold. */
   let holdTimer = null, holdFired = false;
   document.addEventListener('pointerdown', ev => {
@@ -2210,7 +2382,8 @@ if (typeof document !== 'undefined') {
   /* Swipe switches journey tabs. */
   let touchX = null, touchY = null;
   document.addEventListener('touchstart', ev => {
-    if (!state.journeyOpen || state.view.kind === 'end') return;
+    if (!state.journeyOpen || state.view.kind === 'end' ||
+        document.body.classList.contains('dragLock')) return;
     touchX = ev.touches[0].clientX; touchY = ev.touches[0].clientY;
   }, { passive: true });
   document.addEventListener('touchend', ev => {

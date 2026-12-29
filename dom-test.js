@@ -98,7 +98,35 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.0 · 2026-12-29'), 'v3.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.0.1 · 2026-12-29'), 'v3.0.1 footer');
 
-console.log(checks + ' DOM checks, ' + failures + ' failures');
-process.exit(failures ? 1 : 0);
+// Hold-and-drag reorder: no arrows anywhere, drag persists.
+click('.mainNav [data-main="library"]');
+ok(!document.body.textContent.includes('\u2191') &&
+   !document.body.textContent.includes('\u2193'), 'no reorder arrows in rendered UI');
+ok(!document.querySelector('[data-act="movePl"]'), 'no movePl buttons rendered');
+const firstItem = document.querySelector('[data-reorder-list="playlists"] [data-reorder-item]');
+ok(!!firstItem, 'playlist rows are hold-and-drag reorderable');
+ok(text().includes('Hold and drag to reorder'), 'reorder hint shown');
+const firstKey = firstItem.dataset.reorderItem;
+const pev = (type, y) => new window.MouseEvent(type,
+  { bubbles: true, clientX: 10, clientY: y });
+firstItem.dispatchEvent(pev('pointerdown', 10));
+setTimeout(() => {
+  ok(firstItem.classList.contains('dragging'), 'long-press lifts the item');
+  ok(document.body.classList.contains('dragLock'), 'scroll locked while dragging');
+  document.dispatchEvent(pev('pointermove', 60));
+  document.dispatchEvent(pev('pointerup', 60));
+  setTimeout(() => {
+    const store = JSON.parse(window.localStorage.getItem('activeListening3') || '{}');
+    ok(Array.isArray(store.playlistOrder) &&
+       store.playlistOrder[store.playlistOrder.length - 1] === firstKey,
+      'drag drop persists new order to localStorage');
+    const newFirst = document.querySelector(
+      '[data-reorder-list="playlists"] [data-reorder-item]');
+    ok(newFirst && newFirst.dataset.reorderItem !== firstKey,
+      'rendered order changed after drop');
+    console.log(checks + ' DOM checks, ' + failures + ' failures');
+    process.exit(failures ? 1 : 0);
+  }, 300);
+}, 450);

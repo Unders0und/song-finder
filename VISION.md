@@ -325,3 +325,9 @@ folders/collections/sort/rename/reorder subset. Still parked: Label,
 Discover, Discover song interiors; vibes research/tweaking; Albums
 dimension (snapshot has no album names); era filtering (no release
 years in snapshot); real Spotify playlist creation (no auth route).
+
+- v3.0.1 (2026-12-29): reorder arrows removed everywhere — proper
+  **hold-and-drag only** (Andrew: "this lazy reordering arrows has
+  to go"), same standing rule as the guitar app. Applies to library
+  playlists, saved app playlists, collections + items, folders,
+  final playlist.

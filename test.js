@@ -442,5 +442,18 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   const sug = app.nameSuggestions(j, DATA.playlists.map(p => p.name));
   ok(sug.fromJourney.length >= 1 && sug.style.length >= 1, 'name suggestions exist');
 }
+  // Hold-and-drag reorder logic (never arrows).
+  ok(app.reorderIds(['a','b','c','d'], 0, 2).join() === 'b,c,a,d', 'reorder down');
+  ok(app.reorderIds(['a','b','c','d'], 3, 0).join() === 'd,a,b,c', 'reorder up');
+  ok(app.reorderIds(['a','b'], 0, 99).join() === 'b,a', 'reorder clamps');
+  ok(app.reorderIds(['a','b'], 5, 0).join() === 'a,b', 'reorder invalid from');
+  ok(app.mergeVisibleOrder(['a','x','b','y','c'], ['c','a','b']).join() === 'c,x,a,y,b',
+    'visible subset reorder merges into global slots');
+  const persisted = JSON.parse(JSON.stringify({ playlistOrder:
+    app.reorderIds(['p1','p2','p3'], 0, 2) }));
+  ok(persisted.playlistOrder.join() === 'p2,p3,p1', 'reorder persists via store JSON');
+  const appSrc = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
+  ok(!appSrc.includes('movePl') && !appSrc.includes('\u2191') && !appSrc.includes('\u2193'),
+    'no reorder arrows in app source');
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

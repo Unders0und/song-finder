@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.0 · 2026-12-29.**
+Andrew's personal music library + playlist-building app. **v3.0.1 · 2026-12-29.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -14,8 +14,9 @@ chrome; album/fed art carries the feeling. No sliders, no fixed "tonight".
 **Library** starts with playlists (cover + name), search across
 playlists/artists/songs, a quiet system line (Liked songs · Listen later),
 then dimensions: Artists, Albums, Genres, Vibes, Collections.
-Playlists can be sorted (my order / name / most songs), reordered in
-my-order mode, renamed in-app, and filed into folders. Collections hold
+Playlists can be sorted (my order / name / most songs), reordered by hold-and-drag in
+my-order mode (never arrows — same for saved playlists, collections
+and their items, folders, and the final playlist), renamed in-app, and filed into folders. Collections hold
 playlists, artists, genres and vibes together. Saved app playlists sit
 at the top and reopen into the journey end. Honest gap: the snapshot has
 no album names, so Albums is parked until a refresh brings them.
