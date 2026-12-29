@@ -38,6 +38,20 @@ ok(!/min-height:(3\d|4[0-7])px/.test(css), 'no min-height below 48px in styles.c
 ok(css.includes('repeat(3,minmax(0,1fr))'), 'card grid tracks can shrink (minmax 0)');
 ok(css.includes('max-width:520px'), 'phone column max-width 520 like guitar app');
 ok(css.includes('env(safe-area-inset-bottom)'), 'safe-area bottom padding present');
+// v3.1.3 snap halves: page is the scroll container (.wrap must not
+// create its own via overflow-x:hidden), proximity + snap-stop,
+// viewport-filling halves, scroll-padding for wrap + bottom nav.
+ok(!/\.wrap\{[^}]*overflow-x:hidden/.test(css),
+  'snap: .wrap does not become a phantom scroll container');
+ok(css.includes('html.snapJourney{scroll-snap-type:y proximity'),
+  'snap: journey halves snap on the page scroller');
+ok(css.includes('scroll-snap-stop:always') &&
+   css.includes('scroll-snap-align:start'),
+  'snap: halves align start, fling cannot skip recommendations');
+ok(css.includes('min-height:calc(100dvh - 16px)') &&
+   css.includes('padding-bottom:calc(84px + env(safe-area-inset-bottom))') &&
+   !/scroll-padding-bottom\s*:/.test(css),
+  'snap: halves fill viewport, deal clear of nav, no snapport shrink');
 
 ok(text().includes('Active Listening'), 'library first, Active Listening');
 ok(text().includes('Liked songs · 2163'), 'system line liked count');
@@ -73,12 +87,35 @@ const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => 
 click('[data-act="dealShelf"]');
 const shelfAfter = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 ok(shelfBefore.join() !== shelfAfter.join(), 'deal more changes shelf');
-// bottom half: not in liked songs, labeled honestly
-ok(text().includes('Not in your liked songs'), 'recs labeled not-in-liked');
-const recMetas = [...document.querySelectorAll('#recSection .cardMeta')].map(e => e.textContent);
-ok(recMetas.length > 0 && recMetas.every(m =>
-  m.includes('New for you') || m.includes('not liked')),
-  'every rec card is new or playlist-only not-liked: ' + recMetas.join(' | '));
+// bottom half (v3.1.3): genuinely NEW only — not liked, not in any
+// playlist — by ID against the full library, labeled New for you.
+eval(fs.readFileSync(dir + '/data.js', 'utf8').replace('const DATA=', 'global.DATA='));
+const libraryIds = new Set(DATA.playlists.flatMap(p => p.trackIds));
+const assertRecsNew = label => {
+  const cards = [...document.querySelectorAll('#recSection .card')];
+  const metas = cards.map(e => e.querySelector('.cardMeta').textContent);
+  ok(cards.length > 0 && cards.every(e => !libraryIds.has(e.dataset.id)),
+    label + ': rec ids not in library: ' +
+    cards.map(e => e.dataset.id).join(','));
+  ok(metas.every(m => m.startsWith('New for you · ')),
+    label + ': every rec card New for you + why: ' + metas.join(' | '));
+  ok(!document.querySelector('#recSection').textContent
+      .includes('In your playlists'),
+    label + ': no playlist-only label in rec grid');
+};
+ok(text().includes('New for you — not in your liked songs or any of your playlists'),
+  'rec subhead states genuinely-new fence');
+assertRecsNew('song tab');
+for (let i = 0; i < 3; i++) {
+  click('[data-act="dealRecs"]');
+  assertRecsNew('deal more recommendations #' + (i + 1));
+}
+ok(document.documentElement.classList.contains('snapJourney'),
+  'snap: html carries snapJourney in normal Song tab');
+ok(document.querySelector('.snapTop .tabs') &&
+   document.querySelector('.snapTop .journeyHead') &&
+   document.querySelector('#journeyBody > .snapRecs'),
+  'snap: head+tabs inside top half, recs are the bottom half');
 // exact tap cycle: tap = Like, tap liked = buttons, tap w/ buttons = undo
 ok(!document.querySelector('.card [data-act="playSelected"]'),
   'no play button inside unselected cards');
@@ -229,12 +266,16 @@ ok(text().includes('Filtered') && text().includes('Liked, all') &&
 ok(document.querySelector('.grid .card'), 'clean mode keeps song cards');
 ok(text().includes('Deal more from my library'), 'clean mode keeps deal more');
 ok(text().includes('Deal more recommendations'), 'clean mode keeps rec deal button');
+assertRecsNew('clean mode');
+ok(document.documentElement.classList.contains('snapClean'),
+  'snap: clean mode carries snapClean');
 click('[data-act="toggleClean"]');
 ok(document.querySelector('.tabs') && document.getElementById('songSearch'),
   'shiny circle restores hidden options');
 // vibes tab: tap YES
 click('[data-act="tab"][data-id="vibes"]');
 ok(text().includes('Tap for YES'), 'vibes mechanic stated');
+assertRecsNew('vibes tab');
 const dark = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
 dark.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(document.querySelector('[data-hold="vibe"][data-word="Dark"]').classList.contains('yes'),
@@ -245,18 +286,22 @@ const alt = document.querySelector('[data-hold="genre"][data-word="Alternative r
 alt.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(text().includes('close to Alternative rock'), 'close neighbors appear around tap');
 ok(text().includes('Country') && text().includes('Era'), 'country + era filters');
+assertRecsNew('genre tab');
 // name tab
 click('[data-act="tab"][data-id="name"]');
 ok(document.getElementById('journeyName'), 'name field');
+assertRecsNew('name tab');
 ok(text().includes('Your naming style'), 'naming style suggestions');
 // image tab
 click('[data-act="tab"][data-id="image"]');
 ok(text().includes('Feed an image'), 'image feed');
 ok(document.getElementById('feedImage'), 'file input present');
+assertRecsNew('image tab');
 // layer toggle
 click('[data-act="layer"][data-id="tab"]');
 ok(document.querySelector('[data-act="layer"][data-id="tab"]').classList.contains('on'),
   'this-tab-only layer selectable');
+assertRecsNew('this-tab-only layer');
 // end: reference collapsed default, new before library, tap toggles final
 click('[data-act="openEnd"]');
 ok(text().includes('Reference Songs'), 'end reference list');
@@ -370,7 +415,9 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.2 · 2026-12-29'), 'v3.1.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.3 · 2026-12-29'), 'v3.1.3 footer');
+ok(!document.documentElement.classList.contains('snapJourney'),
+  'snap: off outside the journey');
 
 // Hold-and-drag reorder: no arrows anywhere, drag persists.
 click('.mainNav [data-main="library"]');

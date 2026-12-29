@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.1.2 · 2026-12-29.**
+Andrew's personal music library + playlist-building app. **v3.1.3 · 2026-12-29.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -37,9 +37,14 @@ A subtle portal motif (Chrono Trigger: jump in, destination unknown).
 - **Song** — search; layers Filtered / Liked, all / Playlists / Library.
   Filtered library deals groups of 9 (keep reference songs, kick, deal
   more, no repeats). Recommendations below in the same layout, with
-  their own deal-more button — and they are **not in his liked songs**
-  (genuinely new, or already in his playlists but not liked, labeled
-  per card). Card tap cycle: tap = Like; tap already-liked = Like /
+  their own deal-more button — and they are **genuinely new only**:
+  not in his liked songs, not in any of his playlists, fenced by track
+  ID and normalized title+artist against the full library (a
+  different-ID remaster/version of a library song is not new), labeled
+  "New for you · why" per card. The two halves snap: one swipe from
+  the top half settles on Recommendations, in clean view and normal
+  Song tab alike (proximity + snap-stop, so tall top halves can still
+  rest mid-way). Card tap cycle: tap = Like; tap already-liked = Like /
   Kick / Later around the same-size card (side depends on column) +
   Play below (opens modal player); tap with buttons visible = undo
   Like. Closing the player stops the song. Player uses Spotify's
@@ -64,8 +69,10 @@ A subtle portal motif (Chrono Trigger: jump in, destination unknown).
 
 **Recommendations everywhere have two layers**: Full journey (default)
 and This-tab-only — so a too-specific journey never loses the popular
-recommendations for a single context. New-for-you vs From-your-library
-is a hard fence (new = not liked, not in any playlist), labeled per card.
+recommendations for a single context. Every bottom-half grid on every
+tab, both layers, is genuinely-new only (hard fence above); library
+songs appear as recommendations only at the journey end, under
+More from your library.
 Save-for-later works anywhere a song appears; kicking asks why
 (not for this playlist → floats toward its mood / too much of a stated
 vibe or genre / never / just deal another).
@@ -84,8 +91,9 @@ from the library (playlist, artist, genre, vibe).
 ## Data model (honest snapshot, no live auth)
 
 `data.js`: library snapshot 2026-12-28, fully paginated — 202 playlists,
-2,163 liked songs, 5,391 unique library tracks — plus 589 genuinely-new
-candidates (not in liked/playlists, deduped by id and title+artist).
+2,163 liked songs, 5,391 unique library tracks — plus 589 new-song
+candidates, of which 577 pass the genuinely-new fence (12 are
+different-ID versions of library songs and are fenced out).
 Track genre/vibe tagging is the v2 tagging (41 genres); the 164-genre
 compass vocabulary is shown read-only until tracks are retagged.
 Album art is fetched via Spotify oEmbed only for visible/nearby cards
@@ -114,18 +122,20 @@ regenerate `data.js`, rebuild, push.
 
 ## Tests
 
-`node test.js` — 1,321 checks: v2 logic (groups, counts, fence, angles,
+`node test.js` — 1,448 checks: v2 logic (groups, counts, fence, angles,
 rerolls, shelf, seeds, saved profiles) plus v3 journey logic (exclusive
 selection tap/hold, compass/branch coverage, name-word parsing,
-two-layer context isolation, new/library fence per layer, DEFINITELY NOT
-penalty, deal-without-repeats, final selection).
-`NODE_PATH=<jsdom> node dom-test.js` — 119-check DOM walk (library →
+two-layer context isolation, genuinely-new fence by ID + title/artist
+in every tab/layer incl. deal-more, DEFINITELY NOT penalty,
+deal-without-repeats, final selection).
+`NODE_PATH=<jsdom> node dom-test.js` — 166-check DOM walk (library →
 doors/parked → journey, card highlight Like/Kick/Later/Play, autoplay
-Next/Prev, clean portal mode, not-liked bottom half, end collapse/
-tap-toggle → floating). Phone viewports verified headless Chromium
-360/390/412, screenshots in `audit/phone-v311/` (selected card
-same-size, playlist tracklist, player fallback; oEmbed request
-counts before/after in measurements).
+Next/Prev, clean portal mode, genuinely-new bottom half on every tab,
+snap-half structure, end collapse/tap-toggle → floating). Phone
+viewports verified headless Chromium 360/390/412, screenshots in
+`audit/phone-v313/` (normal + clean top/bottom halves snapped,
+programmatic snap offsets + touch-fling landings, zero overflow /
+sub-48 targets in measurements).
 `node build.js` rebuilds `song-finder.html`.
 
 ## Files

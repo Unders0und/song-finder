@@ -467,12 +467,73 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'next/prev embed carries autoplay=1');
   ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
     'plain embed has no autoplay param');
-  const notLikedPool = app.recommendPool(app.enrichTracks(DATA),
-    app.journeyContext(app.newJourney(), null, null, []), 'notLiked', app.newJourney(), []);
-  ok(notLikedPool.length > 0 && notLikedPool.every(t => !t.saved),
-    'bottom-half pool: nothing from liked songs');
-  ok(notLikedPool.some(t => t.library) && notLikedPool.some(t => !t.library),
-    'bottom-half pool: playlist-only + genuinely new both present');
+  // v3.1.3 hard fence: bottom-half recs are genuinely NEW only — not
+  // liked, not in any playlist — by ID and by normalized title/artist
+  // vs the full 5,391-track library, in every tab and both layers.
+  {
+    const all = app.enrichTracks(DATA);
+    const byIdAll = new Map(all.map(t => [t.id, t]));
+    const libIds = new Set(DATA.playlists.flatMap(p => p.trackIds));
+    ok(libIds.size === 5391, 'fence base: 5,391 library ids');
+    const fence = app.libraryFence(all);
+    const genuinelyNew = all.filter(t => app.isGenuinelyNew(t, fence));
+    ok(genuinelyNew.length > 500 && genuinelyNew.length <= 589,
+      'genuinely-new pool from 589 candidates, got ' + genuinelyNew.length);
+    ok(genuinelyNew.every(t => !libIds.has(t.id) && !t.saved && !t.library),
+      'genuinely-new: no library id, not liked, not playlist-only');
+    // Different-ID versions of library songs are library, not new.
+    for (const title of ['Misirlou', 'Lullaby', 'London Calling',
+        'Love Will Tear Us Apart', 'Dreams', 'Feather']) {
+      const cand = all.find(t => t.title === title && !t.saved && !t.library);
+      ok(!cand || !app.isGenuinelyNew(cand, fence),
+        'version duplicate fenced out: ' + title);
+    }
+    ok(app.trackKey({ title: 'Misirlou', artist: 'Dick Dale & His Del-Tones' }) ===
+       app.trackKey({ title: 'Misirlou - Single Version',
+         artist: 'Dick Dale and His Del-Tones' }),
+      'trackKey: version suffix + &/and normalized');
+    ok(app.trackKey({ title: '夜鷹', artist: 'Kinokoteikoku' }) !==
+       app.trackKey({ title: '東京', artist: 'Kinokoteikoku' }),
+      'trackKey: Japanese titles stay distinct');
+    const journeys = [app.newJourney(),
+      Object.assign(app.newJourney(),
+        { vibes: { Dark: 'yes' }, genres: { 'Post-punk': 'yes' } })];
+    for (const jj of journeys) {
+      for (const tab of [null, 'song', 'vibes', 'genre', 'name', 'image']) {
+        const ctx = app.journeyContext(jj, tab, byIdAll, []);
+        for (const section of ['new', 'notLiked', 'mixed', 'whatever']) {
+          const pool = app.recommendPool(all, ctx, section, jj, []);
+          ok(pool.length > 0 && pool.every(t =>
+            app.isGenuinelyNew(t, fence) && !libIds.has(t.id)),
+            'rec pool genuinely new only: tab=' + tab +
+            ' section=' + section);
+        }
+        // Deal-more fence: repeated deals never leak or repeat.
+        const pool = app.recommendPool(all, ctx, 'new', jj, []);
+        const seen = [];
+        for (let round = 0; round < 5; round++) {
+          const dealt = app.dealRanked(pool, seen, 6);
+          ok(dealt.length === 6 && dealt.every(t =>
+            app.isGenuinelyNew(t, fence) && !seen.includes(t.id)),
+            'deal-more fence tab=' + tab + ' round=' + round);
+          seen.push(...dealt.map(t => t.id));
+        }
+      }
+    }
+    // Journey-end library list stays library; reference stays picked.
+    const ctx = app.journeyContext(app.newJourney(), null, byIdAll, []);
+    const libPool = app.recommendPool(all, ctx, 'library',
+      app.newJourney(), []);
+    ok(libPool.length === 5391 && libPool.every(t => libIds.has(t.id)),
+      'More from your library pool = full library only');
+    ok(!appSrc.includes('In your playlists') &&
+       !appSrc.includes("'notLiked'"),
+      'no playlist-only label or pool path in app source');
+    ok(appSrc.includes('New for you — not in your liked songs or any of your playlists'),
+      'rec subhead states the fence');
+    ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
+      'bottom-half dealing draws from new pool');
+  }
   ok(appSrc.includes('playerLike') && appSrc.includes('kickToward') &&
      appSrc.includes('laterAddSpotify'), 'player Like/Kick/Later actions present');
   // v3.1.1 art queue discipline + single-embed src changes.

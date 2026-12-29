@@ -391,3 +391,27 @@ years in snapshot); real Spotify playlist creation (no auth route).
   tap's activation window, plain-embed fallback if API fails).
   Spotify docs: play() without user interaction may be blocked
   (e.g. Safari) — our calls ride explicit taps; phone confirms.
+
+- v3.1.3 (2026-12-29, Andrew screenshot): bottom-half recommendations
+  were all playlist-only library songs ("most/all already in library,
+  why here?") and the snappy top→bottom scroll was not implemented.
+  Root causes: the bottom half dealt from a not-liked pool (3,228
+  playlist-only tracks vs 589 new candidates, plus a playlist-count
+  score bonus new songs can't earn — the deal window was 100%
+  playlist-only when nothing was stated), and scroll-snap never
+  engaged because overflow-x:hidden on the page wrapper made it a
+  phantom scroll container (snap was also clean-mode-only proximity
+  with the journey head/tabs outside the top half). Fix: every
+  bottom-half grid on every tab, both layers, is genuinely NEW only —
+  not liked, not in any playlist — hard-fenced by track ID and
+  normalized title+artist against the full 5,391-track library, so
+  different-ID versions (Misirlou vs "Misirlou - Single Version")
+  don't count as new either; 577 of 589 candidates pass. Cards read
+  "New for you · why"; journey-end More from your library and
+  Reference Songs unchanged. Snap: page is the scroll container,
+  head+tabs inside the top half, both halves fill the viewport,
+  proximity + snap-stop:always in clean AND normal journey (tall
+  Vibes/Genre/Song tops can still rest mid-way — no trap), deal
+  buttons clear the bottom nav. Verified headless 360/390/412:
+  programmatic snap offsets exact, touch flings land on the half,
+  screenshots audit/phone-v313/.

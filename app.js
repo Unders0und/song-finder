@@ -324,6 +324,10 @@ function buildResults(data, profile, feedback) {
   const libraryIds = new Set();
   tracks.forEach(t => { if (t.saved || t.library) libraryIds.add(t.id); });
   (data.playlists || []).forEach(pl => (pl.trackIds || []).forEach(id => libraryIds.add(id)));
+  /* Same ID + normalized title/artist fence as recommendPool (v3.1.3):
+     a different-ID version of a library song is not new here either. */
+  const fence = libraryFence(tracks);
+  libraryIds.forEach(id => fence.ids.add(id));
 
   // Score every track once (vibe/genre/picks), derive the five category
   // scores, and cache each ranked list so rerolls are instant even with
@@ -353,7 +357,7 @@ function buildResults(data, profile, feedback) {
       rankedCache.set(cacheKey, scored
         .filter(x => section === 'library'
           ? libraryIds.has(x.track.id)
-          : !libraryIds.has(x.track.id))
+          : isGenuinelyNew(x.track, fence))
         .map(x => ({ track: x.track, score: x.scores[key] }))
         .sort((a, b) => b.score - a.score || a.track.title.localeCompare(b.track.title)));
     }
@@ -815,21 +819,67 @@ function whyJourney(track, ctx) {
   if (!bits.length) bits.push(gs.slice(0, 2).join(' + ') || 'close to your center');
   return bits.join(' · ');
 }
-/* Ranked pool with the hard fence: 'new' = outside his library only,
-   'library' = inside only, 'notLiked' = NOT in his liked songs (new
-   songs + playlist-only library songs, each card labeled honestly),
-   'mixed' = both. Reference/final/kicked never come back. */
+/* Hard new/library fence (v3.1.3, Andrew: bottom-half recommendations
+   were all playlist-only library songs he already has).
+   Root cause was the old not-liked pool: !saved admitted all 3,228
+   playlist-only library tracks against only 589 new candidates, and
+   the nothing-stated score adds a playlist-count bonus new songs can
+   never earn, so the deal window (top ~60) was 100% playlist-only in
+   the empty/Song/Name/Image contexts. That pool is gone: every
+   bottom-half grid, every tab, both layers, deals ONLY from 'new'.
+   'new' = genuinely new: not liked, not in any playlist — fenced by
+   track ID *and* by normalized title+artist against the full library,
+   so a different-ID version of a library song (Misirlou vs "Misirlou
+   - Single Version", Lullaby vs "Lullaby - 2010 Remaster") is library,
+   not new. 'library' = inside only (journey-end More from your
+   library). Any other section name fails closed to 'new' — there is
+   no mixed/not-liked path back in. Reference/final/kicked never
+   come back. */
+function trackKey(t) {
+  const clean = s => norm(s).replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim().replace(/\s+/g, ' ');
+  /* Version suffixes don't make a library song new: drop bracketed
+     qualifiers and everything after " - " (remaster/single version/
+     short mix…), falling back to the full title if that empties it. */
+  const title = clean(String((t && t.title) || '')
+    .replace(/\s*[\[(][^\])]*[\])]\s*/g, ' ')
+    .replace(/\s+-\s+.*$/, '')) || clean((t && t.title) || '');
+  /* Primary artist only: "Nujabes, Cise Starr" is Nujabes; feat./with
+     guests, "&" vs "and", and a leading "the" don't split identity. */
+  const artist = clean(String((t && t.artist) || '')
+    .replace(/\s+(feat\.?|featuring|with)\s+.*$/i, '')
+    .split(',')[0]
+    .replace(/&/g, ' and '))
+    .replace(/^the /, '');
+  return title + '|' + artist;
+}
+const isLibraryTrack = t => !!(t && (t.saved || t.library ||
+  (t.playlists && t.playlists.length)));
+function libraryFence(tracks) {
+  const ids = new Set(), keys = new Set();
+  (tracks || []).forEach(t => {
+    if (isLibraryTrack(t)) { ids.add(t.id); keys.add(trackKey(t)); }
+  });
+  return { ids, keys };
+}
+function isGenuinelyNew(t, fence) {
+  if (!t || isLibraryTrack(t)) return false;
+  if (fence && (fence.ids.has(t.id) || fence.keys.has(trackKey(t))))
+    return false;
+  return true;
+}
 function recommendPool(tracks, ctx, section, journey, excludeIds) {
   const j = journey || {};
   const exclude = new Set(excludeIds || []);
   (j.referenceIds || []).forEach(id => exclude.add(id));
   (j.finalIds || []).forEach(id => exclude.add(id));
   Object.keys(j.kicked || {}).forEach(id => exclude.add(id));
+  const fence = libraryFence(tracks);
   return tracks
     .filter(t => !exclude.has(t.id))
-    .filter(t => section === 'new' ? !(t.saved || t.library)
-      : section === 'library' ? !!(t.saved || t.library)
-      : section === 'notLiked' ? !t.saved : true)
+    .filter(t => section === 'library'
+      ? isLibraryTrack(t)
+      : isGenuinelyNew(t, fence))
     .map(t => ({ track: t, score: journeyScore(t, ctx) }))
     .sort((a, b) => b.score - a.score || a.track.title.localeCompare(b.track.title))
     .map(x => x.track);
@@ -951,14 +1001,15 @@ if (typeof module !== 'undefined' && module.exports) {
     seedInfo, seedScore, shelfDeal, profileLabel, serializeProfile, parseSavedProfiles,
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
-    recommendPool, dealRanked, toggleInList, closeGenres, nameSuggestions, countryMatch,
+    recommendPool, dealRanked, trackKey, libraryFence, isLibraryTrack,
+    isGenuinelyNew, toggleInList, closeGenres, nameSuggestions, countryMatch,
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.2) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.3) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -969,6 +1020,12 @@ if (typeof document !== 'undefined') {
   const byId = new Map(tracks.map(t => [t.id, t]));
   const liked = tracks.filter(t => t.saved);
   const libraryTracks = tracks.filter(t => t.saved || t.library);
+  /* Genuinely-new set behind the hard fence (ID + title/artist vs the
+     full 5,391-track library); bottom-half grids may only ever show
+     these IDs, whatever state they were dealt from. */
+  const fence = libraryFence(tracks);
+  const newIdSet = new Set(tracks
+    .filter(t => isGenuinelyNew(t, fence)).map(t => t.id));
   const artistList = (() => {
     const m = new Map();
     libraryTracks.forEach(t => m.set(t.artist, (m.get(t.artist) || 0) + 1));
@@ -1188,7 +1245,7 @@ if (typeof document !== 'undefined') {
   function dealRecs() {
     const key = state.tab + '|' + state.layer;
     const ctx = ctxFor(state.tab);
-    const pool = recommendPool(tracks, ctx, 'notLiked', J(), state.shelfIds)
+    const pool = recommendPool(tracks, ctx, 'new', J(), state.shelfIds)
       .filter(t => !store.neverIds.includes(t.id));
     let dealt = dealRanked(pool, J().seenRec, 6);
     if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 6); }
@@ -1199,7 +1256,12 @@ if (typeof document !== 'undefined') {
   }
   function ensureDeals() {
     if (!state.shelfIds.length) dealShelf();
-    if (state.recKey !== state.tab + '|' + state.layer || !state.recIds.length) dealRecs();
+    /* Redeal if the tab/layer changed, nothing is dealt, or any dealt
+       rec is not genuinely new (stale state can never leak library
+       songs into the bottom half). */
+    if (state.recKey !== state.tab + '|' + state.layer ||
+        !state.recIds.length ||
+        state.recIds.some(id => !newIdSet.has(id))) dealRecs();
   }
   function statementsChanged() { dealShelf(); dealRecs(); save(); }
   function dealEnd() {
@@ -1231,9 +1293,7 @@ if (typeof document !== 'undefined') {
      column) + Play below; tap with buttons visible = undo Like.
      Play opens the modal player. */
   function originLabel(t) {
-    if (!t.saved && t.library) return 'In your playlists · not liked';
-    if (t.saved || t.library) return 'From your library';
-    return 'New for you';
+    return isLibraryTrack(t) ? 'From your library' : 'New for you';
   }
   function playerAttrs(t, o) {
     const list = (o.listIds && o.listIds.length ? o.listIds : [t.id]).join(',');
@@ -1368,12 +1428,12 @@ if (typeof document !== 'undefined') {
     const ctx = ctxFor(state.tab);
     const cards = state.recIds.map((id, i) => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i,
-        meta: whyJourney(t, ctx) + ' · ' + originLabel(t),
+        meta: 'New for you · ' + whyJourney(t, ctx),
         from: 'rec', listIds: state.recIds })).join('');
     return `<section class="recs snapRecs" id="recSection">
       <div class="recHead">
         <div><h3>Recommendations</h3>
-        <p class="muted small recSub">Not in your liked songs — new for you, or already in your playlists.</p></div>
+        <p class="muted small recSub">New for you — not in your liked songs or any of your playlists.</p></div>
         <div class="seg" role="tablist" aria-label="Recommendation layer">
           <button data-act="layer" data-id="full" aria-selected="${state.layer === 'full'}"
             class="${state.layer === 'full' ? 'on' : ''}">Full journey</button>
@@ -1643,11 +1703,16 @@ if (typeof document !== 'undefined') {
         aria-pressed="${state.clean}"
         aria-label="${state.clean ? 'Show journey options' : 'Clean view — hide journey options'}">
         <span class="portal" aria-hidden="true"></span></button>`;
+    /* Head + tabs live INSIDE the top snap section (v3.1.3): the top
+       half's snap position is the page top, not a point below the
+       tabs, and the bottom half snaps cleanly under it. */
     if (state.clean) {
-      return `<div class="journeyHead cleanHead">${portalBtn}</div>
-        <div id="journeyBody"><section class="snapTop">${tabBody}</section>${recSection()}</div>`;
+      return `<div id="journeyBody"><section class="snapTop">
+        <div class="journeyHead cleanHead">${portalBtn}</div>${tabBody}
+        </section>${recSection()}</div>`;
     }
-    return `<div class="journeyHead">
+    return `<div id="journeyBody"><section class="snapTop">
+      <div class="journeyHead">
         <button class="backBtn" data-act="closeJourney">‹ Navigation</button>
         ${portalBtn}
         <button class="finalBtn" data-act="openEnd">Playlist · ${J().finalIds.length}</button>
@@ -1656,7 +1721,7 @@ if (typeof document !== 'undefined') {
         ${TABS.map(([k, label]) => `<button role="tab" data-act="tab" data-id="${k}"
           aria-selected="${state.tab === k}" class="${state.tab === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      <div id="journeyBody"><section class="snapTop">${tabBody}</section>${recSection()}</div>`;
+      ${tabBody}</section>${recSection()}</div>`;
   }
   function songTab() {
     const q = norm(state.query);
@@ -1856,9 +1921,12 @@ if (typeof document !== 'undefined') {
       ▶ plays it, ↻ refreshes that suggestion.</p>
       ${endSection('reference', 'Reference Songs', J().referenceIds,
         'None picked yet — the Song tab is where they come from.')}
-      ${endSection('new', 'New for you', state.endNew,
+      ${endSection('new', 'New for you',
+        state.endNew.filter(id => newIdSet.has(id)),
         'No fresh new songs right now — refresh the list.')}
-      ${endSection('library', 'More from your library', state.endLib,
+      ${endSection('library', 'More from your library',
+        state.endLib.filter(id => { const t = byId.get(id);
+          return t && isLibraryTrack(t); }),
         'No fresh library suggestions right now — refresh the list.')}
       <h3 class="sec">Final playlist · ${finalTracks.length}</h3>
       ${finalTracks.length > 1 ? '<p class="muted small reorderHint">Hold and drag to reorder.</p>' : ''}
@@ -1939,6 +2007,15 @@ if (typeof document !== 'undefined') {
       b.setAttribute('aria-selected', on);
     });
     document.body.classList.toggle('cleanMode', !!(state.clean && state.journeyOpen && state.view.kind !== 'end'));
+    /* Snap halves (v3.1.3): the page itself is the scroll container,
+       so snap classes go on <html>. Journey tabs with a top/bottom
+       half snap; the journey end and Library/Navigation never do. */
+    const snapJourney = !!(state.journeyOpen && state.view.kind !== 'end');
+    document.documentElement.classList.toggle('snapJourney', snapJourney);
+    document.documentElement.classList.toggle('snapClean',
+      snapJourney && !!state.clean);
+    document.body.classList.toggle('journeyMode', snapJourney);
+    document.body.dataset.journeyTab = snapJourney ? state.tab : '';
     hydrateArt();
     if (keepScroll) window.scrollTo(0, y);
     if (focusId) {
@@ -2336,7 +2413,7 @@ if (typeof document !== 'undefined') {
     }
     if (state.recIds.includes(id)) {
       const ctx = ctxFor(state.tab);
-      const [next] = dealRanked(recommendPool(tracks, ctx, 'notLiked', J(), state.shelfIds),
+      const [next] = dealRanked(recommendPool(tracks, ctx, 'new', J(), state.shelfIds),
         J().seenRec, 1);
       state.recIds = state.recIds.map(x => x === id ? (next ? next.id : x) : x)
         .filter((x, i, a) => a.indexOf(x) === i);
