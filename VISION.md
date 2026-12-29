@@ -344,3 +344,17 @@ years in snapshot); real Spotify playlist creation (no auth route).
   hate it right-now or never), Later (listen later / specific playlist;
   Spotify playlist adds are local "in app only", shown as Added in app).
   Prev/next within list, close restores scroll.
+
+- v3.1.0 (2026-12-29, Andrew): Next/Previous autoplay the preview
+  (autoplay=1 embed after tap; Spotify/browser may still gate it).
+  Bottom-half recommendations are songs **not in his liked songs**
+  (new + playlist-only, labeled). Tapping a card highlights it —
+  Like/Kick/Later around it (left/right by column), Play below opens
+  the modal player. Shiny portal circle toggles clean view (back,
+  playlist button, tabs, search hidden; layers/cards/deal-more stay;
+  snappy scroll-snap to recommendations; tap circle restores).
+  Final area: bigger collapse headers, self-contained scroll
+  tracklists, order Reference [collapsed default] / New for you /
+  More from your library, tap adds to final / untap removes, fixed
+  Play + Refresh on each suggestion, refresh-list stays, clear
+  separation between lists.

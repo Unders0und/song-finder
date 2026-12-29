@@ -457,8 +457,22 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'no reorder arrows in app source');
   ok(app.addIdOnce(['a'], 'b').join() === 'a,b', 'addIdOnce adds');
   ok(app.addIdOnce(['a'], 'a').join() === 'a', 'addIdOnce dedupes (playlist add)');
-  ok(!appSrc.includes('data-act="play"') && !appSrc.includes('cardActions'),
-    'clean cards: no play buttons / card action rows in source');
+  ok(!appSrc.includes('data-act="play"'),
+    'clean unselected cards: no play buttons in source');
+  ok(appSrc.includes('selectCard') && appSrc.includes('playSelected') &&
+     appSrc.includes('cardLike') && appSrc.includes('toggleClean') &&
+     appSrc.includes('endHeader') && appSrc.includes('endToggle'),
+    'v3.1 card highlight / clean mode / end collapse actions present');
+  ok(app.spotifyEmbedUrl('abc', true).includes('autoplay=1'),
+    'next/prev embed carries autoplay=1');
+  ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
+    'plain embed has no autoplay param');
+  const notLikedPool = app.recommendPool(app.enrichTracks(DATA),
+    app.journeyContext(app.newJourney(), null, null, []), 'notLiked', app.newJourney(), []);
+  ok(notLikedPool.length > 0 && notLikedPool.every(t => !t.saved),
+    'bottom-half pool: nothing from liked songs');
+  ok(notLikedPool.some(t => t.library) && notLikedPool.some(t => !t.library),
+    'bottom-half pool: playlist-only + genuinely new both present');
   ok(appSrc.includes('playerLike') && appSrc.includes('kickToward') &&
      appSrc.includes('laterAddSpotify'), 'player Like/Kick/Later actions present');
 console.log(checks + ' checks, ' + failures + ' failures');

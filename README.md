@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.0.3 · 2026-12-29.**
+Andrew's personal music library + playlist-building app. **v3.1.0 · 2026-12-29.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -37,7 +37,14 @@ A subtle portal motif (Chrono Trigger: jump in, destination unknown).
 - **Song** — search; layers Filtered / Liked, all / Playlists / Library.
   Filtered library deals groups of 9 (keep reference songs, kick, deal
   more, no repeats). Recommendations below in the same layout, with
-  their own deal-more button.
+  their own deal-more button — and they are **not in his liked songs**
+  (genuinely new, or already in his playlists but not liked, labeled
+  per card). Tapping a card highlights it: Like / Kick / Later appear
+  around it (side depends on column), Play below opens the modal
+  player. Tapping the shiny portal circle toggles clean view: back,
+  playlist button, tabs and search hide, leaving layers, cards and
+  deal-more; scroll snaps down to recommendations. Tap it again to
+  restore.
 - **Vibes** — organized chips by dimension (Mood, Energy, Weight,
   Temperature, Aesthetic, Situations), parent first, flavors after.
   **Tap = YES (filled), hold = NO (struck), unsaid = outline.**
@@ -60,9 +67,12 @@ Save-for-later works anywhere a song appears; kicking asks why
 (not for this playlist → floats toward its mood / too much of a stated
 vibe or genre / never / just deal another).
 
-**Journey end**: Reference Songs (all picked; choose which enter),
-From your library and New for you suggestions (refresh one or the whole
-list, keep specific ones), final playlist count always visible, Listen
+**Journey end**: Reference Songs (collapsed by default), New for you,
+More from your library — bigger headers collapse/expand each list,
+tracklists are self-contained scrolls, tapping a song adds it to the
+final playlist and untapping removes it, fixed ▶ Play and ↻ Refresh
+buttons sit on each suggestion item (refresh-list stays per list),
+final playlist count always visible, Listen
 (embedded Spotify player), Save in app, Copy Spotify links (real Spotify
 playlist creation needs an auth route this static app doesn't have).
 The journey stays open — step back in anytime. Journeys can also start
@@ -92,15 +102,16 @@ regenerate `data.js`, rebuild, push.
 
 ## Tests
 
-`node test.js` — 1,291 checks: v2 logic (groups, counts, fence, angles,
+`node test.js` — 1,307 checks: v2 logic (groups, counts, fence, angles,
 rerolls, shelf, seeds, saved profiles) plus v3 journey logic (exclusive
 selection tap/hold, compass/branch coverage, name-word parsing,
 two-layer context isolation, new/library fence per layer, DEFINITELY NOT
 penalty, deal-without-repeats, final selection).
-`NODE_PATH=<jsdom> node dom-test.js` — 30-check DOM walk (library →
-doors/parked → journey tabs → tap YES → close neighbors → layers →
-end → floating). No headless browser on the VM, so no true
-phone-viewport render — Andrew's phone is the final visual check.
+`NODE_PATH=<jsdom> node dom-test.js` — 99-check DOM walk (library →
+doors/parked → journey, card highlight Like/Kick/Later/Play, autoplay
+Next/Prev, clean portal mode, not-liked bottom half, end collapse/
+tap-toggle → floating). Phone viewports verified headless Chromium
+360/390/412, screenshots in `audit/phone-v310/`.
 `node build.js` rebuilds `song-finder.html`.
 
 ## Files

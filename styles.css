@@ -1,4 +1,4 @@
-/* Active Listening v3.0.3 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.0 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -193,3 +193,59 @@ min-height:52px;padding:6px 4px;font-size:13.5px;font-weight:700;line-height:1.2
 .playerNav{display:flex;gap:8px;align-items:center;margin-top:10px}
 .playerNav .muted{flex:none;min-width:52px;text-align:center}
 .playerOpen{display:inline-flex;align-items:center;min-height:48px;margin-top:2px}
+
+/* v3.1.0 — tap card highlights it; Like/Kick/Later around it, Play below */
+.cardWrap{min-width:0;display:flex}
+.cardWrap>.card{flex:1}
+.cardText{display:flex;flex-direction:column;gap:3px;min-width:0}
+.card.highlighted,.trow.highlighted{border-color:var(--text);
+box-shadow:0 0 0 1.5px var(--text),0 10px 28px rgba(0,0,0,.5)}
+.cardWrap.sel{grid-column:1/-1;display:grid;gap:8px;align-items:stretch;
+grid-template-columns:minmax(0,1fr) 88px;
+grid-template-areas:"card side" "play play" "status status" "panel panel"}
+.cardWrap.sel.side-left{grid-template-columns:88px minmax(0,1fr);
+grid-template-areas:"side card" "play play" "status status" "panel panel"}
+.cardWrap.sel>.card{grid-area:card;flex-direction:row;align-items:center;gap:12px;padding:10px}
+.cardWrap.sel .cardArt{width:76px;height:76px;flex:none}
+.cardWrap.sel .cardTitle{font-size:16px}
+.cardWrap.sel .cardArtist{font-size:13.5px}
+.cardSide{grid-area:side;display:flex;flex-direction:column;gap:8px}
+.cardSide .playerAct{flex:1;min-height:48px}
+.cardPlay{grid-area:play;border:0;background:#f2f2f0;color:#111;border-radius:999px;
+min-height:52px;font-weight:800;font-size:15px;width:100%}
+.cardStatus{grid-area:status;margin:0;color:var(--muted);font-size:13px;text-align:center}
+.cardPanel{grid-area:panel;margin:0}
+.rowWrap{margin-bottom:8px}
+.rowWrap>.trow{margin-bottom:0}
+.rowWrap.sel{border:1px solid var(--border2);border-radius:16px;padding:8px;background:rgba(255,255,255,.025)}
+.rowActionsBar{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;margin-top:8px;
+grid-template-areas:"side play" "status status" "panel panel"}
+.rowActionsBar .cardSide{flex-direction:row}
+.rowActionsBar .cardPlay{grid-area:play;width:auto;padding:0 18px}
+.recSub{margin:2px 0 0}
+.portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
+display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
+.portalBtn[aria-pressed="true"] .portal{box-shadow:0 0 44px rgba(220,230,250,.55)}
+.cleanHead{justify-content:center;min-height:52px}
+body.cleanMode .wrap{padding-top:8px}
+body.cleanMode .snapTop{min-height:calc(100dvh - 140px);scroll-snap-align:start}
+body.cleanMode .snapRecs{min-height:calc(100dvh - 140px);scroll-snap-align:start}
+html:has(body.cleanMode){scroll-snap-type:y proximity}
+.snapRecs{scroll-margin-top:8px}
+/* Final playlist area: bigger collapse headers, self-contained scrolls */
+.endSection{border:1px solid var(--border);border-radius:18px;background:var(--surface);
+padding:10px;margin:14px 0}
+.endHeadRow{display:flex;gap:8px;align-items:center}
+.endHeader{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;
+background:none;border:0;min-height:56px;padding:6px 8px;text-align:left;
+font-size:19px;font-weight:750;min-width:0}
+.endList{max-height:336px;overflow-y:auto;overscroll-behavior:contain;
+scroll-snap-type:y proximity;padding:2px;scrollbar-width:thin}
+.endItem{display:flex;gap:8px;align-items:stretch;margin-bottom:8px;scroll-snap-align:start}
+.endItem:last-child{margin-bottom:0}
+.endMain{flex:1;display:flex;gap:10px;align-items:center;padding:8px;min-width:0;
+border:1px solid var(--border);border-radius:12px;background:var(--surface2);
+text-align:left;min-height:60px}
+.endItem.inFinal .endMain{border-color:var(--text);background:rgba(255,255,255,.07)}
+.endFixed{min-width:52px;font-size:16px}
+.endEmpty{margin:8px}

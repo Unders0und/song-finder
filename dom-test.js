@@ -66,49 +66,94 @@ const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => 
 click('[data-act="dealShelf"]');
 const shelfAfter = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 ok(shelfBefore.join() !== shelfAfter.join(), 'deal more changes shelf');
-// clean cards: no play/keep/kick/later buttons on cards, tap opens player
-ok(!document.querySelector('.card [data-act="play"], .card [data-act="kick"], .card [data-act="later"]'),
-  'no action buttons on song cards');
-ok(!document.querySelector('[data-act="play"]'), 'no play buttons anywhere');
+// bottom half: not in liked songs, labeled honestly
+ok(text().includes('Not in your liked songs'), 'recs labeled not-in-liked');
+const recMetas = [...document.querySelectorAll('#recSection .cardMeta')].map(e => e.textContent);
+ok(recMetas.length > 0 && recMetas.every(m =>
+  m.includes('New for you') || m.includes('not liked')),
+  'every rec card is new or playlist-only not-liked: ' + recMetas.join(' | '));
+// clean cards: tap highlights, Like/Kick/Later around, Play below
+ok(!document.querySelector('.card [data-act="playSelected"]'),
+  'no play button inside unselected cards');
+ok(!document.querySelector('.cardWrap.sel'), 'nothing highlighted before tap');
 click('.grid .card');
-ok(document.querySelector('.playerSheet iframe'), 'card tap opens Spotify player sheet');
+ok(document.querySelector('.cardWrap.sel .card.highlighted'), 'tap highlights the card');
+ok(!document.querySelector('.playerSheet'), 'tap does not open modal player');
+ok(document.querySelector('.cardWrap.sel [data-act="cardLike"]') &&
+   document.querySelector('.cardWrap.sel [data-act="cardKick"]') &&
+   document.querySelector('.cardWrap.sel [data-act="cardLater"]'),
+  'Like/Kick/Later appear around highlighted card');
+ok(document.querySelector('.cardWrap.sel [data-act="playSelected"]'),
+  'Play button below highlighted card');
+// like -> reference, from the card
+click('[data-act="cardLike"]');
+ok(text().includes('Liked — reference song'), 'card Like status');
+ok(text().includes('Reference: 1'), 'reference count updates');
+// play -> modal player with autoplay, 3 actions above
+click('[data-act="playSelected"]');
+ok(document.querySelector('.playerSheet iframe'), 'Play opens Spotify player sheet');
+ok(document.querySelector('.playerSheet iframe').src.includes('autoplay=1'),
+  'player embed autoplays after Play tap');
 ok(document.querySelectorAll('.playerActions .playerAct').length === 3,
   'exactly 3 actions above player: Like/Kick/Later');
-ok(text().includes('Like · reference'), 'like means reference in journey context');
-// like -> reference
-click('[data-act="playerLike"]');
-ok(text().includes('Liked — reference song'), 'like status shown in player');
+ok(text().includes('Like ✓ · reference'), 'like means reference in journey context');
+// next/prev autoplay
+const titleBefore = document.querySelector('.playerTitles h3').textContent;
+click('[data-act="playerNext"]');
+ok(document.querySelector('.playerTitles h3').textContent !== titleBefore,
+  'next moves within list');
+ok(document.querySelector('.playerSheet iframe').src.includes('autoplay=1'),
+  'Next autoplays preview (autoplay=1 embed)');
+click('[data-act="playerPrev"]');
+ok(document.querySelector('.playerTitles h3').textContent === titleBefore,
+  'prev moves back');
+ok(document.querySelector('.playerSheet iframe').src.includes('autoplay=1'),
+  'Previous autoplays preview (autoplay=1 embed)');
 click('[data-act="closePlayer"]');
 ok(!document.querySelector('.playerSheet'), 'player closes back to list');
-ok(text().includes('Reference: 1'), 'reference count updates');
-// kick -> different vibe routing
-click('.grid .card');
-click('[data-act="playerKick"]');
+// kick from card -> different vibe routing, highlight clears (card replaced)
+click('.grid .cardWrap:not(.sel) .card');
+click('[data-act="cardKick"]');
 ok(text().includes('Different vibe') && text().includes('Hate it'), 'kick choices: different vibe or hate it');
 click('[data-act="kickDifferent"]');
 ok(document.querySelector('[data-act="kickToward"]'), 'different-vibe word choices');
 click('[data-act="kickToward"]');
-ok(text().includes('floating toward'), 'kick routes toward chosen vibe');
-click('[data-act="closePlayer"]');
-// later -> listen later
+ok(document.body.textContent.includes('floating toward'), 'kick routes toward chosen vibe');
+// later from card -> listen later + specific playlist
 click('.grid .card');
-click('[data-act="playerLater"]');
+click('[data-act="cardLater"]');
 ok(text().includes('Listen later') && text().includes('Specific playlist'), 'later choices');
 click('[data-act="laterListen"]');
 ok(text().includes('Saved — listen later'), 'later saves to listen later');
-// later -> specific playlist (honest local add)
-click('[data-act="playerLater"]');
+click('[data-act="cardLater"]');
 click('[data-act="laterPlaylist"]');
 ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices listed');
 click('[data-act="laterAddSpotify"]');
 ok(text().includes('in app only'), 'spotify playlist add labeled local-only');
-// persistence asserted after debounce, below
-// next/prev within list
-const titleBefore = document.querySelector('.playerTitles h3').textContent;
-click('[data-act="playerNext"]');
-ok(document.querySelector('.playerTitles h3').textContent !== titleBefore ||
-   document.querySelector('[data-act="playerNext"]').disabled, 'next moves within list');
-click('[data-act="closePlayer"]');
+// tap highlighted card again dismisses; tap elsewhere dismisses
+click('.grid .cardWrap.sel .card');
+ok(!document.querySelector('.cardWrap.sel'), 'tap highlighted card again dismisses');
+click('.grid .card');
+ok(document.querySelector('.cardWrap.sel'), 'highlight again');
+document.querySelector('.recHead h3').dispatchEvent(
+  new window.MouseEvent('click', { bubbles: true }));
+ok(!document.querySelector('.cardWrap.sel'), 'tap elsewhere dismisses highlight');
+// clean mode via shiny circle
+click('[data-act="toggleClean"]');
+ok(!document.querySelector('.tabs'), 'clean mode hides journey tabs');
+ok(!document.getElementById('songSearch'), 'clean mode hides search bar');
+ok(!document.querySelector('[data-act="closeJourney"]'), 'clean mode hides back button');
+ok(!document.querySelector('[data-act="openEnd"]'), 'clean mode hides playlist button');
+ok(document.querySelector('[data-act="toggleClean"]'), 'shiny circle remains to restore');
+ok(text().includes('Filtered') && text().includes('Liked, all') &&
+   text().includes('Playlists') && text().includes('Library'),
+  'clean mode keeps library layers');
+ok(document.querySelector('.grid .card'), 'clean mode keeps song cards');
+ok(text().includes('Deal more from my library'), 'clean mode keeps deal more');
+ok(text().includes('Deal more recommendations'), 'clean mode keeps rec deal button');
+click('[data-act="toggleClean"]');
+ok(document.querySelector('.tabs') && document.getElementById('songSearch'),
+  'shiny circle restores hidden options');
 // vibes tab: tap YES
 click('[data-act="tab"][data-id="vibes"]');
 ok(text().includes('Tap for YES'), 'vibes mechanic stated');
@@ -134,13 +179,57 @@ ok(document.getElementById('feedImage'), 'file input present');
 click('[data-act="layer"][data-id="tab"]');
 ok(document.querySelector('[data-act="layer"][data-id="tab"]').classList.contains('on'),
   'this-tab-only layer selectable');
-// end
+// end: reference collapsed default, new before library, tap toggles final
 click('[data-act="openEnd"]');
 ok(text().includes('Reference Songs'), 'end reference list');
-ok(text().includes('From your library') && text().includes('New for you'), 'end suggestion lists');
+ok(text().includes('New for you') && text().includes('More from your library'),
+  'end suggestion lists');
+const endOrder = [...document.querySelectorAll('.endHeader')].map(e => e.textContent);
+ok(endOrder[0].includes('Reference') && endOrder[1].includes('New for you') &&
+   endOrder[2].includes('More from your library'),
+  'end order: reference, new, library — ' + endOrder.join(' | '));
+ok(!document.querySelector('[data-end-list="reference"]'),
+  'reference collapsed by default');
+ok(document.querySelector('[data-end-list="new"] .endItem') &&
+   document.querySelector('[data-end-list="library"] .endItem'),
+  'new + library lists open with items');
+ok(document.querySelectorAll('[data-end-list="new"] .endItem').length >= 5,
+  'new list has scrollable suggestions');
 ok(text().includes('final playlist'), 'final count visible');
-click('[data-act="openEnd"] .trow, .trow');
-ok(text().includes('Like · in playlist'), 'like means in-playlist at journey end');
+// fixed play + refresh ON suggestion items
+ok(document.querySelector('[data-end-list="new"] .endItem [data-act="playSelected"]'),
+  'fixed Play button on suggestion item');
+ok(document.querySelector('[data-end-list="new"] .endItem [data-act="refreshEndOne"]'),
+  'fixed Refresh button on suggestion item');
+ok(document.querySelector('[data-act="refreshEnd"][data-id="new"]'),
+  'refresh list button stays');
+// tap item adds to final, untap removes
+const finalBefore = document.body.textContent.match(/(\d+) songs in the final playlist/)[1];
+click('[data-end-list="new"] .endMain');
+ok(document.querySelector('[data-end-list="new"] .endItem.inFinal'),
+  'tap suggestion adds to final (visual state)');
+ok(text().includes('in final playlist ✓'), 'in-final label shown');
+click('[data-end-list="new"] .endItem.inFinal .endMain');
+ok(!document.querySelector('[data-end-list="new"] .endItem.inFinal'),
+  'untap removes from final');
+// refresh one replaces that item
+const firstNew = document.querySelector('[data-end-list="new"] .trowTitle').textContent;
+click('[data-end-list="new"] [data-act="refreshEndOne"]');
+ok(document.querySelector('[data-end-list="new"] .trowTitle').textContent !== firstNew,
+  'refresh replaces the suggestion');
+// header collapses/expands; reference expands on tap
+click('[data-act="endHeader"][data-id="new"]');
+ok(!document.querySelector('[data-end-list="new"]'), 'header button hides list');
+click('[data-act="endHeader"][data-id="new"]');
+ok(document.querySelector('[data-end-list="new"]'), 'header button shows list again');
+click('[data-act="endHeader"][data-id="reference"]');
+ok(document.querySelector('[data-end-list="reference"] .endItem'),
+  'reference expands from header');
+// play fixed button opens modal, like in-playlist there
+click('[data-end-list="new"] [data-act="playSelected"]');
+ok(document.querySelector('.playerSheet iframe'), 'fixed Play opens modal player');
+ok(text().includes('Like · in playlist') || text().includes('Like ✓ · in playlist'),
+  'like means in-playlist at journey end');
 click('[data-act="playerLike"]');
 ok(text().includes('Liked — in final playlist'), 'end like keeps into final');
 click('[data-act="closePlayer"]');
@@ -151,7 +240,7 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.0.3 · 2026-12-29'), 'v3.0.3 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.0 · 2026-12-29'), 'v3.1.0 footer');
 
 // Hold-and-drag reorder: no arrows anywhere, drag persists.
 click('.mainNav [data-main="library"]');

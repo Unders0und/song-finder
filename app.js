@@ -812,12 +812,13 @@ function whyJourney(track, ctx) {
     }
   }
   if (ctx.country && countryMatch(track, ctx.country) > 0) bits.push(ctx.country);
-  if (!bits.length) bits.push(gs.slice(0, 2).join(' + ') || 'from your library center');
+  if (!bits.length) bits.push(gs.slice(0, 2).join(' + ') || 'close to your center');
   return bits.join(' · ');
 }
 /* Ranked pool with the hard fence: 'new' = outside his library only,
-   'library' = inside only, 'mixed' = both (each card labeled).
-   Reference/final/kicked songs never come back as suggestions. */
+   'library' = inside only, 'notLiked' = NOT in his liked songs (new
+   songs + playlist-only library songs, each card labeled honestly),
+   'mixed' = both. Reference/final/kicked never come back. */
 function recommendPool(tracks, ctx, section, journey, excludeIds) {
   const j = journey || {};
   const exclude = new Set(excludeIds || []);
@@ -827,7 +828,8 @@ function recommendPool(tracks, ctx, section, journey, excludeIds) {
   return tracks
     .filter(t => !exclude.has(t.id))
     .filter(t => section === 'new' ? !(t.saved || t.library)
-      : section === 'library' ? !!(t.saved || t.library) : true)
+      : section === 'library' ? !!(t.saved || t.library)
+      : section === 'notLiked' ? !t.saved : true)
     .map(t => ({ track: t, score: journeyScore(t, ctx) }))
     .sort((a, b) => b.score - a.score || a.track.title.localeCompare(b.track.title))
     .map(x => x.track);
@@ -853,6 +855,12 @@ function dealRanked(pool, seen, count, rng) {
     dealt.push(pick.t);
   }
   return dealt;
+}
+/* Spotify embed; autoplay=1 after an explicit tap (Play / Next / Prev).
+   Spotify/the browser may still require interaction inside the embed. */
+function spotifyEmbedUrl(id, autoplay) {
+  return 'https://open.spotify.com/embed/track/' + id +
+    '?utm_source=generator' + (autoplay ? '&autoplay=1' : '');
 }
 function addIdOnce(list, id) {
   const out = [...(list || [])];
@@ -904,7 +912,7 @@ if (typeof module !== 'undefined' && module.exports) {
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, toggleInList, closeGenres, nameSuggestions, countryMatch,
-    vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce };
+    vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl };
 }
 
 /* ---------------- Browser UI (Active Listening v3.0.3) ----------------
@@ -955,6 +963,8 @@ if (typeof document !== 'undefined') {
     shelfIds: [], recIds: [], recKey: '', endLib: [], endNew: [],
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     folderFilter: 'all', newFolder: '', newCollection: '',
+    selected: null, cardQuery: '', clean: false,
+    endOpen: { reference: false, new: true, library: true },
   };
 
   /* ---- album art (Spotify oEmbed, cached, initials placeholder) ---- */
@@ -1054,7 +1064,7 @@ if (typeof document !== 'undefined') {
   function dealRecs() {
     const key = state.tab + '|' + state.layer;
     const ctx = ctxFor(state.tab);
-    const pool = recommendPool(tracks, ctx, 'mixed', J(), state.shelfIds)
+    const pool = recommendPool(tracks, ctx, 'notLiked', J(), state.shelfIds)
       .filter(t => !store.neverIds.includes(t.id));
     let dealt = dealRanked(pool, J().seenRec, 6);
     if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 6); }
@@ -1072,9 +1082,9 @@ if (typeof document !== 'undefined') {
     const ctx = journeyContext(J(), null, byId, store.fedArt);
     const seen = [...state.endLib, ...state.endNew];
     state.endLib = dealRanked(recommendPool(tracks, ctx, 'library', J(), seen),
-      J().seenRec, 5).map(t => t.id);
+      J().seenRec, 8).map(t => t.id);
     state.endNew = dealRanked(recommendPool(tracks, ctx, 'new', J(),
-      [...seen, ...state.endLib]), J().seenRec, 5).map(t => t.id);
+      [...seen, ...state.endLib]), J().seenRec, 8).map(t => t.id);
     J().seenRec = [...new Set([...J().seenRec, ...state.endLib, ...state.endNew])];
     save();
   }
@@ -1092,11 +1102,17 @@ if (typeof document !== 'undefined') {
   }
 
   /* ---- shared pieces ---- */
-  /* Clean song cards/rows (v3.0.3): art, title, artist, origin only.
-     Tapping opens the player sheet, where Like / Kick / Later live. */
+  /* Clean song cards/rows: art, title, artist, origin only. Tapping a
+     card highlights it and Like/Kick/Later appear around it (side
+     depending on column) with Play below; Play opens the modal player. */
+  function originLabel(t) {
+    if (!t.saved && t.library) return 'In your playlists · not liked';
+    if (t.saved || t.library) return 'From your library';
+    return 'New for you';
+  }
   function playerAttrs(t, o) {
     const list = (o.listIds && o.listIds.length ? o.listIds : [t.id]).join(',');
-    return `data-act="openPlayer" data-id="${t.id}" data-context="${esc(o.from || o.context || 'library')}"` +
+    return `data-id="${t.id}" data-context="${esc(o.from || o.context || 'library')}"` +
       ` data-mode="${o.mode || 'reference'}" data-list="${esc(list)}"`;
   }
   function songStatus(t) {
@@ -1107,19 +1123,94 @@ if (typeof document !== 'undefined') {
     if (J().kicked[t.id]) bits.push('kicked');
     return bits.join(' · ');
   }
+  const isSelected = (t, o) => !!(state.selected && state.selected.id === t.id &&
+    state.selected.context === (o.from || o.context || 'library'));
+  /* Kick/Later sub-choices, shared by the selected card and the player. */
+  function songPanel(t, panel) {
+    if (!panel) return '';
+    if (panel === 'kick') return `<div class="playerPanel cardPanel" role="group" aria-label="Kick choices">
+        <button class="btnGhost full" data-act="kickDifferent">Different vibe…</button>
+        <button class="btnGhost full" data-act="kickHate">Hate it…</button>
+        <button class="btnGhost full" data-act="kickNeutral">Just deal another (no memory)</button>
+      </div>`;
+    if (panel === 'kickVibe') {
+      const words = [...new Set([...(t._genres || []), ...COMPASS_WORDS])].slice(0, 36);
+      return `<div class="playerPanel cardPanel" role="group" aria-label="Different vibe choices">
+        <p class="muted small">It floats toward what it actually sounds like:</p>
+        <div class="chipRow playerChips">${words.map(w =>
+          `<button class="chip small" data-act="kickToward" data-id="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+      </div>`;
+    }
+    if (panel === 'kickHate') return `<div class="playerPanel cardPanel" role="group" aria-label="Hate it scope">
+        <button class="btnGhost full" data-act="kickHateNow">Hate it for this playlist (right now)</button>
+        <button class="btnDanger full" data-act="kickHateNever">Hate it — never for me</button>
+      </div>`;
+    if (panel === 'later') return `<div class="playerPanel cardPanel" role="group" aria-label="Later choices">
+        <button class="btnGhost full" data-act="laterListen">${isLater(t.id) ? 'Listen later ✓ — tap to remove' : 'Listen later'}</button>
+        <button class="btnGhost full" data-act="laterPlaylist">Specific playlist…</button>
+      </div>`;
+    if (panel === 'laterPlaylist') {
+      const q = norm(state.player ? state.playerQuery : state.cardQuery);
+      const saved = store.savedPlaylists.filter(pl => !q || norm(pl.name).includes(q));
+      const spot = DATA.playlists.filter(pl => pl.name !== 'Liked Songs' &&
+        (!q || norm(playlistName(pl)).includes(q))).slice(0, 40);
+      const inputId = state.player ? 'playerPlSearch' : 'cardPlSearch';
+      return `<div class="playerPanel cardPanel" role="group" aria-label="Choose a playlist">
+        <input id="${inputId}" class="search" type="search" placeholder="Search playlists…"
+          value="${esc(state.player ? state.playerQuery : state.cardQuery)}" aria-label="Search playlists">
+        <div class="playerPlList">
+        ${saved.map(pl => `<button class="lrow" data-act="laterAddSaved" data-id="${pl.id}">
+          <span>${esc(pl.name || 'Untitled journey')}</span><span class="muted">app playlist</span></button>`).join('')}
+        ${spot.map(pl => `<button class="lrow" data-act="laterAddSpotify" data-id="${esc(pl.id)}">
+          <span>${esc(playlistName(pl))}</span><span class="muted">in app only</span></button>`).join('')}
+        ${!saved.length && !spot.length ? '<p class="muted">No playlists match.</p>' : ''}
+        </div>
+        <p class="muted small">Spotify playlists are a snapshot — adding here is local to
+        Active Listening and shows under “Added in app” on that playlist. Spotify itself is unchanged.</p>
+      </div>`;
+    }
+    return '';
+  }
+  function selectedActions(t, o) {
+    const sel = state.selected;
+    const liked = (o.mode === 'final') ? J().finalIds.includes(t.id)
+      : J().referenceIds.includes(t.id);
+    const likeLabel = o.mode === 'final'
+      ? (liked ? 'Like ✓' : 'Like') : (liked ? 'Like ✓' : 'Like');
+    return `<div class="cardSide" role="group" aria-label="Song actions">
+        <button class="playerAct${liked ? ' on' : ''}" data-act="cardLike"
+          aria-pressed="${liked}" aria-label="${o.mode === 'final' ? 'Like, in playlist' : 'Like, reference'}">${likeLabel}</button>
+        <button class="playerAct${sel.panel.startsWith('kick') ? ' on' : ''}" data-act="cardKick"
+          aria-expanded="${sel.panel.startsWith('kick')}">Kick</button>
+        <button class="playerAct${sel.panel.startsWith('later') ? ' on' : ''}" data-act="cardLater"
+          aria-expanded="${sel.panel.startsWith('later')}">Later</button>
+      </div>
+      <button class="cardPlay" data-act="playSelected" ${playerAttrs(t, o)}
+        aria-label="Play ${esc(t.title)}">▶ Play</button>
+      ${sel.status ? `<p class="cardStatus" role="status">${esc(sel.status)}</p>` : ''}
+      ${songPanel(t, sel.panel)}`;
+  }
   function songCard(t, opts) {
     const o = opts || {};
     const isRef = J().referenceIds.includes(t.id);
     const isFinal = J().finalIds.includes(t.id);
-    const badge = (t.saved || t.library) ? 'From your library' : 'New for you';
+    const badge = originLabel(t);
     const status = songStatus(t);
-    return `<button class="card${isRef || isFinal ? ' cardOn' : ''}" ${playerAttrs(t, o)}
-        aria-label="Play ${esc(t.title)} by ${esc(t.artist)}">
+    const sel = isSelected(t, o);
+    const side = (typeof o.index === 'number' && o.index % 3 === 2) ? 'side-left' : 'side-right';
+    return `<div class="cardWrap${sel ? ' sel ' + side : ''}">
+      <button class="card${isRef || isFinal ? ' cardOn' : ''}${sel ? ' highlighted' : ''}"
+        data-act="selectCard" ${playerAttrs(t, o)} aria-pressed="${sel}"
+        aria-label="${esc(t.title)} by ${esc(t.artist)}">
         ${artHtml('track', t.id, t.title, 'cardArt')}
-        <span class="cardTitle">${esc(t.title)}</span>
-        <span class="cardArtist">${esc(t.artist)}</span>
-        <span class="cardMeta">${o.meta ? esc(o.meta) : badge}${status ? ' · ' + esc(status) : ''}</span>
-      </button>`;
+        <span class="cardText">
+          <span class="cardTitle">${esc(t.title)}</span>
+          <span class="cardArtist">${esc(t.artist)}</span>
+          <span class="cardMeta">${o.meta ? esc(o.meta) : badge}${status ? ' · ' + esc(status) : ''}</span>
+        </span>
+      </button>
+      ${sel ? selectedActions(t, o) : ''}
+    </div>`;
   }
   function trackRow(t, opts) {
     const o = opts || {};
@@ -1127,12 +1218,17 @@ if (typeof document !== 'undefined') {
     const isFinal = J().finalIds.includes(t.id);
     const status = songStatus(t);
     const sub = [t.artist, o.meta || '', status].filter(Boolean).join(' · ');
-    return `<button class="trow${isRef || isFinal ? ' cardOn' : ''}" ${playerAttrs(t, o)}
-        aria-label="Play ${esc(t.title)} by ${esc(t.artist)}">
-      ${artHtml('track', t.id, t.title, 'rowArt')}
-      <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
-        <span class="trowSub">${esc(sub)}</span></span>
-    </button>`;
+    const sel = isSelected(t, o);
+    return `<div class="rowWrap${sel ? ' sel' : ''}">
+      <button class="trow${isRef || isFinal ? ' cardOn' : ''}${sel ? ' highlighted' : ''}"
+        data-act="selectCard" ${playerAttrs(t, o)} aria-pressed="${sel}"
+        aria-label="${esc(t.title)} by ${esc(t.artist)}">
+        ${artHtml('track', t.id, t.title, 'rowArt')}
+        <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
+          <span class="trowSub">${esc(sub)}</span></span>
+      </button>
+      ${sel ? `<div class="rowActionsBar">${selectedActions(t, o)}</div>` : ''}
+    </div>`;
   }
   function chip(word, map, kind) {
     const st = (map || {})[word];
@@ -1143,11 +1239,14 @@ if (typeof document !== 'undefined') {
   function recSection() {
     ensureDeals();
     const ctx = ctxFor(state.tab);
-    const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
-      .map(t => songCard(t, { meta: whyJourney(t, ctx), from: 'rec', listIds: state.recIds })).join('');
-    return `<section class="recs">
+    const cards = state.recIds.map((id, i) => byId.get(id)).filter(Boolean)
+      .map((t, i) => songCard(t, { index: i,
+        meta: whyJourney(t, ctx) + ' · ' + originLabel(t),
+        from: 'rec', listIds: state.recIds })).join('');
+    return `<section class="recs snapRecs" id="recSection">
       <div class="recHead">
-        <h3>Recommendations</h3>
+        <div><h3>Recommendations</h3>
+        <p class="muted small recSub">Not in your liked songs — new for you, or already in your playlists.</p></div>
         <div class="seg" role="tablist" aria-label="Recommendation layer">
           <button data-act="layer" data-id="full" aria-selected="${state.layer === 'full'}"
             class="${state.layer === 'full' ? 'on' : ''}">Full journey</button>
@@ -1266,7 +1365,7 @@ if (typeof document !== 'undefined') {
           data-ref="${pl.id}" data-label="${esc(playlistName(pl))}">Add to collection</button>
         <button class="btnGhost grow" data-act="journeyFromPlaylist" data-id="${pl.id}">Start journey here</button>
       </div>
-      <p class="muted small">Tap a song to play it. Like makes it a reference song for the journey.</p>
+      <p class="muted small">Tap a song — Like, Kick or Later appear around it. Like makes it a reference song.</p>
       ${(store.playlistAdds[pl.id] || []).length ? `<h3 class="sec">Added in app</h3>
         <p class="muted small">Added here in Active Listening — your Spotify playlist itself is unchanged (snapshot).</p>
         ${(store.playlistAdds[pl.id] || []).map(id => byId.get(id)).filter(Boolean)
@@ -1405,28 +1504,36 @@ if (typeof document !== 'undefined') {
     ensureDeals();
     const tabBody = { song: songTab, vibes: vibesTab, genre: genreTab,
       name: nameTab, image: imageTab }[state.tab]();
+    const portalBtn = `<button class="portalBtn" data-act="toggleClean"
+        aria-pressed="${state.clean}"
+        aria-label="${state.clean ? 'Show journey options' : 'Clean view — hide journey options'}">
+        <span class="portal" aria-hidden="true"></span></button>`;
+    if (state.clean) {
+      return `<div class="journeyHead cleanHead">${portalBtn}</div>
+        <div id="journeyBody"><section class="snapTop">${tabBody}</section>${recSection()}</div>`;
+    }
     return `<div class="journeyHead">
         <button class="backBtn" data-act="closeJourney">‹ Navigation</button>
-        <span class="portal" aria-hidden="true"></span>
+        ${portalBtn}
         <button class="finalBtn" data-act="openEnd">Playlist · ${J().finalIds.length}</button>
       </div>
       <div class="tabs" role="tablist" aria-label="Journey tabs">
         ${TABS.map(([k, label]) => `<button role="tab" data-act="tab" data-id="${k}"
           aria-selected="${state.tab === k}" class="${state.tab === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      <div id="journeyBody">${tabBody}${recSection()}</div>`;
+      <div id="journeyBody"><section class="snapTop">${tabBody}</section>${recSection()}</div>`;
   }
   function songTab() {
     const q = norm(state.query);
     let top = '';
     if (q) {
       const results = libraryTracks.filter(t => t._search.includes(q)).slice(0, 24);
-      top = `<div class="grid">${results.map(t =>
-        songCard(t, { from: 'search', listIds: results.map(x => x.id) })).join('')
+      top = `<div class="grid">${results.map((t, i) =>
+        songCard(t, { index: i, from: 'search', listIds: results.map(x => x.id) })).join('')
         || '<p class="muted">No library songs match.</p>'}</div>`;
     } else if (state.songLayer === 'filtered') {
       top = `<div class="grid">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
-        .map(t => songCard(t, { from: 'shelf', listIds: state.shelfIds })).join('')}</div>
+        .map((t, i) => songCard(t, { index: i, from: 'shelf', listIds: state.shelfIds })).join('')}</div>
         <button class="dealBtn" data-act="dealShelf">↻ Deal more from my library</button>`;
     } else if (state.songLayer === 'liked') {
       top = liked.slice(0, state.showCount).map(t => trackRow(t, { from: 'liked', listIds: liked.map(x => x.id) })).join('') +
@@ -1437,16 +1544,16 @@ if (typeof document !== 'undefined') {
       top = `<p class="muted">Your whole library — playlists, artists, genres, vibes, collections.</p>
         <button class="btnGhost full" data-act="goLibrary">Open Library</button>`;
     }
-    return `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
-        value="${esc(state.query)}" aria-label="Search your library">
+    return `${state.clean ? '' : `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
+        value="${esc(state.query)}" aria-label="Search your library">`}
       <div class="seg wide" role="tablist" aria-label="Library layers">
         ${[['filtered', 'Filtered'], ['liked', 'Liked, all'], ['playlists', 'Playlists'], ['library', 'Library']]
           .map(([k, label]) => `<button data-act="songLayer" data-id="${k}"
             aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      <p class="muted small">${state.songLayer === 'filtered' && !q
-        ? 'Your library, filtered by the journey. Tap a song to play it — Like, Kick or Later by the player. Deal more, no repeats.'
-        : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>
+      ${state.clean ? '' : `<p class="muted small">${state.songLayer === 'filtered' && !q
+        ? 'Your library, filtered by the journey. Tap a card — Like, Kick or Later appear around it, Play below. Deal more, no repeats.'
+        : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`}
       ${top}`;
   }
   function vibesTab() {
@@ -1473,8 +1580,8 @@ if (typeof document !== 'undefined') {
       return `<h3 class="sec">${esc(branch)}</h3><div class="chipRow">
         ${shown.map(g => chip(g, J().genres, 'genre')).join('')}</div>`;
     }).join('');
-    return `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
-        value="${esc(state.genreQuery)}" aria-label="Search genres">
+    return `${state.clean ? '' : `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
+        value="${esc(state.genreQuery)}" aria-label="Search genres">`}
       <p class="muted small">Tap for YES · hold for NO. Close genres gather around every tap.</p>
       ${closeBlocks}${branches}
       <h3 class="sec">Country</h3><div class="chipRow">
@@ -1527,15 +1634,46 @@ if (typeof document !== 'undefined') {
         <p class="muted small">Suggested first by labels matching this journey.</p>`
         : '<p class="muted small">Nothing fed yet. Images are stored on this device only, downscaled.</p>'}`;
   }
+  function endItem(t, section, listIds) {
+    const inFinal = J().finalIds.includes(t.id);
+    return `<div class="endItem${inFinal ? ' inFinal' : ''}">
+      <button class="endMain" data-act="endToggle" data-id="${t.id}"
+        aria-pressed="${inFinal}"
+        aria-label="${esc(t.title)} by ${esc(t.artist)}${inFinal ? ', in final playlist, tap to remove' : ', tap to add to final playlist'}">
+        ${artHtml('track', t.id, t.title, 'rowArt')}
+        <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
+          <span class="trowSub">${esc(t.artist)} · ${inFinal ? 'in final playlist ✓' : 'tap to add'}</span></span>
+      </button>
+      <button class="iconBtn endFixed" data-act="playSelected" ${playerAttrs(t,
+        { from: 'end-' + section, mode: 'final', listIds })}
+        aria-label="Play ${esc(t.title)}">▶</button>
+      ${section !== 'reference' ? `<button class="iconBtn endFixed" data-act="refreshEndOne"
+        data-id="${t.id}" data-section="${section}"
+        aria-label="Refresh this suggestion">↻</button>` : ''}
+    </div>`;
+  }
+  function endSection(section, title, ids, emptyText) {
+    const open = !!state.endOpen[section];
+    const tracks = ids.map(id => byId.get(id)).filter(Boolean);
+    return `<section class="endSection">
+      <div class="endHeadRow">
+        <button class="endHeader" data-act="endHeader" data-id="${section}"
+          aria-expanded="${open}">
+          <span>${esc(title)}</span>
+          <span class="muted">${tracks.length} ${open ? '▾' : '▸'}</span>
+        </button>
+        ${section !== 'reference' ? `<button class="chip small" data-act="refreshEnd"
+          data-id="${section}">↻ Refresh list</button>` : ''}
+      </div>
+      ${open ? `<div class="endList" data-end-list="${section}">
+        ${tracks.map(t => endItem(t, section, ids)).join('') ||
+          `<p class="muted endEmpty">${esc(emptyText)}</p>`}
+      </div>` : ''}
+    </section>`;
+  }
   function endView() {
     const art = store.fedArt.find(a => a.id === J().imageId);
     const finalTracks = J().finalIds.map(id => byId.get(id)).filter(Boolean);
-    const sugRow = (t, section) => `<div class="lrowWrap grow">
-      ${trackRow(t, { from: 'end-' + section, mode: 'final',
-        listIds: section === 'library' ? state.endLib : state.endNew })}
-      <button class="iconBtn" data-act="refreshEndOne" data-id="${t.id}" data-section="${section}"
-        aria-label="Refresh this suggestion">↻ Refresh</button>
-    </div>`;
     return `<button class="backBtn" data-act="backToJourney">‹ Back to the journey</button>
       <div class="detailHead">
         ${art ? `<img class="bigArt img" src="${art.dataUrl}" alt="">` : '<span class="portal big" aria-hidden="true"></span>'}
@@ -1544,22 +1682,19 @@ if (typeof document !== 'undefined') {
           .map(esc).join(' · ') || 'still finding its shape'}</p>
         <p class="muted"><b>${finalTracks.length}</b> songs in the final playlist</p></div>
       </div>
-      <h3 class="sec">Reference Songs — picked by you</h3>
-      <p class="muted small">Tap a song — Like puts it in the final playlist.</p>
-      ${J().referenceIds.map(id => byId.get(id)).filter(Boolean)
-        .map(t => trackRow(t, { from: 'reference', mode: 'final', listIds: J().referenceIds })).join('')
-        || '<p class="muted">None picked yet — the Song tab is where they come from.</p>'}
-      <div class="secRow"><h3 class="sec">From your library</h3>
-        <button class="chip small" data-act="refreshEnd" data-id="library">↻ Refresh list</button></div>
-      ${state.endLib.map(id => byId.get(id)).filter(Boolean).map(t => sugRow(t, 'library')).join('')}
-      <div class="secRow"><h3 class="sec">New for you</h3>
-        <button class="chip small" data-act="refreshEnd" data-id="new">↻ Refresh list</button></div>
-      ${state.endNew.map(id => byId.get(id)).filter(Boolean).map(t => sugRow(t, 'new')).join('')}
+      <p class="muted small">Tap a song to add it to the final playlist, tap again to remove it.
+      ▶ plays it, ↻ refreshes that suggestion.</p>
+      ${endSection('reference', 'Reference Songs', J().referenceIds,
+        'None picked yet — the Song tab is where they come from.')}
+      ${endSection('new', 'New for you', state.endNew,
+        'No fresh new songs right now — refresh the list.')}
+      ${endSection('library', 'More from your library', state.endLib,
+        'No fresh library suggestions right now — refresh the list.')}
       <h3 class="sec">Final playlist · ${finalTracks.length}</h3>
       ${finalTracks.length > 1 ? '<p class="muted small reorderHint">Hold and drag to reorder.</p>' : ''}
       ${finalTracks.length ? '<div data-reorder-list="final">' + finalTracks.map(t =>
         `<div data-reorder-item="${t.id}">${trackRow(t, { from: 'final', mode: 'final', listIds: J().finalIds })}</div>`).join('') + '</div>'
-        : '<p class="muted">Tap songs in the three lists above and Like the ones that belong.</p>'}
+        : '<p class="muted">Tap songs in the lists above to build the final playlist.</p>'}
       <div class="btnCol">
         <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
         <div class="btnRow">
@@ -1632,6 +1767,7 @@ if (typeof document !== 'undefined') {
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on);
     });
+    document.body.classList.toggle('cleanMode', !!(state.clean && state.journeyOpen && state.view.kind !== 'end'));
     hydrateArt();
     if (keepScroll) window.scrollTo(0, y);
     if (focusId) {
@@ -1663,7 +1799,7 @@ if (typeof document !== 'undefined') {
   function openPlayer(id, context, mode, listIds) {
     const list = (listIds && listIds.length ? listIds : [id]).filter(x => byId.has(x));
     state.player = { id, context: context || 'library', mode: mode || 'reference',
-      listIds: list.length ? list : [id], panel: '', status: '',
+      listIds: list.length ? list : [id], panel: '', status: '', autoplay: true,
       scrollY: window.scrollY || 0 };
     state.playerQuery = '';
     render(true);
@@ -1698,49 +1834,7 @@ if (typeof document !== 'undefined') {
       ? (liked ? 'Like ✓ · in playlist' : 'Like · in playlist')
       : (liked ? 'Like ✓ · reference' : 'Like · reference');
     const status = playerStatus(t);
-    let panel = '';
-    if (p.panel === 'kick') {
-      panel = `<div class="playerPanel" role="group" aria-label="Kick choices">
-        <button class="btnGhost full" data-act="kickDifferent">Different vibe…</button>
-        <button class="btnGhost full" data-act="kickHate">Hate it…</button>
-        <button class="btnGhost full" data-act="kickNeutral">Just deal another (no memory)</button>
-      </div>`;
-    } else if (p.panel === 'kickVibe') {
-      const words = [...new Set([...(t._genres || []), ...COMPASS_WORDS])].slice(0, 36);
-      panel = `<div class="playerPanel" role="group" aria-label="Different vibe choices">
-        <p class="muted small">It floats toward what it actually sounds like:</p>
-        <div class="chipRow playerChips">${words.map(w =>
-          `<button class="chip small" data-act="kickToward" data-id="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-      </div>`;
-    } else if (p.panel === 'kickHate') {
-      panel = `<div class="playerPanel" role="group" aria-label="Hate it scope">
-        <button class="btnGhost full" data-act="kickHateNow">Hate it for this playlist (right now)</button>
-        <button class="btnDanger full" data-act="kickHateNever">Hate it — never for me</button>
-      </div>`;
-    } else if (p.panel === 'later') {
-      panel = `<div class="playerPanel" role="group" aria-label="Later choices">
-        <button class="btnGhost full" data-act="laterListen">${isLater(t.id) ? 'Listen later ✓ — tap to remove' : 'Listen later'}</button>
-        <button class="btnGhost full" data-act="laterPlaylist">Specific playlist…</button>
-      </div>`;
-    } else if (p.panel === 'laterPlaylist') {
-      const q = norm(state.playerQuery);
-      const saved = store.savedPlaylists.filter(pl => !q || norm(pl.name).includes(q));
-      const spot = DATA.playlists.filter(pl => pl.name !== 'Liked Songs' &&
-        (!q || norm(playlistName(pl)).includes(q))).slice(0, 40);
-      panel = `<div class="playerPanel" role="group" aria-label="Choose a playlist">
-        <input id="playerPlSearch" class="search" type="search" placeholder="Search playlists…"
-          value="${esc(state.playerQuery)}" aria-label="Search playlists">
-        <div class="playerPlList">
-        ${saved.map(pl => `<button class="lrow" data-act="laterAddSaved" data-id="${pl.id}">
-          <span>${esc(pl.name || 'Untitled journey')}</span><span class="muted">app playlist</span></button>`).join('')}
-        ${spot.map(pl => `<button class="lrow" data-act="laterAddSpotify" data-id="${esc(pl.id)}">
-          <span>${esc(playlistName(pl))}</span><span class="muted">in app only</span></button>`).join('')}
-        ${!saved.length && !spot.length ? '<p class="muted">No playlists match.</p>' : ''}
-        </div>
-        <p class="muted small">Spotify playlists are a snapshot — adding here is local to
-        Active Listening and shows under “Added in app” on that playlist. Spotify itself is unchanged.</p>
-      </div>`;
-    }
+    const panel = songPanel(t, p.panel);
     return `<div class="sheetWrap playerWrap" data-act="playerBackdrop">
       <div class="sheet playerSheet" role="dialog" aria-label="Player: ${esc(t.title)}">
         <div class="playerHead">
@@ -1758,7 +1852,7 @@ if (typeof document !== 'undefined') {
         </div>
         ${panel}
         <iframe class="playerFrame" title="Spotify player" loading="lazy"
-          src="https://open.spotify.com/embed/track/${t.id}?utm_source=generator"
+          src="${spotifyEmbedUrl(t.id, p.autoplay)}"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
         <div class="playerNav">
           <button class="btnGhost grow" data-act="playerPrev" ${idx > 0 ? '' : 'disabled'}>‹ Prev</button>
@@ -1771,12 +1865,17 @@ if (typeof document !== 'undefined') {
       </div></div>`;
   }
   function playerKick(why, status) {
-    const p = state.player; if (!p) return;
+    const p = state.player || state.selected; if (!p) return;
     if (why === 'never') store.neverIds = addIdOnce(store.neverIds, p.id);
     doKick(p.id, p.context, why, true);
     p.panel = ''; p.status = status;
+    /* Kicked from a dealt grid: the card was replaced, so unhighlight. */
+    if (!state.player && (p.context === 'shelf' || p.context === 'rec')) {
+      state.selected = null; notice(status);
+    }
     save(); render(true);
   }
+  const activeSong = () => state.player || state.selected;
   function kickSheet(id, from) {
     const t = byId.get(id);
     const yes = [...statedWords(J().vibes, 'yes'), ...statedWords(J().genres, 'yes')];
@@ -1811,7 +1910,7 @@ if (typeof document !== 'undefined') {
     }
     if (state.recIds.includes(id)) {
       const ctx = ctxFor(state.tab);
-      const [next] = dealRanked(recommendPool(tracks, ctx, 'mixed', J(), state.shelfIds),
+      const [next] = dealRanked(recommendPool(tracks, ctx, 'notLiked', J(), state.shelfIds),
         J().seenRec, 1);
       state.recIds = state.recIds.map(x => x === id ? (next ? next.id : x) : x)
         .filter((x, i, a) => a.indexOf(x) === i);
@@ -1906,11 +2005,11 @@ if (typeof document !== 'undefined') {
     playerBackdrop: (el, ev) => { if (ev.target === el) closePlayer(); },
     playerPrev: () => { const p = state.player; if (!p) return;
       const i = p.listIds.indexOf(p.id);
-      if (i > 0) { p.id = p.listIds[i - 1]; p.panel = ''; p.status = ''; render(true); } },
+      if (i > 0) { p.id = p.listIds[i - 1]; p.panel = ''; p.status = ''; p.autoplay = true; render(true); } },
     playerNext: () => { const p = state.player; if (!p) return;
       const i = p.listIds.indexOf(p.id);
       if (i >= 0 && i < p.listIds.length - 1) {
-        p.id = p.listIds[i + 1]; p.panel = ''; p.status = ''; render(true); } },
+        p.id = p.listIds[i + 1]; p.panel = ''; p.status = ''; p.autoplay = true; render(true); } },
     playerLike: () => { const p = state.player; if (!p) return;
       if (p.mode === 'final') {
         J().finalIds = toggleInList(J().finalIds, p.id);
@@ -1923,35 +2022,67 @@ if (typeof document !== 'undefined') {
       p.panel = ''; save(); render(true); },
     playerKick: () => { const p = state.player; if (!p) return;
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
-    kickDifferent: () => { if (state.player) { state.player.panel = 'kickVibe'; render(true); } },
-    kickToward: el => { const p = state.player; if (!p) return;
+    kickDifferent: () => { const p = activeSong(); if (p) { p.panel = 'kickVibe'; render(true); } },
+    kickToward: el => { const p = activeSong(); if (!p) return;
       if (!isLater(p.id)) toggleLater(p.id, el.dataset.id);
       else { const x = store.listenLater.find(y => y.id === p.id); if (x) x.toward = el.dataset.id; }
       playerKick('different:' + el.dataset.id,
         'Kicked — floating toward ' + el.dataset.id); },
-    kickHate: () => { if (state.player) { state.player.panel = 'kickHate'; render(true); } },
+    kickHate: () => { const p = activeSong(); if (p) { p.panel = 'kickHate'; render(true); } },
     kickHateNow: () => playerKick('not-right-now', 'Kicked — hate it for this playlist'),
     kickHateNever: () => playerKick('never', 'Kicked — hate it, never for you'),
     kickNeutral: () => playerKick('', 'Kicked — just another deal, no memory'),
     playerLater: () => { const p = state.player; if (!p) return;
       p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
-    laterListen: () => { const p = state.player; if (!p) return;
+    laterListen: () => { const p = activeSong(); if (!p) return;
       toggleLater(p.id);
       p.status = isLater(p.id) ? 'Saved — listen later' : 'Removed from listen later';
       p.panel = ''; save(); render(true); },
-    laterPlaylist: () => { if (state.player) { state.player.panel = 'laterPlaylist'; render(true); } },
-    laterAddSaved: el => { const p = state.player; if (!p) return;
+    laterPlaylist: () => { const p = activeSong(); if (p) { p.panel = 'laterPlaylist'; render(true); } },
+    laterAddSaved: el => { const p = activeSong(); if (!p) return;
       const pl = store.savedPlaylists.find(x => x.id === el.dataset.id);
       if (!pl) return;
       pl.finalIds = addIdOnce(pl.finalIds, p.id);
       p.status = 'Added to “' + (pl.name || 'Untitled journey') + '” (app playlist)';
       p.panel = ''; save(); render(true); },
-    laterAddSpotify: el => { const p = state.player; if (!p) return;
+    laterAddSpotify: el => { const p = activeSong(); if (!p) return;
       const pl = DATA.playlists.find(x => x.id === el.dataset.id);
       if (!pl) return;
       store.playlistAdds[pl.id] = addIdOnce(store.playlistAdds[pl.id] || [], p.id);
       p.status = 'Added to “' + playlistName(pl) + '” in app only — Spotify unchanged';
       p.panel = ''; save(); render(true); },
+    selectCard: el => {
+      const id = el.dataset.id, context = el.dataset.context;
+      if (state.selected && state.selected.id === id &&
+          state.selected.context === context) state.selected = null;
+      else state.selected = { id, context, mode: el.dataset.mode,
+        listIds: (el.dataset.list || '').split(',').filter(Boolean),
+        panel: '', status: '' };
+      state.cardQuery = '';
+      render(true);
+    },
+    playSelected: el => openPlayer(el.dataset.id, el.dataset.context,
+      el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)),
+    cardLike: () => { const p = state.selected; if (!p) return;
+      if (p.mode === 'final') {
+        J().finalIds = toggleInList(J().finalIds, p.id);
+        p.status = J().finalIds.includes(p.id) ? 'Liked — in final playlist' : 'Removed from final playlist';
+      } else {
+        J().referenceIds = toggleInList(J().referenceIds, p.id);
+        if (J().referenceIds.includes(p.id)) delete J().kicked[p.id];
+        p.status = J().referenceIds.includes(p.id) ? 'Liked — reference song' : 'Reference removed';
+      }
+      p.panel = ''; save(); render(true); },
+    cardKick: () => { const p = state.selected; if (!p) return;
+      p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
+    cardLater: () => { const p = state.selected; if (!p) return;
+      p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
+    toggleClean: () => { state.clean = !state.clean; render(true);
+      if (state.clean) window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    endHeader: el => { const k = el.dataset.id;
+      state.endOpen[k] = !state.endOpen[k]; render(true); },
+    endToggle: el => { J().finalIds = toggleInList(J().finalIds, el.dataset.id);
+      save(); render(true); },
     door: el => {
       const k = el.dataset.id;
       if (k === 'build') openJourney('song');
@@ -1992,16 +2123,18 @@ if (typeof document !== 'undefined') {
       J().imageLabels = [...art.labels];
       statementsChanged(); render(true);
     },
-    openEnd: () => { state.view = { kind: 'end' }; dealEnd(); render(false); window.scrollTo(0, 0); },
+    openEnd: () => { state.view = { kind: 'end' }; state.selected = null;
+      state.endOpen = { reference: false, new: true, library: true };
+      dealEnd(); render(false); window.scrollTo(0, 0); },
     backToJourney: () => { state.view = { kind: 'journey' }; render(false); window.scrollTo(0, 0); },
     refreshEnd: el => {
       const ctx = journeyContext(J(), null, byId, store.fedArt);
       if (el.dataset.id === 'library')
         state.endLib = dealRanked(recommendPool(tracks, ctx, 'library', J(), state.endNew),
-          J().seenRec, 5).map(t => t.id);
+          J().seenRec, 8).map(t => t.id);
       else
         state.endNew = dealRanked(recommendPool(tracks, ctx, 'new', J(), state.endLib),
-          J().seenRec, 5).map(t => t.id);
+          J().seenRec, 8).map(t => t.id);
       J().seenRec = [...new Set([...J().seenRec, ...state.endLib, ...state.endNew])];
       save(); render(true);
     },
@@ -2030,6 +2163,7 @@ if (typeof document !== 'undefined') {
       save();
       state.journeyOpen = true;
       state.view = { kind: 'end' };
+      state.endOpen = { reference: false, new: true, library: true };
       dealEnd(); render(false); window.scrollTo(0, 0);
     },
     deleteSaved: el => {
@@ -2054,7 +2188,7 @@ if (typeof document !== 'undefined') {
       if (pl && !J().name) J().name = playlistName(pl);
       save(); openJourney('song');
       notice('Journey started from ' + (pl ? playlistName(pl) : 'playlist') +
-        ' — tap a song, then Like, to pick reference songs.');
+        ' — tap a card, then Like, to pick reference songs.');
     },
     journeyFromArtist: el => {
       const top = libraryTracks.filter(t => t.artist === el.dataset.id).slice(0, 3);
@@ -2268,7 +2402,17 @@ if (typeof document !== 'undefined') {
       return;
     }
     const el = ev.target.closest('[data-act]');
+    const keepSel = ['selectCard', 'cardLike', 'cardKick', 'cardLater',
+      'playSelected', 'kickDifferent', 'kickToward', 'kickHate', 'kickHateNow',
+      'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
+      'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
+      'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
+      'playerBackdrop', 'toggleClean', 'endToggle', 'endHeader',
+      'refreshEndOne', 'refreshEnd'];
+    if (state.selected && !ev.target.closest('.cardWrap, .rowWrap, .sheetWrap') &&
+        !(el && keepSel.includes(el.dataset.act))) state.selected = null;
     if (el && actions[el.dataset.act]) actions[el.dataset.act](el, ev);
+    else if (state.selected === null) render(true);
   });
   document.querySelectorAll('.mainNav button').forEach(b =>
     b.addEventListener('click', () => {
@@ -2281,7 +2425,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('input', ev => {
     const id = ev.target.id;
     if (!['libSearch', 'songSearch', 'genreSearch', 'journeyName', 'playerPlSearch',
-          'renamePl', 'newCollection'].includes(id)) return;
+          'renamePl', 'newCollection', 'cardPlSearch'].includes(id)) return;
     clearTimeout(inputTimer);
     inputTimer = setTimeout(() => {
       const v = ev.target.value;
@@ -2290,6 +2434,7 @@ if (typeof document !== 'undefined') {
       else if (id === 'genreSearch') state.genreQuery = v;
       else if (id === 'newCollection') { state.newCollection = v; return; }
       else if (id === 'playerPlSearch') state.playerQuery = v;
+      else if (id === 'cardPlSearch') state.cardQuery = v;
       else if (id === 'renamePl') {
         const pl = DATA.playlists.find(p => p.id === state.view.id);
         if (pl) {
@@ -2345,7 +2490,7 @@ if (typeof document !== 'undefined') {
   /* Swipe switches journey tabs. */
   let touchX = null, touchY = null;
   document.addEventListener('touchstart', ev => {
-    if (!state.journeyOpen || state.view.kind === 'end' || state.player ||
+    if (!state.journeyOpen || state.view.kind === 'end' || state.player || state.clean ||
         document.body.classList.contains('dragLock')) return;
     touchX = ev.touches[0].clientX; touchY = ev.touches[0].clientY;
   }, { passive: true });
