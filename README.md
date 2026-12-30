@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.11 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.12 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -95,7 +95,8 @@ Reference panel with momentum; it never makes the panel taller.
 **Recommendations are viewed through lens tabs** — reference tabs are
 where Andrew states things, lens tabs are how he looks at the results,
 focusing only on what matters now. **Journey is the camera lens**
-(barrel, focus ring, clear glass, always largest); **Songs / Vibes /
+(glossy black concentric lens, white/silver outer ring, deep
+center glass highlight, always largest); **Songs / Vibes /
 Genre / Name / Image are colored lens filters** (amber / violet /
 teal / rose / blue tinted glass in a knurled ring). Every scroll
 down to Recommendations lands with the tabs **side by side revealed
@@ -115,14 +116,20 @@ no filter screwed on. Cycling wraps forever
 but only the glass rotates during screw/unscrew, so labels
 never spin and always stay upright. Tapping the tabs area reveals the tab list
 once again; tapping a revealed filter screws it on. Swiping
-sideways swipes through the **filters only** — Journey and the
-page/grid never slide; on tab change the grid refocuses
-blur->sharp (focus pull) under a discrete **circular** vignette
-in the filter's tint (Journey clear/neutral). Swipe down from ANY reference tab lands
+sideways swipes through the **filters only**, in **front** of
+the Journey lens — Journey and the page/grid never slide. The
+candidate is **continuous**: finger position decides, dragging
+past one filter makes the next the candidate, release snaps the
+nearest screwed on (balanced outgoing/incoming timing from the
+release position). On tab change the grid refocuses blur->sharp
+(focus pull) under a huge discrete **circular** vignette centered
+on the grid in the filter's tint (Journey clear/silver); cards
+and especially the **NEW** indicator take the tint too. Buttons
+read **refresh reference** / **refresh recommendations**. Swipe down from ANY reference tab lands
 on the **Journey camera lens** (everything stated combined — same
 pool/context as final New for you). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference
-tabs, or changing statements, never redeals — only **Deal more
+tabs, or changing statements, never redeals — only **refresh
 recommendations** refreshes that lens, using current statements.
 Every bottom grid is genuinely-new only (hard fence above); library
 songs appear as recommendations only at the journey end, under

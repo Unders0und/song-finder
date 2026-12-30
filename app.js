@@ -820,6 +820,24 @@ const REC_LENSES = [['journey', 'Journey'], ['song', 'Songs'],
 function lensContextTab(lens) {
   return !lens || lens === 'journey' ? null : lens;
 }
+/* Continuous lens swipe (v3.3.12, Andrew): finger position on the
+   linear track decides the candidate continuously — dragging past
+   one filter (86px slot) makes the NEXT filter the candidate, so
+   any lens can be positioned on the camera by continuing the
+   motion. Release snaps the nearest candidate screwed on; a flick
+   projects the drag a little further. */
+const LENS_SLOT_PX = 86;
+function lensStepsForDrag(dx, vx) {
+  const proj = Math.max(-70, Math.min(70, (vx || 0) * 70));
+  return Math.round(-(dx + proj) / LENS_SLOT_PX);
+}
+function lensCandidateLens(activeLens, dx, vx) {
+  const i = REC_LENSES.findIndex(([k]) => k === activeLens);
+  if (i < 0) return activeLens;
+  const steps = lensStepsForDrag(dx, vx);
+  return REC_LENSES[((i + steps) % REC_LENSES.length +
+    REC_LENSES.length) % REC_LENSES.length][0];
+}
 /* The statement context recommendations score against. tab=null is the
    full journey (Journey lens); a tab name is that lens only. */
 function journeyContext(journey, tab, byId, fedArt) {
@@ -1126,7 +1144,8 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
-    cardTapAction, portalCharge, PORTAL_HUES, END_SECTIONS, REC_LENSES, lensContextTab,
+    cardTapAction, portalCharge, PORTAL_HUES, END_SECTIONS, REC_LENSES, lensContextTab, LENS_SLOT_PX,
+    lensStepsForDrag, lensCandidateLens,
     journeyHasProgress, PANEL_NAMES, panelResistance,
     panelSwitchThreshold, panelSwitchDecision, panelReleaseTarget,
     tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
@@ -1472,9 +1491,9 @@ if (typeof document !== 'undefined') {
     save();
   }
   /* Frozen per lens (v3.3.3): each lens keeps its dealt set until
-     Deal more recommendations is tapped ON THAT LENS. Switching
+     refresh recommendations is tapped ON THAT LENS. Switching
      lenses or reference tabs, and changing statements, never
-     redeal. Deal more uses current statements for that lens. */
+     redeal. Refresh uses current statements for that lens. */
   function dealRecs(lens) {
     const l = lens || state.recLens;
     const ctx = ctxForLens(l);
@@ -1522,12 +1541,17 @@ if (typeof document !== 'undefined') {
   }
   function lensFromOffset(lens, anim) {
     if (!anim) return null;
+    /* Continuous swipe: animate from the ACTUAL finger position at
+       release, so the snap is only the residual distance and the
+       outgoing/incoming timing stays balanced (v3.3.12). */
+    if (anim.fromPositions && anim.fromPositions[lens] !== undefined)
+      return anim.fromPositions[lens];
     const i = REC_LENSES.findIndex(([k]) => k === lens);
     if (anim.fromRevealed) return LENS_REVEALED_OFFSETS[i];
     if (lens === anim.from) return 0; /* was screwed on center */
     return lensSlotOffset(lens, anim.from);
   }
-  function switchRecLens(lens, dir) {
+  function switchRecLens(lens, dir, animExtra) {
     if (!REC_LENSES.some(([k]) => k === lens)) return;
     const fromI = REC_LENSES.findIndex(([k]) => k === state.recLens);
     const toI = REC_LENSES.findIndex(([k]) => k === lens);
@@ -1540,8 +1564,8 @@ if (typeof document !== 'undefined') {
     }
     state.lensAnimDir = d;
     if (lens !== state.recLens) state.lensFocus = 1;
-    state.lensScrewAnim = { from: state.recLens, to: lens,
-      fromRevealed: state.lensRevealed, dir: d || 1 };
+    state.lensScrewAnim = Object.assign({ from: state.recLens, to: lens,
+      fromRevealed: state.lensRevealed, dir: d || 1 }, animExtra || {});
     state.recLens = lens;
     state.lensRevealed = false;
     state.selected = null;
@@ -1572,7 +1596,7 @@ if (typeof document !== 'undefined') {
     return true;
   }
   /* Statements feed the Reference shelf + final; lens sets stay
-     frozen until Deal more on that lens (v3.3.3). */
+     frozen until refresh on that lens (v3.3.3). */
   function statementsChanged() { dealShelf(); save(); }
   /* ---- final stacked magic cards (v3.3.0) ----
      New for you (full journey, 8, ALL selected by default) /
@@ -1840,7 +1864,7 @@ if (typeof document !== 'undefined') {
     const focus = state.lensFocus;
     state.lensAnimDir = 0;
     state.lensFocus = 0;
-    /* Lens tabs (v3.3.11, Andrew): Journey is the
+    /* Lens tabs (v3.3.12, Andrew): glossy Journey camera lens; Journey is the
        camera lens itself and stays FIXED in the center in
        centered mode (barrel + clear glass, always largest);
        Songs/Vibes/Genre/Name/Image are colored filters in an
@@ -1928,7 +1952,7 @@ if (typeof document !== 'undefined') {
       lensBarInner = `<div class="lensCarousel" data-active="${state.recLens}">` +
         sideFilters + journeyBtn + screwed + '</div>';
     }
-    return `<section class="recs snapRecs" id="recSection" aria-label="Recommendations">
+    return `<section class="recs snapRecs tint-${state.recLens}" id="recSection" aria-label="Recommendations">
       <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} ${lensKind}</h3>
         <span class="newPill headPill">NEW</span></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
@@ -1936,7 +1960,7 @@ if (typeof document !== 'undefined') {
       </div>
       <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
-        <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
+        <button class="dealBtn" data-act="dealRecs">↻ refresh recommendations</button>
       </div>
     </section>`;
   }
@@ -2239,7 +2263,7 @@ if (typeof document !== 'undefined') {
     } else if (state.songLayer === 'filtered') {
       top = `<div class="grid gridFit">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
         .map((t, i) => songCard(t, { index: i, from: 'shelf', listIds: state.shelfIds })).join('')}</div>
-        <button class="dealBtn" data-act="dealShelf">↻ Deal more from my library</button>`;
+        <button class="dealBtn" data-act="dealShelf">↻ refresh reference</button>`;
     } else if (state.songLayer === 'liked') {
       top = liked.slice(0, state.showCount).map(t => trackRow(t, { from: 'liked', listIds: liked.map(x => x.id) })).join('') +
         (liked.length > state.showCount ? '<button class="dealBtn" data-act="showMore">Show more</button>' : '');
@@ -4277,7 +4301,7 @@ if (typeof document !== 'undefined') {
         !(el && keepSel.includes(el.dataset.act))) state.selected = null;
     /* v3.3.8: revealed tabs stay revealed until a switch centers
        the carousel or the tabs area is tapped again — tapping
-       elsewhere (cards, Deal more) does not collapse them. */
+       elsewhere (cards, refresh) does not collapse them. */
     if (el && actions[el.dataset.act]) actions[el.dataset.act](el, ev);
     else if (state.selected === null) render(true);
   }
@@ -4585,37 +4609,123 @@ if (typeof document !== 'undefined') {
     const cur = mode === 'lens' ? state.recLens : state.tab;
     const i = list.findIndex(([k]) => k === cur);
     const dir = dx < 0 ? 1 : -1;
-    /* Lens carousel is infinite: preview wraps around the cycle. */
-    const next = Math.abs(dx) > 24
-      ? (mode === 'lens'
-        ? list[(i + dir + list.length) % list.length]
-        : list[i + dir]) : null;
+    /* Lens candidate is CONTINUOUS (v3.3.12): whichever filter the
+       finger has brought nearest the camera is the candidate —
+       dragging past Vibes makes Genre the candidate. */
+    const next = mode === 'lens'
+      ? (Math.abs(dx) > 12
+        ? [lensCandidateLens(cur, dx, 0)] : null)
+      : (Math.abs(dx) > 24 ? list[i + dir] : null);
     document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
       .forEach(b => {
       b.classList.toggle('swipeTarget',
         !!next && b.dataset.id === next[0]);
     });
   }
-  /* Lens carousel under the finger (v3.3.9): Journey camera
-     lens stays fixed center; side filters follow the swipe
-     around it and the screwed-on filter leans/starts to
-     unscrew. Revealed row follows too and collapses into the
-     centered carousel on commit. Grid never moves. */
-  function setLensDragX(dx) {
+  /* Lens track under the finger (v3.3.12, Andrew): filters slide
+     on the linear infinite track IN FRONT of the fixed Journey
+     camera lens (never behind it), following the finger 1:1.
+     The candidate is continuous: drag past one filter and the
+     next is nearest the camera. From the revealed landing row
+     the track morphs into centered geometry as the drag grows,
+     so Journey settles center and filters pass across its front.
+     Each label rides under its own lens, upright (only glass
+     rotates/scales with proximity to center). Grid never moves. */
+  function lensDragPositions(dx) {
     const bar = document.querySelector('.lensBar');
-    if (!bar) return;
+    if (!bar) return null;
+    const active = bar.dataset.lens;
+    const revealed = bar.dataset.mode === 'revealed';
+    const morph = revealed ? Math.min(1, Math.abs(dx) / 90) : 1;
+    const positions = {};
+    REC_LENSES.forEach(([k], i) => {
+      if (k === 'journey') {
+        positions[k] = revealed
+          ? LENS_REVEALED_OFFSETS[i] * (1 - morph) : 0;
+        return;
+      }
+      const slot = k === active ? 0 : lensSlotOffset(k, active);
+      const centeredPos = slot + dx;
+      positions[k] = revealed
+        ? (LENS_REVEALED_OFFSETS[i] + dx) * (1 - morph) +
+          centeredPos * morph
+        : centeredPos;
+    });
+    return { positions, morph, active, revealed,
+      candidate: lensCandidateLens(active, dx, 0) };
+  }
+  function setLensDragX(dx, sw) {
+    const bar = document.querySelector('.lensBar');
+    if (!bar) return null;
     bar.classList.remove('lensSpring');
+    bar.classList.add('lensDragging');
+    bar.classList.toggle('candidateFilter',
+      lensCandidateLens(bar.dataset.lens, dx, 0) !== 'journey');
+    const info = lensDragPositions(dx);
+    if (!info) return null;
+    /* Layout centers + resting translate captured once at drag
+       start (before --lensDrag moves anything), so each pill's
+       inline translate keeps its -50% baseline and lands its
+       center exactly on the desired track position. */
+    if (sw && !sw.lensLayout) {
+      const barR = bar.getBoundingClientRect();
+      const cx = barR.left + barR.width / 2;
+      sw.lensLayout = {};
+      bar.querySelectorAll('.lensPill').forEach(b => {
+        const r = b.getBoundingClientRect();
+        const g = b.querySelector('.lensGlass');
+        const m = new DOMMatrixReadOnly(
+          getComputedStyle(b).transform);
+        sw.lensLayout[b.dataset.id] = {
+          center: (r.left + r.width / 2) - cx,
+          tx: m.e,
+          glass: g ? g.offsetWidth : 40 };
+      });
+    }
     bar.style.setProperty('--lensDrag',
       Math.round(dx * 100) / 100 + 'px');
-    bar.style.setProperty('--lensDragDeg',
-      Math.round(dx * 0.15 * 100) / 100 + 'deg');
+    bar.querySelectorAll('.lensPill').forEach(b => {
+      const k = b.dataset.id;
+      const pos = info.positions[k];
+      if (pos === undefined) return;
+      const layout = sw && sw.lensLayout && sw.lensLayout[k];
+      const base = layout ? layout.center : 0;
+      const tx = layout ? layout.tx : 0;
+      b.style.transform = 'translateX(' +
+        Math.round((tx + pos - base) * 100) / 100 + 'px)';
+      if (k === 'journey') { b.style.zIndex = '3'; return; }
+      /* In FRONT of the camera: nearer center = higher, bigger,
+         brighter; glass turns as it screws across the front. */
+      const prox = Math.max(0, 1 - Math.abs(pos) / LENS_SLOT_PX);
+      b.style.zIndex = String(10 + Math.round(prox * 10));
+      b.style.opacity = String(
+        Math.round((0.45 + 0.55 * Math.max(prox,
+          1 - Math.abs(pos) / (LENS_SLOT_PX * 2.4))) * 100) / 100);
+      const baseGlass = layout ? layout.glass : 40;
+      const targetGlass = 40 + 14 * prox;
+      b.style.setProperty('--glassScale',
+        String(Math.round(targetGlass / baseGlass * 1000) / 1000));
+      b.style.setProperty('--glassDeg',
+        Math.round(Math.max(-50, Math.min(50,
+          pos / LENS_SLOT_PX * 45)) * 10) / 10 + 'deg');
+    });
+    if (sw) { sw.lensPositions = info.positions;
+      sw.lensCandidate = info.candidate; }
+    return info;
   }
   function clearLensDragX(spring) {
     const bar = document.querySelector('.lensBar');
     if (!bar) return;
     if (spring) bar.classList.add('lensSpring');
+    bar.classList.remove('lensDragging','candidateFilter');
     bar.style.setProperty('--lensDrag', '0px');
     bar.style.setProperty('--lensDragDeg', '0deg');
+    bar.querySelectorAll('.lensPill').forEach(b => {
+      b.style.transform = ''; b.style.zIndex = '';
+      b.style.opacity = '';
+      b.style.removeProperty('--glassScale');
+      b.style.removeProperty('--glassDeg');
+    });
   }
   document.addEventListener('pointerdown', ev => {
     tabSwipe = null;
@@ -4661,8 +4771,10 @@ if (typeof document !== 'undefined') {
     /* Lens carousel wraps forever — no edge resistance. */
     const atEdge = sw.mode !== 'lens' &&
       ((i === 0 && dx > 0) || (i === list.length - 1 && dx < 0));
-    sw.dx = dx * (atEdge ? 0.18 : 0.5); /* in-place, tab-like */
-    if (sw.mode === 'lens') setLensDragX(sw.dx * 2);
+    /* Lens track follows the finger 1:1 (continuous candidate);
+       reference tabs keep the in-place tab-like half drag. */
+    sw.dx = sw.mode === 'lens' ? dx : dx * (atEdge ? 0.18 : 0.5);
+    if (sw.mode === 'lens') setLensDragX(sw.dx, sw);
     else setTabContentX(sw.dx, undefined, sw.mode);
     previewSwipePill(dx, sw.mode);
   }, { passive: false });
@@ -4683,28 +4795,27 @@ if (typeof document !== 'undefined') {
       const cur = sw.mode === 'lens' ? state.recLens : state.tab;
       const i = list.findIndex(([k]) => k === cur);
       const dir = sw.dx < 0 ? 1 : -1;
-      const next = sw.mode === 'lens'
-        ? list[(i + dir + list.length) % list.length]
-        : list[i + dir];
+      if (sw.mode === 'lens') {
+        /* Release snaps the NEAREST candidate screwed on — however
+           many filters the finger passed. Animation starts from
+           the actual release positions, so outgoing leaves and
+           incoming arrives with the same residual timing. */
+        const candidate = type === 'pointercancel' ? cur
+          : lensCandidateLens(cur, sw.dx, vx);
+        if (candidate === cur) { clearLensDragX(true); return; }
+        const steps = lensStepsForDrag(sw.dx, vx);
+        switchRecLens(candidate, steps > 0 ? 1 : -1,
+          { fromPositions: sw.lensPositions || null });
+        render(true);
+        return;
+      }
+      const next = list[i + dir];
       const commit = type !== 'pointercancel' && next &&
         (Math.abs(sw.dx) > 34 ||
          (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35));
       if (!commit) {
-        if (sw.mode === 'lens') {
-          /* Filters spring back around fixed Journey; grid still. */
-          clearLensDragX(true);
-          return;
-        }
         animateTabContentX(sw.dx, 0, 220,
           () => setTabContentX(0, '', sw.mode), sw.mode);
-        return;
-      }
-      if (sw.mode === 'lens') {
-        /* Commit: next filter screws onto fixed Journey center,
-           previous unscrews to its side slot; grid refocuses
-           blur->sharp (lensFocus drives .lensFocusIn). */
-        switchRecLens(next[0], dir);
-        render(true);
         return;
       }
       const outX = dir * -44;

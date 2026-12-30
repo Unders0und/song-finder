@@ -646,7 +646,7 @@ to{opacity:1;transform:none}}
 .tabPanel.tabIn,.seg.wide.unfolded.stripeOpen,
 .seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}
 
-/* ---- v3.3.11 lens tabs: Journey camera lens FIXED center,
+/* ---- v3.3.12 lens tabs: Journey camera lens FIXED center,
    colored filters screw/unscrew in an infinite side carousel;
    landing/tap-area reveals all side by side. Screwed filter is
    CONCENTRIC with the Journey glass (same icon box, grid-
@@ -665,7 +665,7 @@ mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 /* Soft center glow behind the fixed Journey lens. */
 .lensBar.centered::before{content:"";position:absolute;left:50%;top:34px;
 width:104px;height:104px;transform:translate(-50%,-50%);border-radius:50%;
-background:radial-gradient(circle,rgba(183,156,255,.16),transparent 68%);
+background:radial-gradient(circle,rgba(225,233,244,.15),transparent 68%);
 pointer-events:none}
 .lensBar.revealed{-webkit-mask-image:none;mask-image:none}
 /* Revealed: all tabs side by side in order (landing default). */
@@ -696,7 +696,7 @@ to{transform:translateX(var(--lensDrag))}}
    center lens — never orbiting around the camera. */
 .lensCarousel{position:absolute;left:0;right:0;top:0;height:90px}
 .lensCarousel .lensPill{position:absolute;top:0;left:50%}
-.lensPill.sideFilter{width:58px;z-index:2;
+.lensPill.sideFilter{width:58px;z-index:5;
 transform:translateX(calc(-50% + var(--slotX,0px) + var(--lensDrag)))}
 .lensPill.sideFilter.dist1{opacity:.82}
 .lensPill.sideFilter.dist2{opacity:.52}
@@ -708,42 +708,45 @@ transform:translateX(calc(-50% + var(--slotX,0px) + var(--lensDrag)))}
 .lensPill.centerLens{width:84px;z-index:3;
 transform:translateX(-50%)} /* Journey NEVER moves */
 .lensPill.centerLens.underFilter{opacity:1}
-.lensPill.screwedFilter{width:84px;z-index:4;
-transform:translateX(calc(-50% + var(--lensDrag)*.35))}
-/* Drag rotation belongs to the glass only, never the label. */
-.lensPill.screwedFilter .lensGlass{transform:rotate(var(--lensDragDeg))}
-.lensBar.lensSpring .lensPill.sideFilter,
-.lensBar.lensSpring .lensPill.screwedFilter,
-.lensBar.lensSpring.revealed .lensPill{
+.lensPill.screwedFilter{width:84px;z-index:6;
+transform:translateX(calc(-50% + var(--lensDrag)))}
+/* Drag rotation/scale belongs to the glass only, never the
+   label. Filters pass IN FRONT of the Journey lens (z 5-6 vs
+   Journey z 3), growing/brightening as they near center. */
+.lensBar.lensDragging .lensPill{transition:none}
+.lensBar.lensDragging .filterLens .lensGlass{
+transform:rotate(var(--glassDeg,0deg)) scale(var(--glassScale,1));
+transition:none}
+.lensBar.lensSpring .lensPill{
 transition:transform .26s cubic-bezier(.2,.9,.3,1.15),opacity .3s ease}
 /* Screw / unscrew / carousel adjusting animations. The button
    (glass + its bottom label) only translates horizontally;
    scale/rotation is on .lensGlass alone, so the label travels
    with its lens while staying upright — it never spins. */
 .lensPill.screwedFilter.screwIn{
-animation:filterScrewIn .58s cubic-bezier(.2,.85,.25,1.08)}
+animation:filterScrewIn .42s cubic-bezier(.2,.85,.25,1.08)}
 @keyframes filterScrewIn{
 0%{transform:translateX(calc(-50% + var(--fromDelta,0px)));opacity:.35}
 55%{opacity:1}
 100%{transform:translateX(-50%);opacity:1}}
 .lensPill.screwedFilter.screwIn .lensGlass{
-animation:filterGlassScrewIn .58s cubic-bezier(.2,.85,.25,1.08)}
+animation:filterGlassScrewIn .42s cubic-bezier(.2,.85,.25,1.08)}
 @keyframes filterGlassScrewIn{
-0%{transform:scale(.85) rotate(calc(var(--screwDir,1)*-90deg))}
+0%{transform:scale(.92) rotate(calc(var(--screwDir,1)*-40deg))}
 100%{transform:scale(1) rotate(0deg)}}
 .lensPill.sideFilter.unscrewOut{
-animation:filterUnscrewOut .58s cubic-bezier(.2,.85,.25,1.05)}
+animation:filterUnscrewOut .42s cubic-bezier(.2,.85,.25,1.05)}
 @keyframes filterUnscrewOut{
 0%{transform:translateX(calc(-50% + var(--slotX,0px) +
  var(--fromDelta,0px)));opacity:1}
 100%{transform:translateX(calc(-50% + var(--slotX,0px)))}}
 .lensPill.sideFilter.unscrewOut .lensGlass{
-animation:filterGlassUnscrewOut .58s cubic-bezier(.2,.85,.25,1.05)}
+animation:filterGlassUnscrewOut .42s cubic-bezier(.2,.85,.25,1.05)}
 @keyframes filterGlassUnscrewOut{
-0%{transform:scale(1.18) rotate(calc(var(--screwDir,1)*90deg))}
+0%{transform:scale(1.1) rotate(calc(var(--screwDir,1)*40deg))}
 100%{transform:scale(1) rotate(0deg)}}
 .lensPill.sideFilter.carouselMove{
-animation:filterCarouselMove .52s cubic-bezier(.2,.9,.25,1.05)}
+animation:filterCarouselMove .42s cubic-bezier(.2,.9,.25,1.05)}
 @keyframes filterCarouselMove{
 from{transform:translateX(calc(-50% + var(--slotX,0px) +
  var(--fromDelta,0px)));opacity:.4}
@@ -759,11 +762,11 @@ color:var(--filter);font-size:10.5px;font-weight:700;
 letter-spacing:-.01em;text-align:center;opacity:.72;
 pointer-events:none;transform:none;
 transition:opacity .25s ease,color .25s ease}
-.lensLabel.journeyLabel{font-size:12px;color:#d9ccff;opacity:.9}
+.lensLabel.journeyLabel{font-size:12px;color:#eef2f7;opacity:.95}
 .lensPill.on .lensLabel{color:#fff;opacity:1;
 text-shadow:0 0 10px var(--filterSoft,rgba(183,156,255,.85))}
 .lensPill.journeyLens.on .lensLabel{
-text-shadow:0 0 10px rgba(183,156,255,.85)}
+text-shadow:0 0 10px rgba(235,240,248,.8)}
 .lensPill.centerLens.underFilter .lensLabel{opacity:0}
 .lensPill.swipeTarget .lensLabel{color:#fff;opacity:1}
 /* Filter tints: Songs amber, Vibes violet, Genre teal, Name
@@ -793,33 +796,43 @@ background:
  radial-gradient(circle at 38% 32%,var(--filter),var(--filterSoft) 62%,rgba(8,6,14,.65) 100%);
 box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.65),inset 0 0 10px rgba(0,0,0,.45);
 transition:transform .55s cubic-bezier(.2,.8,.25,1)}
-/* Journey camera lens: barrel, knurled focus ring, engraved
-   ticks, clear glass over aperture. Always largest (60px). */
-.lensPill.journeyLens .lensGlass{width:60px;height:60px;opacity:.9;
-filter:saturate(.9) brightness(1)}
+/* Journey camera lens (v3.3.12, Andrew's glossy lens icon):
+   white/silver outer ring, black concentric rings, gray gradient
+   ring, deep black center glass with a glossy top highlight.
+   Clean and icon-like; always largest (60px), fixed center. */
+.lensPill.journeyLens .lensGlass{width:60px;height:60px;opacity:.96;
+filter:none}
 .lensGlass.cameraLens{
 background:
- radial-gradient(circle at 32% 24%,rgba(255,255,255,.95),rgba(255,255,255,.16) 20%,transparent 36%),
- radial-gradient(circle,#050409 0 30%,#1b1430 31% 44%,#0a0716 45% 58%,transparent 59%),
- repeating-conic-gradient(from 0deg,#55555f 0deg 4deg,#131318 4deg 9deg);
-border:2px solid rgba(230,220,255,.55);
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.10),
- inset 0 0 14px rgba(0,0,0,.9),0 0 16px rgba(183,156,255,.32),0 2px 8px rgba(0,0,0,.55)}
-.lensGlass.cameraLens::before{content:"";position:absolute;inset:7%;border-radius:50%;
-background:repeating-conic-gradient(from -90deg,rgba(255,255,255,.85) 0deg 2deg,transparent 2deg 30deg);
--webkit-mask-image:radial-gradient(circle,transparent 0 76%,#000 77% 88%,transparent 89%);
-mask-image:radial-gradient(circle,transparent 0 76%,#000 77% 88%,transparent 89%)}
-.lensGlass.cameraLens::after{content:"";position:absolute;left:50%;top:2px;
-width:5px;height:5px;margin-left:-2.5px;border-radius:50%;
-background:#ff5a5a;box-shadow:0 0 5px rgba(255,90,90,.9)}
-.lensGlass.cameraLens i{position:absolute;inset:24%;border-radius:50%;
-background:repeating-conic-gradient(from 12deg,
- rgba(205,187,255,.38) 0deg 14deg,rgba(0,0,0,.78) 14deg 45deg);
-box-shadow:inset 0 0 0 2px rgba(0,0,0,.85),inset 0 0 8px #000;
-transition:transform .55s cubic-bezier(.2,.8,.25,1)}
-.lensGlass.cameraLens i::after{content:"";position:absolute;inset:33%;border-radius:50%;
-background:radial-gradient(circle at 38% 32%,#e6dcff,#6b52b8 55%,#0a0716 80%);
-box-shadow:0 0 7px rgba(183,156,255,.6)}
+ radial-gradient(circle at 50% 34%,rgba(255,255,255,.92),
+  rgba(255,255,255,.20) 17%,transparent 30%),
+ radial-gradient(circle,#000 0 23%,#26262b 24% 37%,
+  #8a8f96 38% 50%,#3c3f45 51% 62%,#050505 63% 78%,
+  #1c1c20 79% 100%);
+border:3px solid #f2f5f7;
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.9),
+ inset 0 -8px 14px rgba(0,0,0,.75),
+ inset 0 6px 10px rgba(255,255,255,.22),
+ 0 0 14px rgba(230,236,244,.28),0 3px 10px rgba(0,0,0,.6)}
+.lensGlass.cameraLens::before{content:"";position:absolute;inset:4%;
+border-radius:50%;
+background:radial-gradient(circle,transparent 0 61%,
+ rgba(255,255,255,.75) 62% 65%,transparent 66%)}
+.lensGlass.cameraLens::after{content:"";position:absolute;
+left:24%;right:24%;top:13%;height:34%;border-radius:50%;
+background:radial-gradient(ellipse at 50% 40%,
+ rgba(255,255,255,.95),rgba(255,255,255,.28) 55%,transparent 78%);
+transform:rotate(-6deg)}
+.lensGlass.cameraLens i{position:absolute;inset:27%;border-radius:50%;
+background:radial-gradient(circle at 50% 30%,#9aa0a8,#2b2d31 42%,
+ #000 72%);
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.9),
+ inset 0 -6px 10px rgba(0,0,0,.9),
+ inset 0 5px 8px rgba(255,255,255,.28)}
+.lensGlass.cameraLens i::after{content:"";position:absolute;
+left:20%;right:20%;top:10%;height:42%;border-radius:50%;
+background:radial-gradient(ellipse at 50% 40%,
+ rgba(255,255,255,.9),transparent 75%)}
 /* Active: Journey clear, or filter screwed over its glass —
    54px tinted ring inside the 60px barrel, glowing its tint. */
 .lensPill.on{color:#fff}
@@ -832,19 +845,21 @@ filter:saturate(1.25) brightness(1.12);border-color:var(--filter);
 box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),inset 0 0 14px rgba(0,0,0,.45),
  0 0 22px var(--filterSoft),0 0 46px var(--filterSoft)}
 .lensBar.revealed .lensPill.journeyLens.on .lensGlass{width:60px;height:60px}
-.lensPill.on .lensGlass i{transform:rotate(72deg)}
+.lensPill.on .filterGlass i{transform:rotate(72deg)}
 .lensPill.journeyLens.on .lensGlass{width:60px;height:60px;
-border-color:#e6dcff;
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.14),
- inset 0 0 16px rgba(0,0,0,.85),0 0 28px rgba(183,156,255,.85),
- 0 0 56px rgba(183,156,255,.38)}
+border-color:#ffffff;
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.9),
+ inset 0 -8px 14px rgba(0,0,0,.75),
+ inset 0 6px 10px rgba(255,255,255,.25),
+ 0 0 22px rgba(235,240,248,.55),0 0 48px rgba(200,212,230,.30),
+ 0 3px 10px rgba(0,0,0,.6)}
 /* Swipe target preview: incoming filter lights up under finger.
    Only filters move during a lens swipe — Journey/grid still. */
 .lensPill.swipeTarget{color:var(--text);opacity:1}
 .lensPill.swipeTarget .lensGlass{opacity:1;filter:saturate(1.15) brightness(1.12);
 border-color:var(--filter);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),
  0 0 18px var(--filterSoft)}
-.lensPill.swipeTarget .lensGlass i{transform:rotate(40deg)}
+.lensPill.swipeTarget .filterGlass i{transform:rotate(40deg)}
 .recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 /* Focus pull kept (blur->sharp). Vignette CIRCULAR + discrete
    (v3.3.10, Andrew): a true circle (square pseudo, 50% radius,
@@ -856,13 +871,38 @@ border-color:var(--filter);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),
 .recLensBody.tint-genre{--tintVignette:rgba(8,74,62,.18);--tintGlow:rgba(127,212,193,.05)}
 .recLensBody.tint-name{--tintVignette:rgba(112,32,66,.18);--tintGlow:rgba(255,158,196,.05)}
 .recLensBody.tint-image{--tintVignette:rgba(24,58,116,.19);--tintGlow:rgba(143,199,255,.05)}
+/* Card tint per lens (v3.3.12): cards and especially the NEW
+   indicator take the filter tint; Journey clear/silver. */
+.snapRecs{--lensTint:#e8ecf2;--lensTintSoft:rgba(232,236,242,.07);
+--lensTintBorder:rgba(232,236,242,.34);--lensTintBg:rgba(10,11,13,.78)}
+.snapRecs.tint-song{--lensTint:#ffc37f;--lensTintSoft:rgba(255,195,127,.10);
+--lensTintBorder:rgba(255,195,127,.42);--lensTintBg:rgba(46,28,6,.78)}
+.snapRecs.tint-vibes{--lensTint:#b79cff;--lensTintSoft:rgba(183,156,255,.11);
+--lensTintBorder:rgba(183,156,255,.46);--lensTintBg:rgba(32,20,66,.78)}
+.snapRecs.tint-genre{--lensTint:#7fd4c1;--lensTintSoft:rgba(127,212,193,.10);
+--lensTintBorder:rgba(127,212,193,.42);--lensTintBg:rgba(6,42,36,.78)}
+.snapRecs.tint-name{--lensTint:#ff9ec4;--lensTintSoft:rgba(255,158,196,.10);
+--lensTintBorder:rgba(255,158,196,.42);--lensTintBg:rgba(52,16,34,.78)}
+.snapRecs.tint-image{--lensTint:#8fc7ff;--lensTintSoft:rgba(143,199,255,.10);
+--lensTintBorder:rgba(143,199,255,.42);--lensTintBg:rgba(10,32,64,.78)}
+.snapRecs .newPill{border-color:var(--lensTint);color:var(--lensTint);
+background:var(--lensTintBg)}
+.recLensBody .recCard{border-color:var(--lensTintBorder);
+background:linear-gradient(165deg,var(--lensTintSoft),transparent 58%),
+var(--surface)}
+.recLensBody .recCard.picked{border-color:var(--lensTint);
+box-shadow:0 0 16px var(--lensTintSoft),0 0 26px var(--lensTintSoft)}
+.recLensBody .dealBtn{border-color:var(--lensTintBorder)}
 .recLensBody{overflow:hidden;border-radius:18px}
+/* Huge circular vignette/flare (Andrew's red circle): centered
+   on the recommendations grid, rim falling around the grid
+   edges, discrete tint. True circle, never square/ellipse. */
 .recLensBody::after{content:"";position:absolute;z-index:3;
-pointer-events:none;left:50%;top:44%;width:165%;aspect-ratio:1;
+pointer-events:none;left:50%;top:50%;width:118%;aspect-ratio:1;
 transform:translate(-50%,-50%);border-radius:50%;
 background:
- radial-gradient(circle at 50% 50%,var(--tintGlow),transparent 42%),
- radial-gradient(circle at 50% 50%,transparent 58%,var(--tintVignette) 82%,var(--tintVignette) 100%);
+ radial-gradient(circle at 50% 50%,var(--tintGlow),transparent 46%),
+ radial-gradient(circle at 50% 50%,transparent 54%,var(--tintVignette) 80%,var(--tintVignette) 100%);
 transition:opacity .45s ease}
 .recLensBody.lensFocusIn .grid{animation:lensFocusIn .52s cubic-bezier(.25,.8,.3,1)}
 .recLensBody.lensFocusIn::after{
@@ -880,3 +920,13 @@ animation:lensVignette .52s cubic-bezier(.25,.8,.3,1)}
  .lensPill.screwIn .lensGlass,.lensPill.unscrewOut .lensGlass,
  .lensPill.revealMove{animation:none}
  .lensGlass,.lensGlass i,.lensPill{transition:none}}
+
+/* v3.3.12: candidate filter label replaces Journey's at center
+   during drag; revealed Journey keeps silver (not violet) glow. */
+.lensBar.candidateFilter .centerLens .lensLabel{opacity:0}
+.lensBar.revealed .lensPill.journeyLens.on .lensGlass{
+border-color:#fff;
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.9),
+ inset 0 -8px 14px rgba(0,0,0,.75),
+ inset 0 6px 10px rgba(255,255,255,.25),
+ 0 0 20px rgba(235,240,248,.5),0 3px 10px rgba(0,0,0,.6)}

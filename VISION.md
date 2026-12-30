@@ -748,3 +748,31 @@ Andrew's on-phone verdict on feel still pending.
   glass matrix rotated), Vibes screwed center, Genre track,
   revealed again, mid-drag; labels travel with lens, no fixed
   row, zero overflow/errors. Tests logic 1,515 + DOM 236.
+
+## 2026-12-30 v3.3.12 glossy lens + continuous filter swipe (shipped)
+- Andrew: Journey camera more like his glossy lens icon (white/
+  silver outer ring, black concentric rings, gray gradient ring,
+  deep center glass highlight); next lens comes from the FRONT,
+  not behind; current lens left too slowly / next came too fast;
+  continuing the swipe past a candidate (e.g. Vibes) makes the
+  next (Genre) the candidate — any lens positionable on the
+  camera by continuing the motion, release snaps nearest.
+  Vignette shape/position like his red circle around the grid;
+  tint cards a little per lens, especially NEW; buttons renamed
+  "refresh reference" / "refresh recommendations".
+- Shipped: glossy silver-ring Journey lens (60px, fixed center);
+  filters z-front of Journey, finger-follow 1:1 on the linear
+  track, candidate = round(-drag/86px) continuous multi-step
+  (flick projects), revealed row morphs to centered geometry
+  during drag; release animation starts from actual release
+  positions, screw/unscrew/carousel all .42s balanced. Huge
+  circular vignette (118% width, centered on grid, discrete
+  tint); cards + NEW pill/border/background tinted per filter
+  (Journey silver/clear). Labels under own lens upright, landing
+  revealed, tap reveal, focus pull, frozen per lens preserved.
+- Evidence audit/phone-v3312 (412x915 + 390x844): landing,
+  Journey lens close, hold Vibes candidate (center exact 206/195,
+  z20 front), continue hold Genre candidate, release Genre
+  screwed delta 0, Vibes tinted cards/NEW violet, long drag back
+  Journey, short drag springs back, revealed again, Vibes frozen;
+  zero overflow/errors. Tests logic 1,516 + DOM 236.

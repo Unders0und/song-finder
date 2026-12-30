@@ -781,9 +781,21 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('setLensDragX') &&
      appSrc.includes('screwedFilter') &&
      appSrc.includes('centerLens') &&
-     appSrc.includes('(i + dir + list.length) % list.length') &&
+     appSrc.includes('lensCandidateLens') &&
      appSrc.includes('lensLabel') && !appSrc.includes('lensFixedLabel'),
-    'v3.3.11: landing revealed, Journey fixed center, filters screw/unscrew infinite carousel, per-lens labels, tap tabs area reveals again');
+    'v3.3.12: landing revealed, Journey fixed center, filters screw/unscrew infinite carousel, per-lens labels, tap tabs area reveals again');
+  ok(app.lensCandidateLens('journey', -86, 0) === 'song' &&
+     app.lensCandidateLens('journey', -172, 0) === 'vibes' &&
+     app.lensCandidateLens('journey', -258, 0) === 'genre' &&
+     app.lensCandidateLens('song', -200, 0) === 'genre' &&
+     app.lensCandidateLens('journey', 86, 0) === 'image' &&
+     app.lensCandidateLens('vibes', -20, 0) === 'vibes' &&
+     app.lensCandidateLens('vibes', -20, -0.8) === 'genre' &&
+     appSrc.includes('fromPositions') &&
+     appSrc.includes('refresh reference') &&
+     appSrc.includes('refresh recommendations') &&
+     !appSrc.includes('Deal more'),
+    'v3.3.12: continuous lens candidate passes filters, refresh buttons renamed');
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
      appSrc.includes('lensFocusIn') &&
      !appSrc.includes('lensFlipIn') &&
