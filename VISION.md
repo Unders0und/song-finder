@@ -434,3 +434,14 @@ years in snapshot); real Spotify playlist creation (no auth route).
   Journey-end New list keeps tap-add/untap-remove. Bottom bar:
   Library | portal logo (Build a playlist) | Navigation; Build is
   the default view, landing on layer 1.
+- v3.1.6 (2026-12-29): every reopen is a NEW journey — journey state
+  is session-only, never restored/persisted; what's saved stays
+  saved (saved playlists, listen-later, folders/collections, fed
+  art, never/later, library order). Within a session Library/
+  Navigation and back keeps the journey until End journey/reload.
+  End journey button in layer 0 + final area, exact-scope confirm
+  when unsaved progress exists, Cancel keeps it. Magnetic panels:
+  JS-assisted damped pull + snappy settle; reference screen -> top
+  deliberately harder (strong damping, long deliberate pull, casual
+  flick cannot reach it), other switches satisfying; native scroll
+  untouched for tall/internal content, tab swipe, hold, drag.

@@ -588,5 +588,36 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('embedController.destroy()') &&
      appSrc.includes("playerFrame.src = 'about:blank'"),
     'close stops: pause + destroy controller, blank fallback iframe');
+
+  // v3.1.6 fresh journey + magnetic panels.
+  ok(!app.journeyHasProgress(app.newJourney()), 'fresh journey: no progress');
+  const prog = app.newJourney(); prog.referenceIds = ['x'];
+  ok(app.journeyHasProgress(prog), 'reference pick = progress');
+  const prog2 = app.newJourney(); prog2.vibes = { Dark: 'yes' };
+  ok(app.journeyHasProgress(prog2), 'stated vibe = progress');
+  ok(app.panelSwitchThreshold(1, 0, 844) > app.panelSwitchThreshold(1, 2, 844) * 2,
+    'magnetic: layer1->top threshold much harder than layer1->recs');
+  ok(app.panelResistance(1, 0) < app.panelResistance(1, 2),
+    'magnetic: layer1->top more damped');
+  ok(!app.panelSwitchDecision(1, 0, 90, 0.3, 844),
+    'magnetic: short pull from reference screen stays');
+  ok(!app.panelSwitchDecision(1, 0, 60, 1.4, 844),
+    'magnetic: casual flick cannot reach top');
+  ok(app.panelSwitchDecision(1, 0, 210, 0.3, 844),
+    'magnetic: long deliberate pull reaches top');
+  ok(app.panelSwitchDecision(1, 2, 90, 0.3, 844),
+    'magnetic: normal pull snaps to recommendations');
+  ok(!app.panelSwitchDecision(1, 2, 30, 0.2, 844),
+    'magnetic: tiny pull springs back');
+  ok(app.panelSwitchDecision(2, 1, 90, 0.3, 844),
+    'magnetic: recs back to reference normal');
+  const appSrc316 = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
+  ok(appSrc316.includes('delete store.journey') &&
+     appSrc316.includes('delete persist.journey') &&
+     appSrc316.includes('let journey = newJourney()'),
+    'fresh journey: stored journey dropped, never persisted');
+  ok(appSrc316.includes('data-act="endJourney"') &&
+     appSrc316.includes('End this journey?'),
+    'end journey button + exact-scope confirm in source');
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

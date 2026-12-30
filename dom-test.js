@@ -456,8 +456,61 @@ ok(document.querySelector('[data-act="openSongPlaylist"]') &&
 click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
+
+// v3.1.6: End journey confirm/cancel/clear; saved things persist.
+click('.mainNav [data-main="build"]');
+click('[data-act="songLayer"][data-id="filtered"]');
+ok(!!document.querySelector('[data-act="endJourney"]'),
+  'end journey button in layer 0');
+const refBefore = (text().match(/Reference: (\d+)/) || [])[1];
+click('.snapLayer1 .gridFit .card');
+ok(/Reference: [1-9]/.test(text()), 'tap likes: reference picked');
+click('[data-act="endJourney"]');
+ok(text().includes('End this journey?') &&
+   text().includes('Saved playlists, listen-later and fed art stay saved'),
+  'end journey confirm names exact scope');
+click('.sheet button[data-act="confirmCancel"]');
+ok(/Reference: [1-9]/.test(text()), 'cancel keeps the journey');
+click('[data-act="endJourney"]');
+click('.sheet button[data-act="confirmYes"]');
+ok(text().includes('Reference: 0'), 'confirm ends: fresh journey, reference cleared');
+ok(text().includes('Deal more from my library'), 'fresh journey lands on Song tab');
+setTimeout(() => {
+  const st = JSON.parse(window.localStorage.getItem('activeListening3') || '{}');
+  ok(!('journey' in st), 'journey never persisted to localStorage');
+  ok((st.listenLater || []).length >= 1, 'listen-later still saved after end journey');
+}, 250);
+// v3.1.6: reopen = fresh journey even with a stale stored journey;
+// saved playlists/listen-later survive the reopen.
+{
+  const seed = { journey: { name: 'Old Journey', vibes: { Dark: 'yes' },
+      genres: {}, referenceIds: ['x1', 'x2'], finalIds: ['x1'], country: '',
+      era: '', imageId: '', imageLabels: [], kicked: {}, seenShelf: [],
+      seenRec: [], startedAt: 1 },
+    savedPlaylists: [{ id: 's1', name: 'Kept Playlist', finalIds: [],
+      referenceIds: [], vibes: {}, genres: {}, savedAt: 1 }],
+    listenLater: ['later1'], fedArt: [], folders: [], collections: [] };
+  const dom2 = new JSDOM(html, { runScripts: 'dangerously',
+    url: 'https://example.test/', pretendToBeVisual: true,
+    beforeParse(w) {
+      w.localStorage.setItem('activeListening3', JSON.stringify(seed));
+      w.scrollTo = () => {};
+    } });
+  const t2 = dom2.window.document.body.textContent;
+  ok(t2.includes('Reference: 0') && !t2.includes('Old Journey'),
+    'reopen: stale journey ignored, fresh journey');
+  dom2.window.document.querySelector('.mainNav [data-main="library"]')
+    .dispatchEvent(new dom2.window.MouseEvent('click', { bubbles: true }));
+  ok(dom2.window.document.body.textContent.includes('Kept Playlist'),
+    'reopen: saved playlist persists');
+  ok(dom2.window.__magnetic &&
+     dom2.window.__magnetic.panelSwitchThreshold(1, 0, 844) >
+     dom2.window.__magnetic.panelSwitchThreshold(1, 2, 844),
+    'magnetic surface: top pull harder than recs pull');
+}
+click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.5 · 2026-12-29'), 'v3.1.5 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.6 · 2026-12-29'), 'v3.1.6 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

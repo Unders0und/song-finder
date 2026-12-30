@@ -328,6 +328,15 @@ text-decoration:none;color:var(--text)}
 .playerWrap[hidden]{display:none}
 .plJourneyHead{margin:4px 0 10px}
 .plJourneyHead .detailHead{margin:10px 0 0}
+/* Magnetic panels (v3.1.6): while a panel pull/animation runs, CSS
+   snap is suspended so the damped finger-follow is not fought; it
+   re-engages on settle. End journey sits quiet in layer 0. */
+html.magneticHold{scroll-snap-type:none}
+.endJourneyRow{display:flex;justify-content:flex-end;margin:2px 0 0}
+.endJourneyBtn{border:1px solid var(--border);background:transparent;
+color:var(--muted);border-radius:999px;min-height:48px;padding:0 16px;
+font-size:13.5px;font-weight:650}
+.endJourneyBtn:active{color:var(--danger);border-color:var(--danger)}
 </style>
 </head>
 <body>
@@ -335,8 +344,8 @@ text-decoration:none;color:var(--text)}
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
-  Journeys, saved playlists, fed art and listen-later live on this device — please don't clear site data.<br>
-  Active Listening v3.1.5 · 2026-12-29</p>
+  Saved playlists, fed art and listen-later live on this device — journeys start fresh every reopen. Please don't clear site data.<br>
+  Active Listening v3.1.6 · 2026-12-29</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -1079,6 +1088,40 @@ function newJourney() {
     country: '', era: '', imageId: '', imageLabels: [], kicked: {},
     seenShelf: [], seenRec: [], startedAt: Date.now() };
 }
+/* Unsaved in-progress work in a journey (v3.1.6): drives the End
+   journey confirm. Saved playlists/listen-later/art are NOT journey
+   progress — what's saved stays saved. */
+function journeyHasProgress(j) {
+  if (!j) return false;
+  return !!(j.name || j.country || j.era || j.imageId ||
+    (j.referenceIds || []).length || (j.finalIds || []).length ||
+    Object.keys(j.vibes || {}).length || Object.keys(j.genres || {}).length ||
+    Object.keys(j.kicked || {}).length);
+}
+/* Magnetic panels (v3.1.6, Andrew): switching layers should feel
+   like magnetic panels — resistant while you pull, then a snappy
+   settle. Reference screen (layer 1) up to the top (layer 0) is
+   deliberately HARDER: a long deliberate pull, so revealing the
+   options never happens by accident. Other switches are satisfying
+   but easy. travel = finger px, velocity = px/ms. */
+function panelResistance(from, to) {
+  if (from === 1 && to === 0) return 0.22; /* hard pull, strong damping */
+  return 0.42;
+}
+function panelSwitchThreshold(from, to, viewportH) {
+  const vh = viewportH || 800;
+  return (from === 1 && to === 0)
+    ? Math.max(175, Math.round(vh * 0.24))
+    : Math.max(64, Math.round(vh * 0.09));
+}
+function panelSwitchDecision(from, to, travel, velocity, viewportH) {
+  const hard = from === 1 && to === 0;
+  if (travel >= panelSwitchThreshold(from, to, viewportH)) return true;
+  /* A fast flick can switch with less travel — but the hard pull
+     still demands real distance, never a casual flick. */
+  return hard ? (velocity >= 0.95 && travel >= 115)
+              : (velocity >= 0.55 && travel >= 36);
+}
 /* The statement context recommendations score against. tab=null is the
    full journey; a tab name is that tab only (the second layer). */
 function journeyContext(journey, tab, byId, fedArt) {
@@ -1360,10 +1403,11 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
-    cardTapAction };
+    cardTapAction, journeyHasProgress, panelResistance,
+    panelSwitchThreshold, panelSwitchDecision };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.5) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.6) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1392,23 +1436,33 @@ if (typeof document !== 'undefined') {
 
   /* ---- persistent store ---- */
   const STORE_KEY = 'activeListening3';
-  let store = { listenLater: [], fedArt: [], savedPlaylists: [], journey: null,
+  let store = { listenLater: [], fedArt: [], savedPlaylists: [],
     folders: [], playlistFolder: {}, playlistNames: {}, playlistOrder: [],
     collections: [], sort: 'order', playlistAdds: {}, neverIds: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && typeof raw === 'object') store = Object.assign(store, raw);
   } catch (e) { /* fresh */ }
+  /* v3.1.6 (Andrew): every reopen is a NEW journey. The journey is
+     session-only — never restored, never persisted; a stale journey
+     key from older versions is dropped. What's saved stays saved:
+     saved playlists, listen-later, folders/collections, fed art,
+     never/later and library order all persist as before. Within a
+     session, Library/Navigation and back keeps the current journey
+     until End journey or reload. */
+  delete store.journey;
+  let journey = newJourney();
+  const J = () => journey;
   let saveTimer = null;
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+      const persist = Object.assign({}, store);
+      delete persist.journey; /* session-only, belt and braces */
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(persist)); }
       catch (e) { notice('Storage is full — fed art may not persist.'); }
     }, 120);
   }
-  if (!store.journey) store.journey = newJourney();
-  const J = () => store.journey;
 
   const state = {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
@@ -2073,6 +2127,8 @@ if (typeof document !== 'undefined') {
         ${portalBtn}
         <button class="finalBtn" data-act="openEnd">Playlist · ${J().finalIds.length}</button>
       </div>
+      <div class="endJourneyRow"><button class="endJourneyBtn"
+        data-act="endJourney">End journey</button></div>
       <div class="tabs" role="tablist" aria-label="Journey tabs">
         ${TABS.map(([k, label]) => `<button role="tab" data-act="tab" data-id="${k}"
           aria-selected="${state.tab === k}" class="${state.tab === k ? 'on' : ''}">${label}</button>`).join('')}
@@ -2299,8 +2355,9 @@ if (typeof document !== 'undefined') {
           <button class="btnGhost grow" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy Spotify links</button>
         </div>
         <p class="muted small">Export is copy-links for now — creating a Spotify playlist
-        needs an auth route this static app doesn't have. The journey stays open;
-        step back in anytime.</p>
+        needs an auth route this static app doesn't have. What's saved stays saved;
+        ending the journey clears only this unsaved progress.</p>
+        <button class="btnDanger full" data-act="endJourney">End journey</button>
       </div>`;
   }
 
@@ -2790,6 +2847,181 @@ if (typeof document !== 'undefined') {
   }
 
   /* ---- actions ---- */
+
+  /* ---- Magnetic panels (v3.1.6, Andrew) ----
+     Layer switching should feel like magnetic panels: resistant
+     while you pull, then a snappy settle exactly on the next panel.
+     CSS mandatory snap alone settles but gives no resistance, so
+     gestures starting ON a panel are JS-assisted: the page follows
+     the finger damped (panelResistance), release past the threshold
+     (panelSwitchDecision) animates fast to the next panel, short of
+     it springs back. Layer 1 (reference screen) -> layer 0 (top) is
+     deliberately harder: stronger damping + a long deliberate pull.
+     Native scrolling is untouched everywhere else: mid-panel tall
+     content (Liked/Playlists lists, Vibes/Genre chips), internal
+     scroll lists, horizontal tab swipe, hold chips, hold-and-drag. */
+  function snapModeOn() {
+    return !!(state.journeyOpen && state.view.kind !== 'end' &&
+      !state.player && !state.confirm && !state.sheet &&
+      !document.body.classList.contains('dragLock'));
+  }
+  function panelOffsets() {
+    return ['.snapLayer0', '.snapLayer1', '.snapRecs'].map(sel => {
+      const el = document.querySelector(sel);
+      return el ? Math.max(0, Math.round(
+        el.getBoundingClientRect().top + window.scrollY - 8)) : null;
+    });
+  }
+  function currentPanel(offsets) {
+    let best = null, bestD = 7;
+    offsets.forEach((y, i) => {
+      if (y === null) return;
+      const d = Math.abs(window.scrollY - y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  }
+  let panelAnim = null;
+  function animatePanelTo(index, done) {
+    const offsets = panelOffsets();
+    const target = offsets[index];
+    if (target === null || target === undefined) return;
+    cancelAnimationFrame(panelAnim);
+    document.documentElement.classList.add('magneticHold');
+    const from = window.scrollY, dist = target - from;
+    const dur = Math.min(300, Math.max(180, Math.abs(dist) * 0.45));
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - k, 3); /* fast out, magnetic catch */
+      window.scrollTo(0, Math.round(from + dist * ease));
+      if (k < 1) { panelAnim = requestAnimationFrame(step); return; }
+      window.scrollTo(0, target);
+      document.documentElement.classList.remove('magneticHold');
+      if (done) done();
+    };
+    panelAnim = requestAnimationFrame(step);
+  }
+  function animateScrollToY(target, dur, done) {
+    cancelAnimationFrame(panelAnim);
+    document.documentElement.classList.add('magneticHold');
+    const from = window.scrollY, dist = target - from, t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - k, 3);
+      window.scrollTo(0, Math.round(from + dist * ease));
+      if (k < 1) { panelAnim = requestAnimationFrame(step); return; }
+      window.scrollTo(0, target);
+      document.documentElement.classList.remove('magneticHold');
+      if (done) done();
+    };
+    panelAnim = requestAnimationFrame(step);
+  }
+  let mag = null;
+  document.addEventListener('touchstart', ev => {
+    mag = null;
+    if (!snapModeOn() || ev.touches.length !== 1) return;
+    if (ev.target.closest('input, select, textarea, .mainNav, .sheetWrap,' +
+        ' .endList, .playerPlList, [data-no-drag]')) return;
+    cancelAnimationFrame(panelAnim);
+    document.documentElement.classList.remove('magneticHold');
+    const offsets = panelOffsets();
+    mag = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY,
+      t0: performance.now(), offsets, panel: currentPanel(offsets),
+      active: false, cancelled: false, to: null, travel: 0,
+      lastY: ev.touches[0].clientY, lastT: performance.now(), vel: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (!mag || mag.cancelled || ev.touches.length !== 1) return;
+    const x = ev.touches[0].clientX, y = ev.touches[0].clientY;
+    const dx = x - mag.x0, dy = y - mag.y0;
+    if (!mag.active) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) {
+        mag.cancelled = true; return; /* horizontal tab swipe */
+      }
+      if (Math.abs(dy) < 8) return;
+      if (mag.panel === null) { mag.cancelled = true; return; }
+      const to = mag.panel + (dy < 0 ? 1 : -1);
+      if (to < 0 || to > 2 || mag.offsets[to] === null) {
+        mag.cancelled = true; return;
+      }
+      /* Tall content between panels (Liked list, chips): native
+         scroll through it; magnetic only when panels are adjacent. */
+      if (to > mag.panel &&
+          mag.offsets[to] - mag.offsets[mag.panel] > window.innerHeight * 1.2) {
+        mag.cancelled = true; return;
+      }
+      mag.active = true; mag.to = to;
+      clearTimeout(holdTimer); /* a panel pull is not a chip hold */
+      document.documentElement.classList.add('magneticHold');
+    }
+    ev.preventDefault();
+    const now = performance.now();
+    if (now > mag.lastT) {
+      const v = Math.abs(y - mag.lastY) / (now - mag.lastT);
+      mag.vel = mag.vel * 0.6 + v * 0.4;
+    }
+    mag.lastY = y; mag.lastT = now;
+    const dir = mag.to > mag.panel ? 1 : -1;
+    mag.travel = Math.max(0, dir > 0 ? -dy : dy);
+    const fromY = mag.offsets[mag.panel], toY = mag.offsets[mag.to];
+    const damped = mag.travel * panelResistance(mag.panel, mag.to);
+    const pos = dir > 0
+      ? Math.min(toY, fromY + damped)
+      : Math.max(toY, fromY - damped);
+    window.scrollTo(0, Math.round(pos));
+  }, { passive: false });
+  const magEnd = () => {
+    if (!mag) return;
+    const m = mag; mag = null;
+    if (!m.active) return;
+    if (m.travel > 10) suppressClickUntil = Date.now() + 400;
+    const go = panelSwitchDecision(m.panel, m.to, m.travel, m.vel,
+      window.innerHeight);
+    animateScrollToY(go ? m.offsets[m.to] : m.offsets[m.panel],
+      go ? 240 : 300);
+  };
+  document.addEventListener('touchend', magEnd, { passive: true });
+  document.addEventListener('touchcancel', magEnd, { passive: true });
+  /* Wheel/trackpad: accumulate against the same thresholds (scaled:
+     wheel deltas are not finger px), damped visual pull, spring back
+     if the accumulation stops short. */
+  let wheelAcc = 0, wheelTimer = null, wheelLockUntil = 0, wheelPanel = null;
+  document.addEventListener('wheel', ev => {
+    if (!snapModeOn() || ev.ctrlKey || Date.now() < wheelLockUntil) return;
+    if (ev.target.closest('input, select, textarea, .endList, .playerPlList')) return;
+    const offsets = panelOffsets();
+    const panel = wheelPanel !== null ? wheelPanel : currentPanel(offsets);
+    if (panel === null) return;
+    const to = panel + (ev.deltaY > 0 ? 1 : -1);
+    if (to < 0 || to > 2 || offsets[to] === null) return;
+    if (to > panel && offsets[to] - offsets[panel] > window.innerHeight * 1.2)
+      return; /* tall content: native */
+    ev.preventDefault();
+    wheelPanel = panel;
+    wheelAcc += ev.deltaY;
+    const dir = to > panel ? 1 : -1;
+    if (Math.sign(wheelAcc) !== dir) wheelAcc = ev.deltaY;
+    document.documentElement.classList.add('magneticHold');
+    const damped = Math.abs(wheelAcc) * 0.35 *
+      panelResistance(panel, to) / 0.42;
+    const pos = dir > 0
+      ? Math.min(offsets[to], offsets[panel] + damped)
+      : Math.max(offsets[to], offsets[panel] - damped);
+    window.scrollTo(0, Math.round(pos));
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => {
+      const need = panelSwitchThreshold(panel, to, window.innerHeight) * 1.5;
+      const go = Math.abs(wheelAcc) >= need;
+      wheelAcc = 0; wheelPanel = null;
+      wheelLockUntil = Date.now() + 420;
+      animateScrollToY(go ? offsets[to] : offsets[panel], go ? 240 : 300);
+    }, 130);
+  }, { passive: false });
+  /* Test/inspection surface (no UI): panel geometry + thresholds. */
+  window.__magnetic = { panelOffsets, panelSwitchDecision,
+    panelSwitchThreshold, panelResistance };
+
   const actions = {
     back: el => {
       const to = el.dataset.id;
@@ -3014,7 +3246,35 @@ if (typeof document !== 'undefined') {
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     cardLater: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
-    portalTop: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+    endJourney: () => {
+      const doEnd = () => {
+        journey = newJourney();
+        Object.assign(state, { journeyOpen: true, view: { kind: 'journey' },
+          tab: 'song', layer: 'full', songLayer: 'filtered', query: '',
+          genreQuery: '', shelfIds: [], recIds: [], recKey: '',
+          endLib: [], endNew: [], selected: null, player: null,
+          songPlaylistId: null, songPlaylistQuery: '',
+          songPlaylistDealIds: [], showCount: 80,
+          endOpen: { reference: false, new: true, library: true } });
+        save(); /* persists saved things; journey itself never saved */
+        ensureDeals(); render(false); scrollToLayer1();
+        notice('Journey ended — fresh journey. Saved playlists stay saved.');
+      };
+      if (!journeyHasProgress(J())) { doEnd(); return; }
+      const bits = [];
+      if (J().referenceIds.length) bits.push(J().referenceIds.length + ' reference song' +
+        (J().referenceIds.length === 1 ? '' : 's'));
+      if (J().finalIds.length) bits.push(J().finalIds.length + ' final-playlist song' +
+        (J().finalIds.length === 1 ? '' : 's'));
+      if (J().name) bits.push('the name “' + J().name + '”');
+      const stated = Object.keys(J().vibes).length + Object.keys(J().genres).length;
+      if (stated) bits.push(stated + ' stated vibe/genre word' + (stated === 1 ? '' : 's'));
+      askConfirm('End this journey?',
+        'Unsaved progress will be cleared: ' + (bits.join(', ') || 'this journey') +
+        '. Saved playlists, listen-later and fed art stay saved.',
+        'End journey', doEnd);
+    },
+    portalTop: () => { animatePanelTo(0); },
     endHeader: el => { const k = el.dataset.id;
       state.endOpen[k] = !state.endOpen[k]; render(true); },
     endToggle: el => { J().finalIds = toggleInList(J().finalIds, el.dataset.id);

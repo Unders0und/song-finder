@@ -319,3 +319,12 @@ text-decoration:none;color:var(--text)}
 .playerWrap[hidden]{display:none}
 .plJourneyHead{margin:4px 0 10px}
 .plJourneyHead .detailHead{margin:10px 0 0}
+/* Magnetic panels (v3.1.6): while a panel pull/animation runs, CSS
+   snap is suspended so the damped finger-follow is not fought; it
+   re-engages on settle. End journey sits quiet in layer 0. */
+html.magneticHold{scroll-snap-type:none}
+.endJourneyRow{display:flex;justify-content:flex-end;margin:2px 0 0}
+.endJourneyBtn{border:1px solid var(--border);background:transparent;
+color:var(--muted);border-radius:999px;min-height:48px;padding:0 16px;
+font-size:13.5px;font-weight:650}
+.endJourneyBtn:active{color:var(--danger);border-color:var(--danger)}
