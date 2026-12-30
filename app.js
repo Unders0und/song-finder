@@ -762,6 +762,16 @@ function panelSwitchThreshold(from, to, viewportH) {
     ? Math.max(175, Math.round(vh * 0.24))
     : Math.max(64, Math.round(vh * 0.09));
 }
+/* Tap disambiguation (v3.1.8, Andrew: vibe taps inconsistent).
+   A tap is short (< hold threshold) with generous finger slop:
+   thumbs drift 15-25px, and the browser cancels the synthetic
+   click once native scroll/momentum takes over, so taps are
+   recognised on touchend from the touchstart target instead of
+   relying on click. Longer = hold (NO) or scroll/pull, never tap. */
+const TAP_SLOP_PX = 26, TAP_MAX_MS = 450, HOLD_MS = 450;
+function tapDecision(distancePx, durationMs) {
+  return distancePx <= TAP_SLOP_PX && durationMs < TAP_MAX_MS;
+}
 function panelSwitchDecision(from, to, travel, velocity, viewportH) {
   const hard = from === 1 && to === 0;
   if (travel >= panelSwitchThreshold(from, to, viewportH)) return true;
@@ -1052,10 +1062,10 @@ if (typeof module !== 'undefined' && module.exports) {
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction, journeyHasProgress, panelResistance,
-    panelSwitchThreshold, panelSwitchDecision };
+    panelSwitchThreshold, panelSwitchDecision, tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.7) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.8) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -2571,8 +2581,9 @@ if (typeof document !== 'undefined') {
     if (!snapModeOn() || ev.touches.length !== 1) return;
     if (ev.target.closest('input, select, textarea, .mainNav, .sheetWrap,' +
         ' .endList, .playerPlList, [data-no-drag]')) return;
-    cancelAnimationFrame(panelAnim);
-    document.documentElement.classList.remove('magneticHold');
+    /* Do NOT cancel a settle animation or re-engage mandatory snap
+       on touchstart: a tap landing during springback would yank the
+       page (and the chip) mid-tap. Only a real pull cancels it. */
     const offsets = panelOffsets();
     mag = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY,
       t0: performance.now(), offsets, panel: currentPanel(offsets),
@@ -2587,7 +2598,7 @@ if (typeof document !== 'undefined') {
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) {
         mag.cancelled = true; return; /* horizontal tab swipe */
       }
-      if (Math.abs(dy) < 8) return;
+      if (Math.abs(dy) < 12) return;
       if (mag.panel === null) { mag.cancelled = true; return; }
       const to = mag.panel + (dy < 0 ? 1 : -1);
       if (to < 0 || to > 2 || mag.offsets[to] === null) {
@@ -2600,6 +2611,7 @@ if (typeof document !== 'undefined') {
         mag.cancelled = true; return;
       }
       mag.active = true; mag.to = to;
+      cancelAnimationFrame(panelAnim);
       clearTimeout(holdTimer); /* a panel pull is not a chip hold */
       document.documentElement.classList.add('magneticHold');
     }
@@ -3217,17 +3229,25 @@ if (typeof document !== 'undefined') {
   }, true);
 
   /* Tap YES / hold NO, with no accidental tap after a hold. */
-  let holdTimer = null, holdFired = false;
+  let holdTimer = null, holdFired = false, holdStart = null;
   document.addEventListener('pointerdown', ev => {
     const el = ev.target.closest('[data-hold]');
     if (!el) return;
     holdFired = false;
+    holdStart = { x: ev.clientX, y: ev.clientY };
     clearTimeout(holdTimer);
     holdTimer = setTimeout(() => {
       holdFired = true;
       applyExclusive(el.dataset.hold, el.dataset.word, 'hold');
-    }, 450);
+    }, HOLD_MS);
   });
+  /* Moving = scrolling/pulling, not holding: never fire NO mid-scroll. */
+  document.addEventListener('pointermove', ev => {
+    if (holdStart && Math.hypot(ev.clientX - holdStart.x,
+        ev.clientY - holdStart.y) > 12) {
+      clearTimeout(holdTimer); holdStart = null;
+    }
+  }, { passive: true });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(type =>
     document.addEventListener(type, () => clearTimeout(holdTimer)));
   document.addEventListener('contextmenu', ev => {
@@ -3240,14 +3260,12 @@ if (typeof document !== 'undefined') {
     render(true);
   }
 
-  document.addEventListener('click', ev => {
-    const holdEl = ev.target.closest('[data-hold]');
+  function dispatchTap(holdEl, el, ev) {
     if (holdEl) {
       if (holdFired) { holdFired = false; return; }
       applyExclusive(holdEl.dataset.hold, holdEl.dataset.word, 'tap');
       return;
     }
-    const el = ev.target.closest('[data-act]');
     const keepSel = ['selectCard', 'cardLike', 'cardKick', 'cardLater',
       'playSelected', 'kickDifferent', 'kickToward', 'kickHate', 'kickHateNow',
       'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
@@ -3256,11 +3274,75 @@ if (typeof document !== 'undefined') {
       'playerBackdrop', 'portalTop', 'endToggle', 'endHeader',
       'refreshEndOne', 'refreshEnd', 'playerRetryEmbed', 'dealSongPlaylist',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
-    if (state.selected && !ev.target.closest('.cardWrap, .rowWrap, .sheetWrap') &&
+    if (state.selected && !(ev.target.closest &&
+        ev.target.closest('.cardWrap, .rowWrap, .sheetWrap')) &&
         !(el && keepSel.includes(el.dataset.act))) state.selected = null;
     if (el && actions[el.dataset.act]) actions[el.dataset.act](el, ev);
     else if (state.selected === null) render(true);
+  }
+  document.addEventListener('click', ev => {
+    dispatchTap(ev.target.closest('[data-hold]'),
+      ev.target.closest('[data-act]'), ev);
   });
+
+  /* Touch tap recognition (v3.1.8): do not rely on the synthetic
+     click — the browser cancels it when native scroll/momentum or
+     the magnetic pull takes over, and the old global 400ms
+     suppress-after-pull ate the NEXT genuine tap (reproduced:
+     taps 0-250ms after a pull all dead). A short touch with
+     <=26px drift dispatches on touchend from its touchstart
+     target (re-render-proof); the following synthetic click is
+     suppressed by a one-shot token matching that target, and any
+     new pointerdown clears stale suppression — suppression only
+     ever eats the click of the gesture that caused it. */
+  let touchTap = null, clickToken = null;
+  const tapKey = el => el ? (el.dataset.hold
+    ? 'hold:' + el.dataset.hold + ':' + el.dataset.word
+    : 'act:' + el.dataset.act + ':' + (el.dataset.id || '')) : '';
+  document.addEventListener('pointerdown', () => {
+    suppressClickUntil = 0; clickToken = null; holdFired = false;
+  }, true);
+  document.addEventListener('click', ev => {
+    if (!clickToken || Date.now() > clickToken.until) return;
+    const el = ev.target.closest('[data-hold],[data-act]');
+    /* Any first click: re-render/reflow can move a different chip
+       under the synthetic click point (stress: sleepy tap also
+       toggled groovy). A genuine next tap clears the token on its
+       pointerdown, so this only eats this gesture's own click. */
+    if (el) {
+      clickToken = null;
+      ev.preventDefault(); ev.stopPropagation();
+    }
+  }, true);
+  document.addEventListener('touchstart', ev => {
+    touchTap = null;
+    if (ev.touches.length !== 1) return;
+    if (ev.target.closest('input, select, textarea, label, a[href], ' +
+        '.mainNav, [data-reorder-item]')) return;
+    const el = ev.target.closest('[data-hold],[data-act]');
+    if (!el) return;
+    touchTap = { el, x: ev.touches[0].clientX, y: ev.touches[0].clientY,
+      t: performance.now(), dist: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (!touchTap || ev.touches.length !== 1) return;
+    touchTap.dist = Math.max(touchTap.dist, Math.hypot(
+      ev.touches[0].clientX - touchTap.x, ev.touches[0].clientY - touchTap.y));
+  }, { passive: true });
+  document.addEventListener('touchend', ev => {
+    if (!touchTap) return;
+    const tt = touchTap; touchTap = null;
+    const c = ev.changedTouches[0];
+    const dist = Math.max(tt.dist, Math.hypot(c.clientX - tt.x, c.clientY - tt.y));
+    if (!tapDecision(dist, performance.now() - tt.t)) return;
+    if (holdFired) return; /* hold NO already applied */
+    clearTimeout(holdTimer); holdStart = null;
+    clickToken = { key: tapKey(tt.el), until: Date.now() + 700 };
+    dispatchTap(tt.el.dataset.hold ? tt.el : null,
+      tt.el.dataset.hold ? null : tt.el, ev);
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { touchTap = null; },
+    { passive: true });
   document.querySelectorAll('.mainNav button').forEach(b =>
     b.addEventListener('click', () => {
       if (b.dataset.main === 'build') { openJourney('song'); return; }

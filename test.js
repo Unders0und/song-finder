@@ -665,5 +665,23 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(pool.length > 0 && pool.every(t => Number.isFinite(app.journeyScore(t, ctx))),
       'recommendations score with flavor moods stated');
   }
+  // v3.1.8 inconsistent vibe taps: tap recognised on touchend with
+  // generous slop; suppression scoped to the causing gesture only.
+  ok(app.tapDecision(0, 60) && app.tapDecision(22, 200) &&
+     app.tapDecision(26, 449), 'tap: drift up to 26px still a tap');
+  ok(!app.tapDecision(27, 60) && !app.tapDecision(60, 120),
+    'tap: scroll/pull distance is not a tap');
+  ok(!app.tapDecision(0, 450) && !app.tapDecision(0, 700),
+    'tap: hold duration is not a tap (hold = NO)');
+  {
+    const src = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
+    ok(src.includes("document.addEventListener('touchend'") &&
+       src.includes('tapDecision(dist, performance.now() - tt.t)'),
+      'tap: recognised on touchend from touchstart target, not click');
+    ok(src.includes('suppressClickUntil = 0; clickToken = null'),
+      'tap: new pointerdown clears stale click suppression');
+    ok(src.includes('Math.hypot(ev.clientX - holdStart.x'),
+      'hold: movement cancels hold NO');
+  }
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

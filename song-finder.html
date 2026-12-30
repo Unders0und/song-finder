@@ -7,7 +7,7 @@
 <title>Active Listening</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20">
 <style>
-/* Active Listening v3.1.5 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.8 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -32,8 +32,8 @@ button:disabled{opacity:.35;cursor:default;transform:none}
 .portalLogo{width:40px;height:40px;border-radius:50%;flex:none;
 box-shadow:0 0 34px rgba(200,210,230,.28)}
 .head p{margin:4px 0 0}
-.notice{display:none;border:1px solid var(--border2);background:var(--surface2);
-border-radius:12px;padding:10px 12px;font-weight:600;line-height:1.45;margin:0 0 12px}
+.notice{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));width:min(488px,calc(100vw - 32px));z-index:45;pointer-events:none;border:1px solid var(--border2);background:rgba(23,23,28,.96);
+border-radius:12px;padding:10px 12px;font-weight:600;line-height:1.45;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .note{color:var(--muted);font-size:12px;text-align:center;margin-top:20px;line-height:1.55}
 .search{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);
 border-radius:12px;padding:11px 14px;color:var(--text);font:inherit;font-size:15px;min-height:48px}
@@ -140,7 +140,7 @@ display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;height:100
 min-height:48px;padding:9px 14px;font-size:14.5px;color:#c9c9cf;max-width:100%;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .chip.small{min-height:48px;padding:8px 12px;font-size:13px}
 .chip.dashed{border-style:dashed;color:var(--muted)}
-.chip.yes{background:#f2f2f0;color:#0b0b0d;border-color:#f2f2f0;font-weight:750}
+.chip.yes{background:#f2f2f0;color:#0b0b0d;border-color:#f2f2f0}
 .chip.no{color:#6e6e76;text-decoration:line-through;border-color:var(--border)}
 .closeBlock{margin:4px 0 12px;padding:10px;border:1px dashed var(--border2);border-radius:16px}
 .closeBlock .chipRow{margin:8px 0 0}
@@ -345,7 +345,7 @@ font-size:13.5px;font-weight:650}
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
   Saved playlists, fed art and listen-later live on this device — journeys start fresh every reopen. Please don't clear site data.<br>
-  Active Listening v3.1.7 · 2026-12-29</p>
+  Active Listening v3.1.8 · 2026-12-29</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -1122,6 +1122,16 @@ function panelSwitchThreshold(from, to, viewportH) {
     ? Math.max(175, Math.round(vh * 0.24))
     : Math.max(64, Math.round(vh * 0.09));
 }
+/* Tap disambiguation (v3.1.8, Andrew: vibe taps inconsistent).
+   A tap is short (< hold threshold) with generous finger slop:
+   thumbs drift 15-25px, and the browser cancels the synthetic
+   click once native scroll/momentum takes over, so taps are
+   recognised on touchend from the touchstart target instead of
+   relying on click. Longer = hold (NO) or scroll/pull, never tap. */
+const TAP_SLOP_PX = 26, TAP_MAX_MS = 450, HOLD_MS = 450;
+function tapDecision(distancePx, durationMs) {
+  return distancePx <= TAP_SLOP_PX && durationMs < TAP_MAX_MS;
+}
 function panelSwitchDecision(from, to, travel, velocity, viewportH) {
   const hard = from === 1 && to === 0;
   if (travel >= panelSwitchThreshold(from, to, viewportH)) return true;
@@ -1412,10 +1422,10 @@ if (typeof module !== 'undefined' && module.exports) {
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction, journeyHasProgress, panelResistance,
-    panelSwitchThreshold, panelSwitchDecision };
+    panelSwitchThreshold, panelSwitchDecision, tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.7) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.8) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -2931,8 +2941,9 @@ if (typeof document !== 'undefined') {
     if (!snapModeOn() || ev.touches.length !== 1) return;
     if (ev.target.closest('input, select, textarea, .mainNav, .sheetWrap,' +
         ' .endList, .playerPlList, [data-no-drag]')) return;
-    cancelAnimationFrame(panelAnim);
-    document.documentElement.classList.remove('magneticHold');
+    /* Do NOT cancel a settle animation or re-engage mandatory snap
+       on touchstart: a tap landing during springback would yank the
+       page (and the chip) mid-tap. Only a real pull cancels it. */
     const offsets = panelOffsets();
     mag = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY,
       t0: performance.now(), offsets, panel: currentPanel(offsets),
@@ -2947,7 +2958,7 @@ if (typeof document !== 'undefined') {
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) {
         mag.cancelled = true; return; /* horizontal tab swipe */
       }
-      if (Math.abs(dy) < 8) return;
+      if (Math.abs(dy) < 12) return;
       if (mag.panel === null) { mag.cancelled = true; return; }
       const to = mag.panel + (dy < 0 ? 1 : -1);
       if (to < 0 || to > 2 || mag.offsets[to] === null) {
@@ -2960,6 +2971,7 @@ if (typeof document !== 'undefined') {
         mag.cancelled = true; return;
       }
       mag.active = true; mag.to = to;
+      cancelAnimationFrame(panelAnim);
       clearTimeout(holdTimer); /* a panel pull is not a chip hold */
       document.documentElement.classList.add('magneticHold');
     }
@@ -3577,17 +3589,25 @@ if (typeof document !== 'undefined') {
   }, true);
 
   /* Tap YES / hold NO, with no accidental tap after a hold. */
-  let holdTimer = null, holdFired = false;
+  let holdTimer = null, holdFired = false, holdStart = null;
   document.addEventListener('pointerdown', ev => {
     const el = ev.target.closest('[data-hold]');
     if (!el) return;
     holdFired = false;
+    holdStart = { x: ev.clientX, y: ev.clientY };
     clearTimeout(holdTimer);
     holdTimer = setTimeout(() => {
       holdFired = true;
       applyExclusive(el.dataset.hold, el.dataset.word, 'hold');
-    }, 450);
+    }, HOLD_MS);
   });
+  /* Moving = scrolling/pulling, not holding: never fire NO mid-scroll. */
+  document.addEventListener('pointermove', ev => {
+    if (holdStart && Math.hypot(ev.clientX - holdStart.x,
+        ev.clientY - holdStart.y) > 12) {
+      clearTimeout(holdTimer); holdStart = null;
+    }
+  }, { passive: true });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(type =>
     document.addEventListener(type, () => clearTimeout(holdTimer)));
   document.addEventListener('contextmenu', ev => {
@@ -3600,14 +3620,12 @@ if (typeof document !== 'undefined') {
     render(true);
   }
 
-  document.addEventListener('click', ev => {
-    const holdEl = ev.target.closest('[data-hold]');
+  function dispatchTap(holdEl, el, ev) {
     if (holdEl) {
       if (holdFired) { holdFired = false; return; }
       applyExclusive(holdEl.dataset.hold, holdEl.dataset.word, 'tap');
       return;
     }
-    const el = ev.target.closest('[data-act]');
     const keepSel = ['selectCard', 'cardLike', 'cardKick', 'cardLater',
       'playSelected', 'kickDifferent', 'kickToward', 'kickHate', 'kickHateNow',
       'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
@@ -3616,11 +3634,75 @@ if (typeof document !== 'undefined') {
       'playerBackdrop', 'portalTop', 'endToggle', 'endHeader',
       'refreshEndOne', 'refreshEnd', 'playerRetryEmbed', 'dealSongPlaylist',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
-    if (state.selected && !ev.target.closest('.cardWrap, .rowWrap, .sheetWrap') &&
+    if (state.selected && !(ev.target.closest &&
+        ev.target.closest('.cardWrap, .rowWrap, .sheetWrap')) &&
         !(el && keepSel.includes(el.dataset.act))) state.selected = null;
     if (el && actions[el.dataset.act]) actions[el.dataset.act](el, ev);
     else if (state.selected === null) render(true);
+  }
+  document.addEventListener('click', ev => {
+    dispatchTap(ev.target.closest('[data-hold]'),
+      ev.target.closest('[data-act]'), ev);
   });
+
+  /* Touch tap recognition (v3.1.8): do not rely on the synthetic
+     click — the browser cancels it when native scroll/momentum or
+     the magnetic pull takes over, and the old global 400ms
+     suppress-after-pull ate the NEXT genuine tap (reproduced:
+     taps 0-250ms after a pull all dead). A short touch with
+     <=26px drift dispatches on touchend from its touchstart
+     target (re-render-proof); the following synthetic click is
+     suppressed by a one-shot token matching that target, and any
+     new pointerdown clears stale suppression — suppression only
+     ever eats the click of the gesture that caused it. */
+  let touchTap = null, clickToken = null;
+  const tapKey = el => el ? (el.dataset.hold
+    ? 'hold:' + el.dataset.hold + ':' + el.dataset.word
+    : 'act:' + el.dataset.act + ':' + (el.dataset.id || '')) : '';
+  document.addEventListener('pointerdown', () => {
+    suppressClickUntil = 0; clickToken = null; holdFired = false;
+  }, true);
+  document.addEventListener('click', ev => {
+    if (!clickToken || Date.now() > clickToken.until) return;
+    const el = ev.target.closest('[data-hold],[data-act]');
+    /* Any first click: re-render/reflow can move a different chip
+       under the synthetic click point (stress: sleepy tap also
+       toggled groovy). A genuine next tap clears the token on its
+       pointerdown, so this only eats this gesture's own click. */
+    if (el) {
+      clickToken = null;
+      ev.preventDefault(); ev.stopPropagation();
+    }
+  }, true);
+  document.addEventListener('touchstart', ev => {
+    touchTap = null;
+    if (ev.touches.length !== 1) return;
+    if (ev.target.closest('input, select, textarea, label, a[href], ' +
+        '.mainNav, [data-reorder-item]')) return;
+    const el = ev.target.closest('[data-hold],[data-act]');
+    if (!el) return;
+    touchTap = { el, x: ev.touches[0].clientX, y: ev.touches[0].clientY,
+      t: performance.now(), dist: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (!touchTap || ev.touches.length !== 1) return;
+    touchTap.dist = Math.max(touchTap.dist, Math.hypot(
+      ev.touches[0].clientX - touchTap.x, ev.touches[0].clientY - touchTap.y));
+  }, { passive: true });
+  document.addEventListener('touchend', ev => {
+    if (!touchTap) return;
+    const tt = touchTap; touchTap = null;
+    const c = ev.changedTouches[0];
+    const dist = Math.max(tt.dist, Math.hypot(c.clientX - tt.x, c.clientY - tt.y));
+    if (!tapDecision(dist, performance.now() - tt.t)) return;
+    if (holdFired) return; /* hold NO already applied */
+    clearTimeout(holdTimer); holdStart = null;
+    clickToken = { key: tapKey(tt.el), until: Date.now() + 700 };
+    dispatchTap(tt.el.dataset.hold ? tt.el : null,
+      tt.el.dataset.hold ? null : tt.el, ev);
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { touchTap = null; },
+    { passive: true });
   document.querySelectorAll('.mainNav button').forEach(b =>
     b.addEventListener('click', () => {
       if (b.dataset.main === 'build') { openJourney('song'); return; }

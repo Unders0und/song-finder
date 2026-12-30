@@ -453,3 +453,20 @@ years in snapshot); real Spotify playlist creation (no auth route).
   [[target], genres, situations], vibeMatch hardened, regression
   tests: every compass word scores, multiple YES/NO across moods/
   flavors/dimensions/genres persist, recommendations react to all.
+
+- v3.1.8 (2026-12-29): inconsistent vibe taps fixed. Reproduced
+  headless with real touch: (1) global 400ms click-suppression after
+  any magnetic pull ate the NEXT genuine tap (taps 0-250ms after a
+  pull all dead); (2) tap drift >=~20px or tap during scroll
+  momentum/springback lost the synthetic click to native scroll;
+  (3) YES chip bolding widened it, reflowing neighbors so the
+  synthetic click could land on a different chip (sleepy tap also
+  toggled groovy in stress); (4) notice banner shifted layout.
+  Fix: taps recognised on touchend from the touchstart target
+  (<=26px drift, <450ms), synthetic click eaten by a one-shot token
+  cleared by any new pointerdown (suppression only eats its own
+  gesture's click), hold NO cancelled by >12px movement, magnetic
+  settle not cancelled by touchstart, chip weight constant, notice
+  is a fixed overlay. Stress: 100/100 vibe taps at 390+412 (drift,
+  pull-then-tap, scroll-momentum taps), genre 30/30 incl. close
+  neighbors, cards 9/9, hold NO intact, scroll-from-chip no NO.
