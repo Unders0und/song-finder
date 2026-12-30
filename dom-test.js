@@ -52,6 +52,15 @@ ok(!css.includes('scroll-snap-stop:always'),
 ok(css.includes('min-height:calc(100svh - 88px - env(safe-area-inset-bottom))') &&
    !/scroll-padding-bottom\s*:/.test(css),
   'snap: layers fit viewport above bottom nav, stable svh height');
+ok(css.includes('.pillBar{height:56px') &&
+   css.includes('.seg.wide.unfolded{height:56px') &&
+   css.includes('rgba(183,156,255,.30)') &&
+   css.includes('@keyframes stripeOpen') &&
+   css.includes('.tabScroll{flex:1;min-height:0;overflow-y:auto'),
+  'v3.3.2: pills/stripe same height, stripe colored+animated, tab interior scrolls');
+ok(css.includes('body.journeyMode .snapLayer1 *:not(input)') &&
+   css.includes('.pillTab.swipeTarget'),
+  'v3.3.2: Reference claims gestures every tab; swipe target pill lights');
 ok(css.includes('body.panelPulling #journeyBody{will-change:transform}') &&
    css.includes('body.panelPulling button:active{transform:none}'),
   'pull: transform-only, nothing shrinks under the finger');
@@ -133,13 +142,15 @@ for (let i = 0; i < 3; i++) {
 ok(document.documentElement.classList.contains('snapJourney'),
   'snap: html carries snapJourney in normal Song tab');
 ok(!document.querySelector('.snapLayer0 .tabs') &&
-   document.querySelector('.snapLayer0 .journeyHead') &&
+   !document.querySelector('[data-act="closeJourney"]') &&
+   !document.querySelector('.snapLayer0 [data-act="endJourney"]') &&
    document.querySelector('.snapLayer0 #songSearch') &&
+   document.querySelector('.snapLayer1 .tabScroll .tabPanel') &&
    document.querySelector('.snapLayer1 .pillBar .songPill') &&
    !document.querySelector('.snapLayer1 .seg.wide') &&
    document.querySelector('.snapLayer1 .gridFit .card') &&
    document.querySelector('#journeyBody > .snapRecs'),
-  'panels: Setup=head+search, Reference=Song pill collapsed+9 cards, Recommendations below');
+  'panels: Setup=search only (no back/end), Reference=pills+scrollable tab+9 cards, Recommendations below');
 // Song pill unfolds layers stripe; picking a layer collapses.
 click('.songPill');
 ok(document.querySelector('.snapLayer1 .seg.wide.unfolded') &&
@@ -314,9 +325,9 @@ ok(!document.querySelector('#recSection .cardWrap.sel') &&
 assertRecsNew('after rec send');
 // three snap layers: nothing hidden, portal returns to top
 ok(document.querySelector('.pillBar') && document.getElementById('songSearch') &&
-   document.querySelector('[data-act="closeJourney"]') &&
+   !document.querySelector('[data-act="closeJourney"]') &&
    !document.querySelector('[data-act="openEnd"]'),
-  'layer 0 reveals back+search, pill bar in Reference; no top playlist button');
+  'layer 0 reveals search only, pill bar in Reference; no back/top playlist button');
 ok(text().includes('Song') && text().includes('Filtered') &&
    text().includes('Vibes') && text().includes('Image'),
   'layer 1 pill bar: Song contains layers, Vibes/Genre/Name/Image beside');
@@ -472,6 +483,8 @@ click('[data-act="closePlayer"]');
 click('[data-act="endToStack"]');
 ok(document.getElementById('finalPanels').style.transform.includes('0%'),
   'snap back to stack');
+ok(!document.querySelector('[data-act="backToJourney"]'),
+  'final: no Journey back button (portal returns)');
 click('.mainNav [data-main="build"]');
 ok(document.querySelector('.pillBar'), 'portal in final returns to journey');
 // v3.1.2 Song tab Playlists: tap playlist opens tracklist in journey
@@ -523,7 +536,7 @@ ok(document.querySelector('[data-act="openSongPlaylist"]') &&
    !document.getElementById('songPlaylistSearch'),
   'back returns to playlist list');
 // floating / listen later (saved via player above)
-click('[data-act="closeJourney"]');
+click('.mainNav [data-main="navigation"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 
@@ -531,18 +544,22 @@ ok(text().includes('Floating toward you'), 'floating view');
 click('.mainNav [data-main="build"]');
 click('.songPill');
 click('[data-act="songLayer"][data-id="filtered"]');
-ok(!!document.querySelector('[data-act="endJourney"]'),
-  'end journey button in layer 0');
+ok(!document.querySelector('[data-act="endJourney"]'),
+  'no end journey button on journey/reference page');
 click('.snapLayer1 .gridFit .card:not(.picked)');
 ok(document.querySelector('.snapLayer1 .refCard.picked'),
   'tap seeds reference');
-click('[data-act="endJourney"]');
+click('.mainNav [data-main="build"]'); /* portal -> final */
+click('[data-act="endToPlaylist"]');
+ok(!!document.querySelector('#playlistPanel [data-act="endJourney"]'),
+  'end journey button in final PLAYLIST');
+click('#playlistPanel [data-act="endJourney"]');
 ok(text().includes('End this journey?') &&
    text().includes('Saved playlists, listen-later and fed art stay saved'),
   'end journey confirm names exact scope');
 click('.sheet button[data-act="confirmCancel"]');
-ok(document.querySelector('.snapLayer1 .refCard.picked'), 'cancel keeps journey');
-click('[data-act="endJourney"]');
+ok(document.querySelector('#playlistPanel'), 'cancel keeps journey (still final)');
+click('#playlistPanel [data-act="endJourney"]');
 click('.sheet button[data-act="confirmYes"]');
 ok(!document.querySelector('.snapLayer1 .refCard.picked'), 'confirm ends: fresh journey');
 ok(text().includes('Deal more from my library'), 'fresh journey lands on Song tab');
@@ -586,8 +603,8 @@ setTimeout(() => {
 // v3.1.8: touch tap with drift registers once (touchend dispatch,
 // synthetic click eaten by one-shot token, no double toggle).
 {
-  if (document.querySelector('[data-act="backToJourney"]'))
-    click('[data-act="backToJourney"]');
+  if (!document.querySelector('.pillBar'))
+    click('.mainNav [data-main="build"]');
   click('[data-act="tab"][data-id="vibes"]');
   const chip = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
   const tev = (type, x, y) => {
@@ -627,7 +644,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.1 · 2026-12-30'), 'v3.3.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.2 · 2026-12-30'), 'v3.3.2 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

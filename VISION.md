@@ -570,3 +570,19 @@ Andrew's on-phone verdict on feel still pending.
   dragging classes, final mode locks page, containment CSS.
   Measured: card width stable 340/318, scrollY 0 during interior
   scroll at 412x915 + 390x844 (audit/phone-v331).
+
+## 2026-12-30 v3.3.2 (shipped)
+- No Navigation back button, no End journey on journey/Reference
+  (final PLAYLIST only), no Journey back button at final (portal returns).
+- Pills and merged layer stripe same height (56px); stripe turns
+  violet when open, staggered open/close animation.
+- Swipe bug root cause: only Song/Filtered claimed touch-action:none;
+  chips on other tabs let the browser steal horizontal drags.
+  Reference claims gestures on every tab now. Swipe feels like tabs:
+  pill bar stationary, target pill lights mid-drag, content slides
+  in place.
+- Every tab Setup/Reference/Recommendations: Reference fixed-height,
+  tall content scrolls inside (.tabScroll, momentum, render-preserved),
+  interior overscroll feeds magnetic Setup/Recommendations pull.
+  Setup per tab: Song search; Vibes stated summary; Genre search +
+  country/era; Name words; Image feed + labels.

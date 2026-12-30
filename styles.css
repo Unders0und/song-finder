@@ -579,3 +579,69 @@ overflow-y:auto;overscroll-behavior:contain;touch-action:none}
 #stack .mrows{touch-action:none}
 .mrow .rowArt{flex:none}
 #finalRows{overscroll-behavior:contain;overflow-x:hidden;min-width:0}
+
+/* ---- v3.3.2 ---- */
+/* Every tab: Setup / Reference / Recommendations, each part fits.
+   Reference is fixed-height; tall tab content scrolls inside
+   .tabScroll (custom-driven, overscroll feeds magnetic panels).
+   Reference claims gestures on EVERY tab — chips previously let
+   the browser steal horizontal drags, killing tab swipe outside
+   Song. Inputs keep native touch. */
+body.journeyMode .snapLayer1,body.journeyMode .snapRecs{
+height:calc(100dvh - 88px - env(safe-area-inset-bottom));
+height:calc(100svh - 88px - env(safe-area-inset-bottom));
+min-height:0;overflow:hidden}
+body.journeyMode .snapLayer1,body.journeyMode .snapRecs,
+body.journeyMode .snapLayer1 *:not(input):not(textarea):not(select),
+body.journeyMode .snapRecs *:not(input):not(textarea):not(select){
+touch-action:none}
+body.journeyMode .snapLayer0{padding:2px 0 10px}
+.setupRow h3.sec{margin:6px 2px 6px}
+.setupChips{margin-bottom:2px}
+.setupWords{margin:2px}
+.tabScroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+overscroll-behavior:contain;scrollbar-width:thin;
+scrollbar-color:var(--border2) transparent;padding-bottom:2px}
+.tabPanel{min-height:100%;display:flex;flex-direction:column;min-width:0}
+.tabPanel .gridFit{flex:1;min-height:0}
+.tabPanel>h3.sec:first-child{margin-top:2px}
+h3.sec.dimSec{margin:14px 2px 6px}
+.tabPanel .chipRow{gap:6px;margin-bottom:6px}
+.tabPanel .chip{padding:8px 12px}
+.tabPanel .coverImg{max-height:200px;object-fit:cover}
+@keyframes tabIn{from{opacity:.35;transform:translateX(var(--tabInX,34px))}
+to{opacity:1;transform:none}}
+.tabPanel.tabIn{animation:tabIn .24s ease-out}
+body.tabSwiping .tabPanel,body.tabSwiping .snapRecs{will-change:transform}
+/* Pills and the unfolded layer stripe: same height (56px). The
+   stripe is a different region, so it changes color (violet)
+   when open; opening/closing animates with staggered layers. */
+.pillBar{height:56px;align-items:stretch}
+.pillTab{height:100%;min-height:48px;
+transition:background .25s ease,color .25s ease,border-color .25s ease,
+transform .18s ease}
+.pillTab.swipeTarget{background:rgba(183,156,255,.28);color:var(--text);
+border-color:rgba(183,156,255,.75);transform:scale(1.04)}
+.seg.wide.unfolded{height:56px;box-sizing:border-box;margin:0 0 10px;
+background:linear-gradient(120deg,rgba(183,156,255,.30),rgba(183,156,255,.13));
+border-color:rgba(183,156,255,.65);
+box-shadow:0 0 22px rgba(183,156,255,.20),inset 0 0 0 1px rgba(183,156,255,.18)}
+.seg.wide.unfolded button{height:100%;min-height:48px;color:#d9ccff}
+.seg.wide.unfolded button.on{background:#b79cff;color:#17102b}
+.seg.wide.unfolded.stripeOpen{animation:stripeOpen .34s cubic-bezier(.2,.9,.25,1.15);
+transform-origin:12% 50%}
+.seg.wide.unfolded.stripeOpen button{animation:stripeItem .3s ease both}
+.seg.wide.unfolded.stripeOpen button:nth-child(2){animation-delay:.04s}
+.seg.wide.unfolded.stripeOpen button:nth-child(3){animation-delay:.08s}
+.seg.wide.unfolded.stripeOpen button:nth-child(4){animation-delay:.12s}
+@keyframes stripeOpen{from{opacity:.35;transform:scaleX(.72)}
+to{opacity:1;transform:none}}
+@keyframes stripeItem{from{opacity:0;transform:translateY(7px) scale(.94)}
+to{opacity:1;transform:none}}
+.pillBar.stripeClose{animation:stripeClose .3s cubic-bezier(.2,.9,.25,1.1);
+transform-origin:12% 50%}
+@keyframes stripeClose{from{opacity:.45;transform:scaleX(.9)}
+to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+.tabPanel.tabIn,.seg.wide.unfolded.stripeOpen,
+.seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}

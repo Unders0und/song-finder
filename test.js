@@ -776,6 +776,19 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('journeyPillBar') && appSrc.includes('songLayersOpen') &&
      !appSrc.includes('class="tabs"'),
     'pill bar replaces top tabs; Song pill unfolds layers');
+  // v3.3.2: no back/end buttons outside final playlist; every tab
+  // Setup/Reference/Recommendations with scrollable interior;
+  // tab-like swipe on all tabs.
+  ok(!appSrc.includes('‹ Navigation') && !appSrc.includes('‹ Journey') &&
+     appSrc.includes('endJourneyFinal'),
+    'no Navigation/Journey back buttons; End journey only in PLAYLIST');
+  ok(appSrc.includes('vibesTabParts') && appSrc.includes('genreTabParts') &&
+     appSrc.includes('nameTabParts') && appSrc.includes('imageTabParts') &&
+     appSrc.includes('tabScroll') && appSrc.includes('interiorCanScroll'),
+    'all tabs Setup/Reference parts + interior scroll with overscroll panels');
+  ok(appSrc.includes('previewSwipePill') && appSrc.includes('setTabContentX') &&
+     !appSrc.includes('animateJourneyX'),
+    'swipe feels like tabs: pill preview, content slides in place');
   ok(appSrc.includes('allowPullRefresh') &&
      appSrc.includes("state.view.kind === 'navigation'"),
     'pull-to-refresh allowed in Navigation only');

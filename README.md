@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.1 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.2 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -36,22 +36,32 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 ## Build a playlist — the journey
 
 Five swipeable/tappable pills over one shared state; start anywhere:
-**Song, Vibes, Genre, Name, Image**. The Song pill contains the
-library layers — tap it on Song to unfold the full stripe
-(Filtered / Liked, all / Playlists / Library); picking a layer
-collapses back to the Song pill with the layer as a quiet sub-label.
-Swipe left/right between tabs with finger-follow. Labels/counts/
-buttons only — no floating descriptive text. Pull-to-refresh is
-blocked everywhere except the Navigation view (refresh there to
-see the footer version).
+**Song, Vibes, Genre, Name, Image** — same height (56px) as the
+merged layer stripe. The Song pill contains the library layers —
+tap it on Song to unfold the full stripe (Filtered / Liked, all /
+Playlists / Library), which turns violet so the region is obvious,
+with a staggered open/close animation; picking a layer collapses
+back to the Song pill with the layer as a quiet sub-label. Swipe
+left/right between tabs feels like changing tabs, not pages: the
+pill bar stays put, the target pill lights up mid-drag, content
+slides a short distance in place. No Navigation back button and
+no End journey on the journey page (bottom bar + portal own
+leaving; End journey lives in the final PLAYLIST), and no Journey
+back button at the final. Labels/counts/buttons only — no floating
+descriptive text. Pull-to-refresh is blocked everywhere except the
+Navigation view (refresh there to see the footer version).
 A subtle portal motif (Chrono Trigger: jump in, destination unknown).
-Three magnetic panels — **Setup** (search, pull-to-reveal above),
-**Reference** (the resting screen), **Recommendations** (below). Pulls (touch or mouse/pen drag)
+Three magnetic panels on every tab — **Setup** (search / statements
+overview, pull-to-reveal above), **Reference** (the resting screen:
+pill bar + this tab in a fixed-height panel whose tall content
+scrolls inside; overscroll at the interior edge feeds the panel
+pull), **Recommendations** (below). Pulls (touch or mouse/pen drag)
 translate the journey by CSS transform only, glued to the finger
 (Setup reveal 0.72x, other switches 0.92x), with zero scroll writes
 or re-renders mid-pull; hold still and it stays, reverse and it
 follows back, release settles by position + velocity and syncs
-scroll once. Tall content (Liked list, chips) keeps native scroll.
+scroll once. Tall content (Liked list, Vibes/Genre chips) scrolls inside the
+Reference panel with momentum; it never makes the panel taller.
 
 - **Song** — search; layers Filtered / Liked, all / Playlists / Library.
   Filtered library deals groups of 9 (keep reference songs, kick, deal

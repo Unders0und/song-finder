@@ -1191,6 +1191,7 @@ if (typeof document !== 'undefined') {
     selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
+    stripeAnim: '', tabAnimDir: 0,
   };
 
   /* Panel pull state (v3.2.0): while a finger (or wheel) pull is
@@ -1984,25 +1985,24 @@ if (typeof document !== 'undefined') {
     ['name', 'Name'], ['image', 'Image']];
   function journeyView() {
     ensureDeals();
-    const tabBody = { song: () => '', vibes: vibesTab, genre: genreTab,
-      name: nameTab, image: imageTab }[state.tab]();
-    /* Three panels (v3.1.5; names 2026-12-30): Setup (back, portal,
-       tabs, search, End journey) is pull-to-reveal overscroll above
-       Reference (the screenshot screen: layers pill + 9 cards +
-       deal, comfortably in sight); Recommendations below. Reference
-       is the resting position — Setup stays hidden until pulled
-       open, like Telegram's archived chats. */
-    const parts = state.tab === 'song' ? songTabParts()
-      : { head: '', main: tabBody };
+    /* Three panels (names adopted 2026-12-30), same on every tab:
+       Setup (pull-to-reveal above: search / statements overview),
+       Reference (resting screen: pill bar + this tab, interior
+       scrolls inside a fixed-height panel), Recommendations
+       (below, one magnetic swipe). No Navigation back button, no
+       End journey here (v3.3.2, Andrew) — bottom bar + portal own
+       leaving; End journey lives in the final PLAYLIST only. */
+    const parts = { song: songTabParts, vibes: vibesTabParts,
+      genre: genreTabParts, name: nameTabParts,
+      image: imageTabParts }[state.tab]();
+    const anim = state.tabAnimDir;
+    state.tabAnimDir = 0;
     return `<div id="journeyBody">
-      <section class="snapLayer snapLayer0" aria-label="Setup">
-      <div class="journeyHead">
-        <button class="backBtn" data-act="closeJourney">‹ Navigation</button>
-      </div>
-      <div class="endJourneyRow"><button class="endJourneyBtn"
-        data-act="endJourney">End journey</button></div>
-      ${parts.head}</section>
-      <section class="snapLayer snapLayer1" aria-label="Reference">${journeyPillBar()}${parts.main}</section>
+      <section class="snapLayer snapLayer0" aria-label="Setup">${parts.head}</section>
+      <section class="snapLayer snapLayer1" aria-label="Reference">${journeyPillBar()}
+        <div class="tabScroll" data-tab-scroll="${state.tab}">
+          <div class="tabPanel${anim ? ' tabIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>${parts.main}</div>
+        </div></section>
       ${recSection()}</div>`;
   }
   /* Journey pill bar (v3.3.1, Andrew): Song/Vibes/Genre/Name/Image
@@ -2016,13 +2016,15 @@ if (typeof document !== 'undefined') {
     ['playlists', 'Playlists'], ['library', 'Library']];
   function journeyPillBar() {
     if (state.tab === 'song' && state.songLayersOpen) {
-      return `<div class="seg wide unfolded" role="tablist" aria-label="Library layers">
+      const anim = state.stripeAnim; state.stripeAnim = '';
+      return `<div class="seg wide unfolded${anim === 'open' ? ' stripeOpen' : ''}" role="tablist" aria-label="Song layers">
         ${SONG_LAYERS.map(([k, label]) => `<button data-act="songLayer" data-id="${k}"
           aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>`;
     }
     const layerLabel = (SONG_LAYERS.find(([k]) => k === state.songLayer) || [])[1];
-    return `<div class="pillBar" role="tablist" aria-label="Journey tabs">
+    const anim = state.stripeAnim; state.stripeAnim = '';
+    return `<div class="pillBar${anim === 'close' ? ' stripeClose' : ''}" role="tablist" aria-label="Journey tabs">
       ${TABS.map(([k, label]) => k === 'song'
         ? `<button role="tab" data-act="tab" data-id="song"
             aria-selected="${state.tab === 'song'}" aria-expanded="false"
@@ -2093,15 +2095,21 @@ if (typeof document !== 'undefined') {
       ${shown.length > state.plShowCount
         ? `<button class="dealBtn" data-act="showMorePlaylist">Show more (${shown.length - state.plShowCount} left)</button>` : ''}`;
   }
-  function vibesTab() {
-    return `
-      ${VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec">${esc(dim)}</h3>
+  function vibesTabParts() {
+    const yes = statedWords(J().vibes, 'yes');
+    const no = statedWords(J().vibes, 'no');
+    const summary = [...yes.map(w => chip(w, J().vibes, 'vibe')),
+      ...no.map(w => chip(w, J().vibes, 'vibe'))].join('');
+    return {
+      head: `<div class="setupRow"><h3 class="sec">Vibes</h3>
+        <div class="chipRow setupChips">${summary || '<span class="muted">—</span>'}</div></div>`,
+      main: VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
         ${parents.map(([p, flavors]) => `<div class="chipRow">
           ${chip(p, J().vibes, 'vibe')}
           ${flavors.map(f => chip(f, J().vibes, 'vibe')).join('')}
-        </div>`).join('')}`).join('')}`;
+        </div>`).join('')}`).join('') };
   }
-  function genreTab() {
+  function genreTabParts() {
     const q = norm(state.genreQuery);
     const yes = statedWords(J().genres, 'yes');
     const closeBlocks = yes.map(g => {
@@ -2114,66 +2122,61 @@ if (typeof document !== 'undefined') {
     const branches = GENRE_BRANCHES.map(([branch, genres]) => {
       const shown = genres.filter(g => !q || norm(g).includes(q));
       if (!shown.length) return '';
-      return `<h3 class="sec">${esc(branch)}</h3><div class="chipRow">
+      return `<h3 class="sec dimSec">${esc(branch)}</h3><div class="chipRow">
         ${shown.map(g => chip(g, J().genres, 'genre')).join('')}</div>`;
     }).join('');
-    return `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
-        value="${esc(state.genreQuery)}" aria-label="Search genres">
-      ${closeBlocks}${branches}
-      <h3 class="sec">Country</h3><div class="chipRow">
-        ${COUNTRIES.map(([c]) => `<button class="chip${J().country === c ? ' yes' : ''}"
-          data-act="country" data-id="${esc(c)}" aria-pressed="${J().country === c}">${esc(c)}</button>`).join('')}
-      </div>
-      <h3 class="sec">Era</h3><div class="chipRow">
-        ${ERAS.map(e => `<button class="chip${J().era === e ? ' yes' : ''}"
-          data-act="era" data-id="${e}" aria-pressed="${J().era === e}">${e}</button>`).join('')}
-      </div>`;
+    return {
+      head: `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
+          value="${esc(state.genreQuery)}" aria-label="Search genres">
+        <h3 class="sec">Country</h3><div class="chipRow">
+          ${COUNTRIES.map(([c]) => `<button class="chip${J().country === c ? ' yes' : ''}"
+            data-act="country" data-id="${esc(c)}" aria-pressed="${J().country === c}">${esc(c)}</button>`).join('')}
+        </div>
+        <h3 class="sec">Era</h3><div class="chipRow">
+          ${ERAS.map(e => `<button class="chip${J().era === e ? ' yes' : ''}"
+            data-act="era" data-id="${e}" aria-pressed="${J().era === e}">${e}</button>`).join('')}
+        </div>`,
+      main: `${closeBlocks}${branches || '<p class="muted">—</p>'}` };
   }
-  function nameTab() {
+  function nameTabParts() {
     const words = parseNameWords(J().name);
     const sug = nameSuggestions(J(), DATA.playlists.map(p => p.name));
-    return `
-      <input id="journeyName" class="nameInput" type="text" placeholder="Playlist name…"
-        value="${esc(J().name)}" aria-label="Playlist name">
-      ${words.length ? `<p class="muted small">${words.map(w => esc(w.toLowerCase())).join(' · ')}</p>` : ''}
-      ${sug.fromJourney.length ? `<h3 class="sec">From your journey so far</h3>
-        <div class="chipRow">${sug.fromJourney.map(n =>
-          `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
-      <h3 class="sec">Your naming style</h3>
-      <div class="chipRow">${sug.style.map(n =>
-        `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+    return {
+      head: `<div class="setupRow"><h3 class="sec">Name</h3>
+        <p class="muted small setupWords">${words.length
+          ? esc(words.map(w => w.toLowerCase()).join(' · ')) : '—'}</p></div>`,
+      main: `<input id="journeyName" class="nameInput" type="text" placeholder="Playlist name…"
+          value="${esc(J().name)}" aria-label="Playlist name">
+        ${sug.fromJourney.length ? `<h3 class="sec">From your journey so far</h3>
+          <div class="chipRow">${sug.fromJourney.map(n =>
+            `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+        <h3 class="sec">Your naming style</h3>
+        <div class="chipRow">${sug.style.map(n =>
+          `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>` };
   }
-  function imageTab() {
+  function imageTabParts() {
     const art = store.fedArt.find(a => a.id === J().imageId);
     const yes = statedWords(J().vibes, 'yes').map(w => w.toLowerCase());
     const suggested = [...store.fedArt]
       .map(a => ({ a, score: (a.labels || []).filter(l => yes.includes(l.toLowerCase())).length }))
       .sort((x, y) => y.score - x.score).slice(0, 6);
-    return `
-      ${art ? `<img class="coverImg" src="${art.dataUrl}" alt="Playlist cover art">
-        <p class="muted small">Labels: ${(art.labels || []).map(esc).join(' · ') || '—'}</p>`
-        : '<div class="coverEmpty">—</div>'}
-      <label class="btnGhost full fileLab">Feed an image
-        <input id="feedImage" type="file" accept="image/*" hidden></label>
-      ${art ? `<h3 class="sec">Label this image</h3><div class="chipRow">
-        ${COMPASS_WORDS.slice(0, 24).map(w => `<button class="chip small${(art.labels || []).includes(w) ? ' yes' : ''}"
-          data-act="artLabel" data-id="${esc(w)}" aria-pressed="${(art.labels || []).includes(w)}">${esc(w)}</button>`).join('')}
-      </div>` : ''}
-      ${store.fedArt.length ? `<h3 class="sec">From art you fed before</h3>
-        <div class="artGrid">${suggested.map(({ a }) => `<button class="artPick${a.id === J().imageId ? ' on' : ''}"
-          data-act="pickArt" data-id="${a.id}" aria-pressed="${a.id === J().imageId}">
-          <img src="${a.dataUrl}" alt=""><span>${(a.labels || []).map(esc).join(' · ') || 'unlabeled'}</span>
-        </button>`).join('')}</div>`
-        : '<p class="muted small">—</p>'}`;
+    return {
+      head: `<label class="btnGhost full fileLab">Feed an image
+          <input id="feedImage" type="file" accept="image/*" hidden></label>
+        ${art ? `<h3 class="sec">Label this image</h3><div class="chipRow">
+          ${COMPASS_WORDS.slice(0, 24).map(w => `<button class="chip small${(art.labels || []).includes(w) ? ' yes' : ''}"
+            data-act="artLabel" data-id="${esc(w)}" aria-pressed="${(art.labels || []).includes(w)}">${esc(w)}</button>`).join('')}
+        </div>` : ''}`,
+      main: `${art ? `<img class="coverImg" src="${art.dataUrl}" alt="Playlist cover art">
+          <p class="muted small">Labels: ${(art.labels || []).map(esc).join(' · ') || '—'}</p>`
+          : '<div class="coverEmpty">—</div>'}
+        ${store.fedArt.length ? `<h3 class="sec">From art you fed before</h3>
+          <div class="artGrid">${suggested.map(({ a }) => `<button class="artPick${a.id === J().imageId ? ' on' : ''}"
+            data-act="pickArt" data-id="${a.id}" aria-pressed="${a.id === J().imageId}">
+            <img src="${a.dataUrl}" alt=""><span>${(a.labels || []).map(esc).join(' · ') || 'unlabeled'}</span>
+          </button>`).join('')}</div>`
+          : '<p class="muted small">—</p>'}` };
   }
-  /* Final stacked magic cards (v3.3.0, preview approved): New for
-     you front / More from your library / Reference behind, stack
-     reading left-to-right with name tabs in the exposed strips,
-     swipe cycles, swipe down snaps to PLAYLIST. One magic thread
-     per card in its color, front highlighted, behind dimmed by
-     level, connected at the card's angle; PLAYLIST gets all three
-     threads glowing into its top. Magic dots change with the
-     current card. Labels/counts/buttons only. */
   function endRow(t, key) {
     const sec = state.endSections[key];
     const sel = sec.selected.includes(t.id);
@@ -2238,7 +2241,6 @@ if (typeof document !== 'undefined') {
     return `<div id="finalWrap" style="--hue:${frontHue}">
     <div id="finalPanels" style="transform:translateY(${state.endPanel ? -50 : 0}%)">
       <div class="fpanel" id="stackPanel">
-        <button class="backBtn finalBack" data-act="backToJourney">‹ Journey</button>
         <div class="stackHint"><h2>Final · ${finalTracks.length}</h2>
           <div class="magicDots" data-act="endCycle" role="button" aria-label="Next card">${dots}</div></div>
         <div id="stack">${state.endOrder.map((key, pos) => magicCard(key, pos)).join('')}</div>
@@ -2337,6 +2339,16 @@ if (typeof document !== 'undefined') {
     });
     const finalRowsEl = document.getElementById('finalRows');
     const finalRowsScroll = finalRowsEl ? finalRowsEl.scrollTop : 0;
+    const tabScrollEl = document.querySelector('.tabScroll');
+    const tabScrollTop = tabScrollEl ? tabScrollEl.scrollTop : 0;
+    /* Anchor: if resting exactly on a panel, stay on that panel
+       even when Setup height changes (Vibes summary grows as words
+       are stated) instead of keeping a stale scrollY. */
+    let anchorPanel = null;
+    if (state.journeyOpen && state.view.kind !== 'end' &&
+        !panelPullActive && !panelSettleActive) {
+      try { anchorPanel = currentPanel(panelOffsets()); } catch (e) {}
+    }
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet();
     document.querySelectorAll('.mcard[data-s] .mrows').forEach(el => {
       const v = endScrolls[el.closest('.mcard').dataset.s];
@@ -2344,6 +2356,8 @@ if (typeof document !== 'undefined') {
     });
     const fr = document.getElementById('finalRows');
     if (fr && finalRowsScroll) fr.scrollTop = finalRowsScroll;
+    const ts = document.querySelector('.tabScroll');
+    if (ts && tabScrollTop) ts.scrollTop = tabScrollTop;
     renderPlayer();
     document.querySelectorAll('.mainNav button').forEach(b => {
       const on = b.dataset.main === 'build' ? state.journeyOpen
@@ -2377,7 +2391,12 @@ if (typeof document !== 'undefined') {
     document.body.dataset.journeyTab = snapJourney ? state.tab : '';
     document.body.dataset.songLayer = snapJourney ? state.songLayer : '';
     hydrateArt();
-    if (keepScroll) window.scrollTo(0, y);
+    if (anchorPanel !== null && state.journeyOpen &&
+        state.view.kind !== 'end') {
+      const off = panelOffsets()[anchorPanel];
+      if (off !== null && off !== undefined) window.scrollTo(0, off);
+      else if (keepScroll) window.scrollTo(0, y);
+    } else if (keepScroll) window.scrollTo(0, y);
     if (focusId) {
       const el = document.getElementById(focusId);
       if (el) { el.focus(); if (sel !== null && el.setSelectionRange) {
@@ -2407,6 +2426,9 @@ if (typeof document !== 'undefined') {
   /* Tab switches keep the panel you are on: Setup stays open if you
      are setting up, otherwise you land back on Reference. */
   function switchTabKeepingPanel(tab) {
+    const fromI = TABS.findIndex(([k]) => k === state.tab);
+    const toI = TABS.findIndex(([k]) => k === tab);
+    state.tabAnimDir = toI > fromI ? 1 : toI < fromI ? -1 : 0;
     const refY = panelOffsets()[1];
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
@@ -3104,6 +3126,51 @@ if (typeof document !== 'undefined') {
     const first = recent[0], last = recent[recent.length - 1];
     return last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
   }
+  /* Reference interior (v3.3.2): every tab's Reference panel is
+     fixed-height; tall content (Vibes/Genre chips, Liked/Playlists
+     lists) scrolls INSIDE .tabScroll, custom-driven because the
+     panel claims touch-action:none (chips used to let the browser
+     steal horizontal drags — tab swipe died on every tab but Song).
+     Interior scrolls first; overscroll at its top/bottom feeds the
+     magnetic panel pull (Setup / Recommendations). */
+  let interiorMomentum = null;
+  function interiorCanScroll(el, dy) {
+    if (!el) return false;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 1) return false;
+    return dy < 0 ? el.scrollTop < max - 1 : el.scrollTop > 1;
+  }
+  function stopInteriorMomentum() {
+    cancelAnimationFrame(interiorMomentum); interiorMomentum = null;
+  }
+  function startInteriorMomentum(el, fingerVel) {
+    stopInteriorMomentum();
+    let v = -fingerVel * 16; /* px per frame, scroll direction */
+    if (Math.abs(v) < 2 || !el || !el.isConnected) return;
+    const step = () => {
+      const before = el.scrollTop;
+      el.scrollTop = before + v;
+      v *= 0.94;
+      if (Math.abs(v) < 0.4 || el.scrollTop === before) {
+        interiorMomentum = null; return;
+      }
+      interiorMomentum = requestAnimationFrame(step);
+    };
+    interiorMomentum = requestAnimationFrame(step);
+  }
+  function releaseTargetFor(m, velocityY) {
+    const target = panelReleaseTarget(m.panel, m.T, velocityY,
+      window.innerHeight, m.nextTall);
+    if (target !== m.panel || cancelledRelease) return target;
+    const [minT, maxT] = pullBounds(m);
+    /* Fully revealed at the bound = committed, even when the
+       panel above is shorter than the hard-pull threshold. */
+    if (m.T > 40 && m.T >= maxT - 1 && m.panel > 0) return m.panel - 1;
+    if (m.T < -40 && m.T <= minT + 1 && m.panel < 2 && !m.nextTall)
+      return m.panel + 1;
+    return target;
+  }
+  let cancelledRelease = false;
   function endPull(cancelled) {
     if (!mag) { schedulePanelSettle(); return; }
     const m = mag; mag = null;
@@ -3119,10 +3186,18 @@ if (typeof document !== 'undefined') {
     panelPullActive = false;
     if (m.maxTravel > 10) suppressClickUntil = Date.now() + 400;
     if (m.maxTravel > 26) suppressSwipeUntil = Date.now() + 400;
+    if (m.interior) {
+      document.body.classList.remove('panelPulling');
+      if (!cancelled)
+        startInteriorMomentum(m.scrollEl,
+          pullVelocity(m, performance.now()));
+      flushDeferredPanelWork();
+      return;
+    }
+    cancelledRelease = cancelled;
     const target = cancelled ? m.panel
-      : panelReleaseTarget(m.panel, m.T,
-          pullVelocity(m, performance.now()),
-          window.innerHeight, m.nextTall);
+      : releaseTargetFor(m, pullVelocity(m, performance.now()));
+    cancelledRelease = false;
     animatePanelTransform({ fromPanel: m.panel, targetPanel: target,
       originScroll: m.originScroll, fromT: m.T,
       dur: target !== m.panel ? 240 : 280 });
@@ -3149,7 +3224,10 @@ if (typeof document !== 'undefined') {
       panel = gesturePanel(offsets);
       originScroll = window.scrollY;
     }
+    stopInteriorMomentum();
     mag = { x0: x, y0: y, lastX: x, lastY: y,
+      scrollEl: target.closest ? target.closest('.tabScroll') : null,
+      interior: false,
       t0: performance.now(), offsets, panel, originScroll, baseT,
       T: baseT, interruptedTarget, active: false, cancelled: false,
       maxTravel: 0, pointerId: null, pointerTarget: null,
@@ -3172,11 +3250,13 @@ if (typeof document !== 'undefined') {
         mag.cancelled = true; return false;
       }
       if (Math.abs(dy) < 6) return false;
-      if (mag.panel === null ||
+      if (mag.panel === 1 && interiorCanScroll(mag.scrollEl, dy)) {
+        mag.interior = true; /* interior first, panel on overscroll */
+      } else if (mag.panel === null ||
           document.body.classList.contains('dragLock')) {
         mag.cancelled = true; return false;
       }
-      if (mag.baseT === 0) {
+      if (!mag.interior && mag.baseT === 0) {
         const to = mag.panel + (dy < 0 ? 1 : -1);
         if (to < 0 || to > 2 || mag.offsets[to] === null ||
             (to > mag.panel && mag.nextTall)) {
@@ -3196,7 +3276,22 @@ if (typeof document !== 'undefined') {
       }
       const sel = window.getSelection && window.getSelection();
       if (sel) sel.removeAllRanges(); /* mouse drag must not select text */
-      applyPullDelta(mag, dy); /* include travel since gesture start */
+      if (mag.interior) mag.scrollEl.scrollTop -= dy;
+      else applyPullDelta(mag, dy); /* include travel since start */
+    } else if (mag.interior) {
+      const delta = y - mag.lastY;
+      const el = mag.scrollEl;
+      const before = el.scrollTop;
+      el.scrollTop = before - delta;
+      /* Hit the interior edge mid-gesture: leftover travel becomes
+         panel pull in the same gesture (overscroll -> Setup /
+         Recommendations without lifting the finger). */
+      const consumed = before - el.scrollTop;
+      const leftover = delta - consumed;
+      if (leftover && !interiorCanScroll(el, leftover)) {
+        mag.interior = false;
+        applyPullDelta(mag, leftover);
+      }
     } else {
       applyPullDelta(mag, y - mag.lastY);
     }
@@ -3292,6 +3387,11 @@ if (typeof document !== 'undefined') {
     if (!snapModeOn() || ev.ctrlKey || Date.now() < wheelLockUntil ||
         panelSettleActive || touchDown) return;
     if (ev.target.closest('input, select, textarea, .endList, .playerPlList')) return;
+    const tabScroll = ev.target.closest && ev.target.closest('.tabScroll');
+    if (tabScroll && interiorCanScroll(tabScroll, -ev.deltaY)) {
+      stopInteriorMomentum();
+      return; /* native wheel scrolls the interior */
+    }
     const delta = ev.deltaY * (ev.deltaMode === 1 ? 33
       : ev.deltaMode === 2 ? window.innerHeight : 1);
     if (!delta) return;
@@ -3316,8 +3416,8 @@ if (typeof document !== 'undefined') {
       const m = wheelState; wheelState = null; wheelTimer = null;
       panelPullActive = false;
       wheelLockUntil = Date.now() + 420;
-      const target = panelReleaseTarget(m.panel, m.T, 0,
-        window.innerHeight, m.nextTall);
+      cancelledRelease = false;
+      const target = releaseTargetFor(m, 0);
       animatePanelTransform({ fromPanel: m.panel, targetPanel: target,
         originScroll: m.originScroll, fromT: m.T,
         dur: target !== m.panel ? 240 : 280 });
@@ -3635,13 +3735,14 @@ if (typeof document !== 'undefined') {
          unfolds the full stripe; tap a layer to collapse back. */
       if (el.dataset.id === 'song' && state.tab === 'song') {
         state.songLayersOpen = !state.songLayersOpen;
+        state.stripeAnim = state.songLayersOpen ? 'open' : 'close';
         render(true);
         return;
       }
       switchTabKeepingPanel(el.dataset.id);
     },
     songLayer: el => { state.songLayer = el.dataset.id; state.showCount = 80;
-      state.songLayersOpen = false; /* picking a layer collapses */
+      state.songLayersOpen = false; state.stripeAnim = 'close';
       if (el.dataset.id !== 'playlists') state.songPlaylistId = null;
       render(true); },
     dealShelf: () => { dealShelf(); render(true); },
@@ -4215,30 +4316,44 @@ if (typeof document !== 'undefined') {
      on horizontal intent, this cancels on vertical intent), chip
      hold cancels on movement, taps stay taps. */
   let tabSwipe = null, tabSwipeAnim = false;
-  function setJourneyX(x, opacity) {
-    const el = document.getElementById('journeyBody');
-    if (!el) return;
-    el.style.transform = (x || panelTransform)
-      ? 'translate3d(' + Math.round(x * 100) / 100 + 'px,' +
-        Math.round(panelTransform * 100) / 100 + 'px,0)' : '';
-    if (opacity !== undefined) el.style.opacity = opacity;
+  /* Tab-like swipe (v3.3.2, Andrew: changing tabs, not pages):
+     the pill bar never moves, the target pill lights up as you
+     drag toward it, and only the tab content + recommendations
+     slide a short distance in place. Root cause of the old stuck
+     swipe: only Song/Filtered claimed touch-action:none, so on
+     Vibes/Genre/Name/Image the browser stole horizontal drags
+     from chips (touch-action:manipulation) and pointercancelled
+     the gesture. Reference now claims gestures on every tab. */
+  function setTabContentX(x, opacity) {
+    document.querySelectorAll('.tabPanel, .snapRecs').forEach(el => {
+      el.style.transform = x
+        ? 'translate3d(' + Math.round(x * 100) / 100 + 'px,0,0)' : '';
+      if (opacity !== undefined) el.style.opacity = opacity;
+    });
   }
-  function animateJourneyX(fromX, toX, dur, done) {
-    const el = document.getElementById('journeyBody');
-    if (!el) { if (done) done(); return; }
+  function animateTabContentX(fromX, toX, dur, done) {
     tabSwipeAnim = true;
     const t0 = performance.now();
     const step = now => {
       const k = Math.min(1, (now - t0) / dur);
       const ease = 1 - Math.pow(1 - k, 3);
-      setJourneyX(fromX + (toX - fromX) * ease,
-        String(1 - 0.45 * Math.sin(k * Math.PI) *
-          Math.min(1, Math.abs(toX - fromX) / 110)));
+      setTabContentX(fromX + (toX - fromX) * ease,
+        String(1 - 0.35 * Math.sin(k * Math.PI) *
+          Math.min(1, Math.abs(toX - fromX) / 60)));
       if (k < 1) { requestAnimationFrame(step); return; }
       tabSwipeAnim = false;
       if (done) done();
     };
     requestAnimationFrame(step);
+  }
+  function previewSwipePill(dx) {
+    const i = TABS.findIndex(([k]) => k === state.tab);
+    const dir = dx < 0 ? 1 : -1;
+    const next = Math.abs(dx) > 24 ? TABS[i + dir] : null;
+    document.querySelectorAll('.pillTab').forEach(b => {
+      b.classList.toggle('swipeTarget',
+        !!next && b.dataset.id === next[0]);
+    });
   }
   document.addEventListener('pointerdown', ev => {
     tabSwipe = null;
@@ -4247,7 +4362,7 @@ if (typeof document !== 'undefined') {
         document.body.classList.contains('dragLock')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (!ev.target.closest || ev.target.closest(
-        'input, select, textarea, .mainNav, .sheetWrap, .seg, ' +
+        'input, select, textarea, .mainNav, .sheetWrap, ' +
         '[data-reorder-item]')) return;
     tabSwipe = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY,
       axis: null, dx: 0, samples: [{ x: ev.clientX, t: performance.now() }] };
@@ -4261,13 +4376,14 @@ if (typeof document !== 'undefined') {
     sw.samples = sw.samples.filter(q => performance.now() - q.t < 120);
     if (!sw.axis) {
       if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
-        tabSwipe = null; return; /* vertical: panel pull / scroll */
+        tabSwipe = null; return; /* vertical: panel pull / interior */
       }
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
         if (panelPullActive || (drag && drag.lifted)) {
           tabSwipe = null; return;
         }
         sw.axis = 'x';
+        if (mag) mag.cancelled = true; /* horizontal owns it now */
         clearTimeout(holdTimer); holdStart = null;
         if (drag && !drag.lifted) { clearTimeout(drag.timer); drag = null; }
         document.body.classList.add('tabSwiping');
@@ -4278,8 +4394,9 @@ if (typeof document !== 'undefined') {
     ev.preventDefault();
     const i = TABS.findIndex(([k]) => k === state.tab);
     const atEdge = (i === 0 && dx > 0) || (i === TABS.length - 1 && dx < 0);
-    sw.dx = dx * (atEdge ? 0.35 : 0.92); /* glued, rubber-band edges */
-    setJourneyX(sw.dx);
+    sw.dx = dx * (atEdge ? 0.18 : 0.5); /* in-place, tab-like */
+    setTabContentX(sw.dx);
+    previewSwipePill(dx);
   }, { passive: false });
   ['pointerup', 'pointercancel'].forEach(type =>
     document.addEventListener(type, ev => {
@@ -4288,6 +4405,7 @@ if (typeof document !== 'undefined') {
       tabSwipe = null;
       if (!sw.axis) return;
       document.body.classList.remove('tabSwiping');
+      previewSwipePill(0);
       suppressClickUntil = Date.now() + 400;
       suppressSwipeUntil = Date.now() + 400;
       const old = sw.samples[0];
@@ -4297,17 +4415,17 @@ if (typeof document !== 'undefined') {
       const dir = sw.dx < 0 ? 1 : -1;
       const next = TABS[i + dir];
       const commit = type !== 'pointercancel' && next &&
-        (Math.abs(sw.dx) > 64 ||
-         (Math.abs(sw.dx) > 24 && Math.abs(vx) > 0.35));
+        (Math.abs(sw.dx) > 34 ||
+         (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35));
       if (!commit) {
-        animateJourneyX(sw.dx, 0, 240, () => setJourneyX(0, ''));
+        animateTabContentX(sw.dx, 0, 220, () => setTabContentX(0, ''));
         return;
       }
-      const outX = dir * -120;
-      animateJourneyX(sw.dx, outX, 150, () => {
+      const outX = dir * -44;
+      animateTabContentX(sw.dx, outX, 130, () => {
         switchTabKeepingPanel(next[0]);
-        setJourneyX(-outX * 0.55, '0.55');
-        animateJourneyX(-outX * 0.55, 0, 230, () => setJourneyX(0, ''));
+        setTabContentX(dir * 34, '0.65');
+        animateTabContentX(dir * 34, 0, 220, () => setTabContentX(0, ''));
       });
     }));
   window.__tabSwipe = { active: () => !!(tabSwipe && tabSwipe.axis),
