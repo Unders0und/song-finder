@@ -30,6 +30,10 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.3 (2026-12-30) on Andrew's phone: recommendation lenses
+  (Journey landing from any reference tab, specific-lens purity,
+  frozen per lens, lens swipe feel). Verdict pending.
+
 - v3.3.1 (2026-12-30) on Andrew's phone: Song-pill unfold/collapse,
   finger-follow tab swipe, magic-row tap-highlight, interior
   scroll containment, Navigation-only pull-to-refresh. Verdict

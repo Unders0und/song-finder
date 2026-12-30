@@ -58,6 +58,9 @@ ok(css.includes('.pillBar{height:56px') &&
    css.includes('@keyframes stripeOpen') &&
    css.includes('.tabScroll{flex:1;min-height:0;overflow-y:auto'),
   'v3.3.2: pills/stripe same height, stripe colored+animated, tab interior scrolls');
+ok(css.includes('.lensBar{') && css.includes('.lensPill.journeyLens') &&
+   css.includes('.lensPill i{') && css.includes('.recLensBody{'),
+  'v3.3.3: lens pills smaller ring-motif, distinct from reference pills');
 ok(css.includes('body.journeyMode .snapLayer1 *:not(input)') &&
    css.includes('.pillTab.swipeTarget'),
   'v3.3.2: Reference claims gestures every tab; swipe target pill lights');
@@ -107,9 +110,12 @@ ok(!document.documentElement.classList.contains('allowPullRefresh'),
   'journey blocks pull-to-refresh');
 ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pills');
 ok(text().includes('Deal more from my library'), 'song tab deal button');
-ok(text().includes('Recommendations · Song') &&
-   !text().includes('Full journey'),
-  'bottom recs This-tab-only, no layer toggle');
+ok(text().includes('Recommendations · Journey lens') &&
+   document.querySelectorAll('.lensBar .lensPill').length === 6 &&
+   [...document.querySelectorAll('.lensPill')].map(e => e.textContent.trim()).join('/') ===
+     'Journey/Songs/Vibes/Genre/Name/Image' &&
+   document.querySelector('.lensPill.on').dataset.id === 'journey',
+  'recommendation lenses: Journey first/default, distinct pill row');
 ok(text().includes('Deal more recommendations'), 'separate rec deal button');
 const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 click('[data-act="dealShelf"]');
@@ -134,7 +140,7 @@ const assertRecsNew = label => {
 };
 ok(!text().includes('not in your liked songs'),
   'descriptive rec text cleaned');
-assertRecsNew('song tab');
+assertRecsNew('Journey lens');
 for (let i = 0; i < 3; i++) {
   click('[data-act="dealRecs"]');
   assertRecsNew('deal more recommendations #' + (i + 1));
@@ -366,12 +372,38 @@ ok(['Dark', 'Bright', 'spooky', 'melancholy', 'Calm', 'Warm']
 assertRecsNew('vibes multiple moods');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') === recsBeforeMoods,
-  'bottom recs frozen: statements do not redeal');
+  'Journey lens frozen: statements do not redeal');
 click('[data-act="dealRecs"]');
-assertRecsNew('vibes deal more');
+assertRecsNew('Journey lens deal more');
+const journeyLensRecs = [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id).join(',');
+ok(journeyLensRecs !== recsBeforeMoods,
+  'Deal more redeals Journey lens with combined statements');
+// Specific lens: strictly vibes, frozen across lens/reference switches.
+click('[data-act="recLens"][data-id="vibes"]');
+ok(text().includes('Recommendations · Vibes lens'),
+  'Vibes lens label');
+assertRecsNew('Vibes lens');
+const vibesLensRecs = [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id).join(',');
+click('[data-act="recLens"][data-id="journey"]');
 ok([...document.querySelectorAll('#recSection .card')]
-    .map(e => e.dataset.id).join(',') !== recsBeforeMoods,
-  'Deal more redeals with current tab statements');
+    .map(e => e.dataset.id).join(',') === journeyLensRecs,
+  'switching lenses does not redeal Journey lens');
+click('[data-act="recLens"][data-id="vibes"]');
+ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') === vibesLensRecs,
+  'switching lenses does not redeal Vibes lens');
+const groovy = document.querySelector('[data-hold="vibe"][data-word="groovy"]');
+groovy.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') === vibesLensRecs,
+  'Vibes lens frozen: statement change does not redeal');
+click('[data-act="dealRecs"]');
+assertRecsNew('Vibes lens deal more');
+ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') !== vibesLensRecs,
+  'Deal more redeals only the current lens');
 // genre tab: close neighbors around tap
 click('[data-act="tab"][data-id="genre"]');
 const alt = document.querySelector('[data-hold="genre"][data-word="Alternative rock"]');
@@ -386,27 +418,35 @@ const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
 ok(['Alternative rock', 'Dream pop', 'Jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
 ok(text().includes('Country') && text().includes('Era'), 'country + era filters');
-assertRecsNew('genre tab');
+assertRecsNew('genre reference, Journey lens landing');
 // name tab
 click('[data-act="tab"][data-id="name"]');
 ok(document.getElementById('journeyName'), 'name field');
-assertRecsNew('name tab');
+assertRecsNew('name reference, Journey lens landing');
 ok(text().includes('Your naming style'), 'naming style suggestions');
 // image tab
 click('[data-act="tab"][data-id="image"]');
 ok(text().includes('Feed an image'), 'image feed');
 ok(document.getElementById('feedImage'), 'file input present');
-assertRecsNew('image tab');
-// frozen per tab: switch away and back, same set
+assertRecsNew('image reference, Journey lens landing');
+// Landing rule + frozen per lens: reference-tab switches land on
+// Journey lens; a specific lens set survives away-and-back.
 click('[data-act="tab"][data-id="genre"]');
+ok(text().includes('Recommendations · Journey lens'),
+  'reference tab switch lands on Journey lens');
+click('[data-act="recLens"][data-id="genre"]');
 const genreRecs = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
 click('[data-act="tab"][data-id="song"]');
+ok(text().includes('Recommendations · Journey lens'),
+  'leaving Recommendations resets landing lens to Journey');
 click('[data-act="tab"][data-id="genre"]');
+click('[data-act="recLens"][data-id="genre"]');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') === genreRecs,
-  'tab switch does not redeal (frozen per tab)');
-ok(text().includes('Recommendations · Genre'), 'rec header names current tab');
+  'lens switch/reference switch does not redeal Genre lens');
+ok(text().includes('Recommendations · Genre lens'),
+  'rec header names current lens');
 // final via portal: stacked magic cards
 click('.mainNav [data-main="build"]');
 ok(document.querySelectorAll('.mcard').length === 3, 'three magic cards');
@@ -644,7 +684,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.2 · 2026-12-30'), 'v3.3.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.3 · 2026-12-30'), 'v3.3.3 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

@@ -586,3 +586,23 @@ Andrew's on-phone verdict on feel still pending.
   interior overscroll feeds magnetic Setup/Recommendations pull.
   Setup per tab: Song search; Vibes stated summary; Genre search +
   country/era; Name words; Image feed + labels.
+
+
+## 2026-12-30 v3.3.3 recommendation lenses (shipped)
+- Andrew: reference tabs state things; recommendation tabs are
+  "lenses" — distinct language + smaller ring-motif pills so the two
+  rows never read as the same thing.
+- Recommendations pill row Journey / Songs / Vibes / Genre / Name /
+  Image, Journey small + first. Swipe down from ANY reference tab
+  lands on Journey lens (songs+vibes+genre+name+image combined;
+  same pool/context as final New for you). Specific lens strictly
+  that tab only.
+- Frozen per lens: switching lenses/reference tabs/statements never
+  redeals; Deal more refreshes only that lens with current
+  statements. Tap/swipe between lenses, lens bar stationary, body
+  slides in place. Recommendation tap still harvests to final,
+  Later only on recommendations, desaturated NEW unchanged.
+- Evidence audit/phone-v333 (412x915 + 390x844): Journey/Vibes lens
+  screenshots, lens swipe Vibes->Genre->Vibes frozen identical,
+  Genre reference swipe-down lands Journey lens recTop=8, zero
+  overflow/errors. Tests 1,513 logic + 226 DOM.

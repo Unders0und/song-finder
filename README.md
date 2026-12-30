@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.2 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.3 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -92,10 +92,16 @@ Reference panel with momentum; it never makes the panel taller.
   compass words, pick from fed art (suggested by journey-matching
   labels); labels feed recommendations and the cover.
 
-**Bottom recommendations are always This-tab-only**, frozen per tab:
-switching tabs or changing statements never redeals them — only
-**Deal more recommendations** refreshes, using that tab's current
-statements. The full-journey set lives at the final as New for you.
+**Recommendations are viewed through lenses** — reference tabs are
+where Andrew states things, lenses are how he looks at the results.
+The Recommendations panel has its own smaller ring-motif pill row:
+**Journey / Songs / Vibes / Genre / Name / Image**. Swipe down from
+ANY reference tab lands on the **Journey lens** (everything stated
+combined — same pool/context as final New for you). A specific lens
+is strictly that tab only. Each lens is frozen: switching lenses or
+reference tabs, or changing statements, never redeals — only
+**Deal more recommendations** refreshes that lens, using current
+statements. Tap or swipe between lenses; the lens bar stays put.
 Every bottom grid is genuinely-new only (hard fence above); library
 songs appear as recommendations only at the journey end, under
 More from your library. Kicking asks why
@@ -103,7 +109,8 @@ More from your library. Kicking asks why
 vibe or genre / never / just deal another).
 
 **Journey end (final)**: three stacked magic cards, left-to-right —
-**New for you** front (8, all selected by default, violet),
+**New for you** front (8, all selected by default, violet; same
+full-journey context as the Journey lens),
 **More from your library** behind (8, unselected, teal),
 **Reference** behind (8 candidates, unselected, amber) — name tabs
 exposed on the right, swipe (touch or mouse) cycles, interiors

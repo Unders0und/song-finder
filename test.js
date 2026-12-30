@@ -529,9 +529,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(!appSrc.includes('In your playlists') &&
        !appSrc.includes("'notLiked'"),
       'no playlist-only label or pool path in app source');
-    ok(appSrc.includes('Recommendations · ') && appSrc.includes('newPill') &&
-       !appSrc.includes('Full journey</button>'),
-      'v3.3 bottom recs: This-tab label + NEW pill, no layer toggle');
+    ok(appSrc.includes('Recommendations · ') && appSrc.includes(' lens</h3>') &&
+       appSrc.includes('newPill') && appSrc.includes('lensBar'),
+      'v3.3.3 bottom recs: lens label + NEW pill + lens bar');
     ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
       'bottom-half dealing draws from new pool');
   }
@@ -759,9 +759,19 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(JSON.stringify(app.END_SECTIONS.map(x => [x.key, x.def])) ===
      JSON.stringify([['new', true], ['library', false], ['reference', false]]),
     'end cards: New all-selected default, Library/Reference unselected');
-  ok(appSrc.includes('state.recByTab') &&
+  ok(appSrc.includes('state.recByLens') &&
      appSrc.includes('function statementsChanged() { dealShelf(); save(); }'),
-    'bottom recs frozen per tab; statements do not redeal');
+    'bottom recs frozen per lens; statements do not redeal');
+  ok(JSON.stringify(app.REC_LENSES.map(x => x[1])) ===
+     JSON.stringify(['Journey', 'Songs', 'Vibes', 'Genre', 'Name', 'Image']) &&
+     app.lensContextTab('journey') === null &&
+     app.lensContextTab('song') === 'song' &&
+     app.lensContextTab('vibes') === 'vibes',
+    'lenses: Journey first/full, specific lenses strictly that tab');
+  ok(appSrc.includes('resetRecLensForLanding') &&
+     appSrc.includes("mode: ev.target.closest('#recSection') ? 'lens' : 'tab'") &&
+     appSrc.includes("data-act=\"recLens\""),
+    'lenses: landing resets to Journey; swipe in recs switches lenses');
   ok(!appSrc.includes("data-act=\"layer\"") &&
      !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
     'no layer toggle, no top playlist button');

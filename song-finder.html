@@ -654,13 +654,42 @@ to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){
 .tabPanel.tabIn,.seg.wide.unfolded.stripeOpen,
 .seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}
+
+/* ---- v3.3.3 recommendation lenses ---- */
+/* Lens pills are smaller + ring-motif, visually distinct from the
+   solid white reference pills. Journey first and compact: the
+   default landing lens. Header + lens bar stay put while the lens
+   body slides on swipe. */
+.recHead{margin-bottom:8px;flex:none}
+.lensBar{display:flex;gap:5px;margin:0 0 10px;flex:none;min-width:0}
+.lensPill{flex:1;min-width:0;height:48px;min-height:48px;
+border:1px dashed rgba(183,156,255,.45);border-radius:18px;
+background:rgba(183,156,255,.06);color:var(--muted);
+font-size:11.5px;font-weight:700;padding:0 1px;white-space:nowrap;
+display:flex;align-items:center;justify-content:center;gap:3px;letter-spacing:-.01em;
+transition:background .25s ease,color .25s ease,border-color .25s ease,
+transform .18s ease,box-shadow .25s ease}
+.lensPill i{width:8px;height:8px;flex:none;border-radius:50%;
+border:2px solid rgba(183,156,255,.75);box-sizing:border-box;
+transition:background .25s ease,box-shadow .25s ease}
+.lensPill.journeyLens{flex:1.08;font-size:11px}
+.lensPill.on{background:rgba(183,156,255,.24);color:#e6dcff;
+border-style:solid;border-color:#b79cff;
+box-shadow:0 0 16px rgba(183,156,255,.28),inset 0 0 0 1px rgba(183,156,255,.25)}
+.lensPill.on i{background:#b79cff;box-shadow:0 0 8px #b79cff}
+.lensPill.swipeTarget{background:rgba(183,156,255,.34);color:var(--text);
+border-color:#b79cff;transform:scale(1.05)}
+.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.recLensBody.tabIn{animation:tabIn .24s ease-out}
+body.tabSwiping .recLensBody{will-change:transform}
+@media (prefers-reduced-motion:reduce){.recLensBody.tabIn{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.2 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.3 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -684,10 +713,11 @@ const DATA={"generated":"2026-12-29","librarySnapshot":"2026-12-28","catalogGene
 </script>
 <script>
 'use strict';
-/* Active Listening v3.0.2 — 50% library, 50% navigation.
+/* Active Listening — 50% library, 50% navigation.
    Build-a-playlist is a 5-tab journey (Song/Vibes/Genre/Name/Image) over
-   one shared state; recommendations in two layers (full journey default,
-   this-tab-only), hard new/library fence. Pure logic exported for tests. */
+   one shared state; recommendations are viewed through lenses (Journey
+   = full context, Songs/Vibes/Genre/Name/Image = strictly that tab),
+   hard new/library fence. Pure logic exported for tests. */
 
 const VIBE_DEFS = [
   // name, target [dreamy, dark, bright, energy], genre affinities, situations
@@ -1493,8 +1523,19 @@ function panelReleaseTarget(from, transformPx, velocityY, viewportH, nextTall) {
   const vel = transformPx > 0 ? velocityY : -velocityY;
   return panelSwitchDecision(from, to, travel, vel, viewportH) ? to : from;
 }
+/* Recommendation lenses (v3.3.3, Andrew): reference tabs are where
+   he states things; lenses are how he looks at recommendations.
+   Journey lens = everything stated combined; each specific lens is
+   strictly that tab only. Swipe down from ANY reference tab lands
+   on the Journey lens. */
+const REC_LENSES = [['journey', 'Journey'], ['song', 'Songs'],
+  ['vibes', 'Vibes'], ['genre', 'Genre'], ['name', 'Name'],
+  ['image', 'Image']];
+function lensContextTab(lens) {
+  return !lens || lens === 'journey' ? null : lens;
+}
 /* The statement context recommendations score against. tab=null is the
-   full journey; a tab name is that tab only (the second layer). */
+   full journey (Journey lens); a tab name is that lens only. */
 function journeyContext(journey, tab, byId, fedArt) {
   const j = journey || newJourney();
   const art = (fedArt || []).find(a => a.id === j.imageId);
@@ -1799,7 +1840,7 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
-    cardTapAction, portalCharge, PORTAL_HUES, END_SECTIONS,
+    cardTapAction, portalCharge, PORTAL_HUES, END_SECTIONS, REC_LENSES, lensContextTab,
     journeyHasProgress, PANEL_NAMES, panelResistance,
     panelSwitchThreshold, panelSwitchDecision, panelReleaseTarget,
     tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
@@ -1866,7 +1907,8 @@ if (typeof document !== 'undefined') {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
-    shelfIds: [], recIds: [], recByTab: {}, endLib: [], endNew: [],
+    shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
+    endLib: [], endNew: [],
     /* Final stacked magic cards: per-section ids + selected ids,
        stack order (front first), stack/playlist panel. */
     endSections: null, endOrder: ['new', 'library', 'reference'],
@@ -1876,7 +1918,7 @@ if (typeof document !== 'undefined') {
     selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
-    stripeAnim: '', tabAnimDir: 0,
+    stripeAnim: '', tabAnimDir: 0, lensAnimDir: 0,
   };
 
   /* Panel pull state (v3.2.0): while a finger (or wheel) pull is
@@ -2125,10 +2167,12 @@ if (typeof document !== 'undefined') {
   }
 
   /* ---- journey dealing ---- */
-  /* Bottom recommendations are ALWAYS This-tab-only (v3.3.0); the
-     full-journey context lives at the final (New for you card). */
-  function ctxFor(tab) {
-    return journeyContext(J(), tab || state.tab, byId, store.fedArt);
+  /* Recommendation lenses (v3.3.3): Journey lens scores the full
+     context (same pool/context as final New for you); Songs/Vibes/
+     Genre/Name/Image lenses score strictly that tab. */
+  function ctxForLens(lens) {
+    return journeyContext(J(), lensContextTab(lens || state.recLens),
+      byId, store.fedArt);
   }
   function dealShelf() {
     const ctx = journeyContext(J(), null, byId, store.fedArt);
@@ -2140,29 +2184,50 @@ if (typeof document !== 'undefined') {
     J().seenShelf = [...new Set([...J().seenShelf, ...state.shelfIds])];
     save();
   }
-  /* Frozen per tab (v3.3.0): each tab keeps its dealt set until
-     Deal more recommendations is tapped on that tab. Tab switches
-     and statement changes never redeal the bottom half. */
-  function dealRecs(tab) {
-    const t = tab || state.tab;
-    const ctx = ctxFor(t);
+  /* Frozen per lens (v3.3.3): each lens keeps its dealt set until
+     Deal more recommendations is tapped ON THAT LENS. Switching
+     lenses or reference tabs, and changing statements, never
+     redeal. Deal more uses current statements for that lens. */
+  function dealRecs(lens) {
+    const l = lens || state.recLens;
+    const ctx = ctxForLens(l);
     const pool = recommendPool(tracks, ctx, 'new', J(), state.shelfIds)
       .filter(x => !store.neverIds.includes(x.id));
     let dealt = dealRanked(pool, J().seenRec, 9);
     if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 9); }
-    state.recByTab[t] = dealt.map(x => x.id);
-    if (t === state.tab) state.recIds = state.recByTab[t];
-    J().seenRec = [...new Set([...J().seenRec, ...state.recByTab[t]])];
+    state.recByLens[l] = dealt.map(x => x.id);
+    if (l === state.recLens) state.recIds = state.recByLens[l];
+    J().seenRec = [...new Set([...J().seenRec, ...state.recByLens[l]])];
     save();
   }
   function ensureDeals() {
     if (!state.shelfIds.length) dealShelf();
-    const cur = state.recByTab[state.tab];
+    const cur = state.recByLens[state.recLens];
     if (!cur || !cur.length || cur.some(id => !newIdSet.has(id))) dealRecs();
     else state.recIds = cur;
   }
-  /* Statements feed the Reference shelf + final; bottom recs stay
-     frozen until Deal more (v3.3.0). */
+  function switchRecLens(lens) {
+    if (!REC_LENSES.some(([k]) => k === lens)) return;
+    const fromI = REC_LENSES.findIndex(([k]) => k === state.recLens);
+    const toI = REC_LENSES.findIndex(([k]) => k === lens);
+    state.lensAnimDir = toI > fromI ? 1 : toI < fromI ? -1 : 0;
+    state.recLens = lens;
+    state.selected = null;
+    ensureDeals();
+  }
+  /* Landing rule: swipe down from ANY reference tab lands on the
+     Journey lens. Reset before the pull reveals Recommendations
+     (startPull/wheel), with a settle-finish backstop. */
+  function resetRecLensForLanding() {
+    if (state.recLens === 'journey') return false;
+    state.recLens = 'journey';
+    state.lensAnimDir = 0;
+    state.selected = null;
+    ensureDeals();
+    return true;
+  }
+  /* Statements feed the Reference shelf + final; lens sets stay
+     frozen until Deal more on that lens (v3.3.3). */
   function statementsChanged() { dealShelf(); save(); }
   /* ---- final stacked magic cards (v3.3.0) ----
      New for you (full journey, 8, ALL selected by default) /
@@ -2421,15 +2486,29 @@ if (typeof document !== 'undefined') {
   }
   function recSection() {
     ensureDeals();
-    const tabLabel = (TABS.find(([k]) => k === state.tab) || ['', ''])[1];
+    const lensLabel = (REC_LENSES.find(([k]) => k === state.recLens) ||
+      ['', 'Journey'])[1];
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
+    const anim = state.lensAnimDir;
+    state.lensAnimDir = 0;
+    /* Lenses (v3.3.3): smaller ring-motif pills, visually distinct
+       from the solid reference pills above. Journey first + small:
+       the default landing lens, everything stated combined. */
     return `<section class="recs snapRecs" id="recSection" aria-label="Recommendations">
-      <div class="recHead"><h3>Recommendations · ${esc(tabLabel)}</h3>
+      <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} lens</h3>
         <span class="newPill headPill">NEW</span></div>
-      <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
-      <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
+      <div class="lensBar" role="tablist" aria-label="Recommendation lenses">
+        ${REC_LENSES.map(([k, label]) => `<button role="tab" data-act="recLens"
+          data-id="${k}" aria-selected="${state.recLens === k}"
+          aria-label="${esc(label)} lens"
+          class="lensPill${k === 'journey' ? ' journeyLens' : ''}${state.recLens === k ? ' on' : ''}"><i aria-hidden="true"></i>${label}</button>`).join('')}
+      </div>
+      <div class="recLensBody${anim ? ' tabIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>
+        <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
+        <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
+      </div>
     </section>`;
   }
   function confirmSheet() {
@@ -3075,6 +3154,7 @@ if (typeof document !== 'undefined') {
       requestAnimationFrame(() => layoutThreads());
     document.body.dataset.journeyTab = snapJourney ? state.tab : '';
     document.body.dataset.songLayer = snapJourney ? state.songLayer : '';
+    document.body.dataset.recLens = snapJourney ? state.recLens : '';
     hydrateArt();
     if (anchorPanel !== null && state.journeyOpen &&
         state.view.kind !== 'end') {
@@ -3098,6 +3178,7 @@ if (typeof document !== 'undefined') {
     window.scrollTo(0, 0);
   }
   function scrollToPanel(index) {
+    if (index === 2 && resetRecLensForLanding()) render(true);
     const pending = pendingRender;
     cancelPanelMotion();
     if (pending) render(pending.keepScroll);
@@ -3118,6 +3199,7 @@ if (typeof document !== 'undefined') {
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
     state.tab = tab; state.songLayersOpen = false;
+    resetRecLensForLanding();
     ensureDeals(); render(false);
     scrollToPanel(setupOpen ? 0 : 1);
   }
@@ -3126,6 +3208,7 @@ if (typeof document !== 'undefined') {
     state.view = { kind: 'journey' };
     if (tab) state.tab = tab;
     state.songLayersOpen = false;
+    resetRecLensForLanding();
     ensureDeals();
     render(false);
     /* Land on Reference; pull down to reveal Setup, pull up for
@@ -3593,17 +3676,17 @@ if (typeof document !== 'undefined') {
         .filter((x, i, a) => a.indexOf(x) === i);
       if (next) J().seenShelf.push(next.id);
     }
-    Object.keys(state.recByTab).forEach(tab => {
-      if (!state.recByTab[tab].includes(id)) return;
-      const ctx = ctxFor(tab);
+    Object.keys(state.recByLens).forEach(lens => {
+      if (!state.recByLens[lens].includes(id)) return;
+      const ctx = ctxForLens(lens);
       const [next] = dealRanked(recommendPool(tracks, ctx, 'new', J(), state.shelfIds),
         J().seenRec, 1);
-      state.recByTab[tab] = state.recByTab[tab]
+      state.recByLens[lens] = state.recByLens[lens]
         .map(x => x === id ? (next ? next.id : x) : x)
         .filter((x, i, a) => a.indexOf(x) === i);
       if (next) J().seenRec.push(next.id);
     });
-    state.recIds = state.recByTab[state.tab] || state.recIds;
+    state.recIds = state.recByLens[state.recLens] || state.recIds;
     if (state.endSections) {
       END_SECTIONS.forEach(({ key }) => {
         if (state.endSections[key].ids.includes(id)) replaceEndOne(key, id);
@@ -3753,6 +3836,10 @@ if (typeof document !== 'undefined') {
       panelAnim = null; panelSettle = null; panelSettleActive = false;
       document.body.classList.remove('panelPulling');
       flushDeferredPanelWork();
+      /* Landing backstop: arriving at Recommendations from another
+         panel always shows the Journey lens. */
+      if (targetPanel === 2 && fromPanel !== 2 &&
+          resetRecLensForLanding()) render(true);
       if (done) done();
     };
     if (Math.abs(targetT - fromT) < 0.5) {
@@ -3893,7 +3980,14 @@ if (typeof document !== 'undefined') {
     if (!target.closest || target.closest(
         'input, select, textarea, .mainNav, .sheetWrap,' +
         ' .endList, .playerPlList, [data-no-drag]')) return;
-    const offsets = panelOffsets();
+    let offsets = panelOffsets();
+    /* Any grab outside Recommendations resets the lens to Journey
+       before a pull can reveal it (landing rule, v3.3.3). */
+    if (!panelSettle && gesturePanel(offsets) !== 2 &&
+        resetRecLensForLanding()) {
+      render(true);
+      offsets = panelOffsets();
+    }
     /* Grabbing mid-settle: freeze the transform exactly where it
        is and hand it to the finger; a plain tap resumes the
        settle on release. */
@@ -4081,7 +4175,11 @@ if (typeof document !== 'undefined') {
       : ev.deltaMode === 2 ? window.innerHeight : 1);
     if (!delta) return;
     if (!wheelState) {
-      const offsets = panelOffsets();
+      let offsets = panelOffsets();
+      if (gesturePanel(offsets) !== 2 && resetRecLensForLanding()) {
+        render(true);
+        offsets = panelOffsets();
+      }
       const panel = gesturePanel(offsets);
       if (panel === null) return;
       const to = panel + (delta > 0 ? 1 : -1);
@@ -4334,7 +4432,8 @@ if (typeof document !== 'undefined') {
         journey = newJourney();
         Object.assign(state, { journeyOpen: true, view: { kind: 'journey' },
           tab: 'song', songLayer: 'filtered', query: '',
-          genreQuery: '', shelfIds: [], recIds: [], recByTab: {},
+          genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
+          recByLens: {},
           endLib: [], endNew: [], endSections: null,
           endOrder: ['new', 'library', 'reference'], endPanel: 0,
           endHighlight: '', songLayersOpen: false,
@@ -4432,6 +4531,7 @@ if (typeof document !== 'undefined') {
       render(true); },
     dealShelf: () => { dealShelf(); render(true); },
     dealRecs: () => { dealRecs(); render(true); },
+    recLens: el => { switchRecLens(el.dataset.id); render(true); },
     country: el => {
       J().country = J().country === el.dataset.id ? '' : el.dataset.id;
       statementsChanged(); render(true);
@@ -4477,7 +4577,8 @@ if (typeof document !== 'undefined') {
         finalIds: [...p.finalIds], referenceIds: [...p.referenceIds],
         vibes: { ...p.vibes }, genres: { ...p.genres }, country: p.country || '',
         era: p.era || '', imageId: p.imageId || '', imageLabels: [...(p.imageLabels || [])] });
-      state.shelfIds = []; state.recIds = []; state.recByTab = {};
+      state.shelfIds = []; state.recIds = []; state.recLens = 'journey';
+      state.recByLens = {};
       state.endSections = null; state.endPanel = 0;
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
       save();
@@ -4994,12 +5095,12 @@ if (typeof document !== 'undefined') {
     document.addEventListener('pointercancel', up);
   });
 
-  /* Swipe switches journey tabs (v3.3.1): finger-follow horizontal
-     drag on #journeyBody (touch + mouse), release past threshold
-     or flick switches with a slide-out/slide-in; short drags spring
-     back. Vertical panel pull owns vertical gestures (it cancels
-     on horizontal intent, this cancels on vertical intent), chip
-     hold cancels on movement, taps stay taps. */
+  /* Horizontal swipe (v3.3.1 tabs; v3.3.3 lenses): finger-follow
+     drag (touch + mouse), release past threshold or flick switches
+     with a slide-out/slide-in; short drags spring back. Starting in
+     Reference switches reference tabs; starting in Recommendations
+     switches lenses. Vertical panel pull owns vertical gestures,
+     chip hold cancels on movement, taps stay taps. */
   let tabSwipe = null, tabSwipeAnim = false;
   /* Tab-like swipe (v3.3.2, Andrew: changing tabs, not pages):
      the pill bar never moves, the target pill lights up as you
@@ -5009,14 +5110,15 @@ if (typeof document !== 'undefined') {
      Vibes/Genre/Name/Image the browser stole horizontal drags
      from chips (touch-action:manipulation) and pointercancelled
      the gesture. Reference now claims gestures on every tab. */
-  function setTabContentX(x, opacity) {
-    document.querySelectorAll('.tabPanel, .snapRecs').forEach(el => {
+  function setTabContentX(x, opacity, mode) {
+    const sel = mode === 'lens' ? '.recLensBody' : '.tabPanel, .snapRecs';
+    document.querySelectorAll(sel).forEach(el => {
       el.style.transform = x
         ? 'translate3d(' + Math.round(x * 100) / 100 + 'px,0,0)' : '';
       if (opacity !== undefined) el.style.opacity = opacity;
     });
   }
-  function animateTabContentX(fromX, toX, dur, done) {
+  function animateTabContentX(fromX, toX, dur, done, mode) {
     tabSwipeAnim = true;
     const t0 = performance.now();
     const step = now => {
@@ -5024,18 +5126,21 @@ if (typeof document !== 'undefined') {
       const ease = 1 - Math.pow(1 - k, 3);
       setTabContentX(fromX + (toX - fromX) * ease,
         String(1 - 0.35 * Math.sin(k * Math.PI) *
-          Math.min(1, Math.abs(toX - fromX) / 60)));
+          Math.min(1, Math.abs(toX - fromX) / 60)), mode);
       if (k < 1) { requestAnimationFrame(step); return; }
       tabSwipeAnim = false;
       if (done) done();
     };
     requestAnimationFrame(step);
   }
-  function previewSwipePill(dx) {
-    const i = TABS.findIndex(([k]) => k === state.tab);
+  function previewSwipePill(dx, mode) {
+    const list = mode === 'lens' ? REC_LENSES : TABS;
+    const cur = mode === 'lens' ? state.recLens : state.tab;
+    const i = list.findIndex(([k]) => k === cur);
     const dir = dx < 0 ? 1 : -1;
-    const next = Math.abs(dx) > 24 ? TABS[i + dir] : null;
-    document.querySelectorAll('.pillTab').forEach(b => {
+    const next = Math.abs(dx) > 24 ? list[i + dir] : null;
+    document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
+      .forEach(b => {
       b.classList.toggle('swipeTarget',
         !!next && b.dataset.id === next[0]);
     });
@@ -5050,6 +5155,7 @@ if (typeof document !== 'undefined') {
         'input, select, textarea, .mainNav, .sheetWrap, ' +
         '[data-reorder-item]')) return;
     tabSwipe = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY,
+      mode: ev.target.closest('#recSection') ? 'lens' : 'tab',
       axis: null, dx: 0, samples: [{ x: ev.clientX, t: performance.now() }] };
   });
   document.addEventListener('pointermove', ev => {
@@ -5077,11 +5183,13 @@ if (typeof document !== 'undefined') {
       } else return;
     }
     ev.preventDefault();
-    const i = TABS.findIndex(([k]) => k === state.tab);
-    const atEdge = (i === 0 && dx > 0) || (i === TABS.length - 1 && dx < 0);
+    const list = sw.mode === 'lens' ? REC_LENSES : TABS;
+    const cur = sw.mode === 'lens' ? state.recLens : state.tab;
+    const i = list.findIndex(([k]) => k === cur);
+    const atEdge = (i === 0 && dx > 0) || (i === list.length - 1 && dx < 0);
     sw.dx = dx * (atEdge ? 0.18 : 0.5); /* in-place, tab-like */
-    setTabContentX(sw.dx);
-    previewSwipePill(dx);
+    setTabContentX(sw.dx, undefined, sw.mode);
+    previewSwipePill(dx, sw.mode);
   }, { passive: false });
   ['pointerup', 'pointercancel'].forEach(type =>
     document.addEventListener(type, ev => {
@@ -5090,28 +5198,36 @@ if (typeof document !== 'undefined') {
       tabSwipe = null;
       if (!sw.axis) return;
       document.body.classList.remove('tabSwiping');
-      previewSwipePill(0);
+      previewSwipePill(0, sw.mode);
       suppressClickUntil = Date.now() + 400;
       suppressSwipeUntil = Date.now() + 400;
       const old = sw.samples[0];
       const vx = old ? (ev.clientX - old.x) /
         Math.max(1, performance.now() - old.t) : 0;
-      const i = TABS.findIndex(([k]) => k === state.tab);
+      const list = sw.mode === 'lens' ? REC_LENSES : TABS;
+      const cur = sw.mode === 'lens' ? state.recLens : state.tab;
+      const i = list.findIndex(([k]) => k === cur);
       const dir = sw.dx < 0 ? 1 : -1;
-      const next = TABS[i + dir];
+      const next = list[i + dir];
       const commit = type !== 'pointercancel' && next &&
         (Math.abs(sw.dx) > 34 ||
          (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35));
       if (!commit) {
-        animateTabContentX(sw.dx, 0, 220, () => setTabContentX(0, ''));
+        animateTabContentX(sw.dx, 0, 220,
+          () => setTabContentX(0, '', sw.mode), sw.mode);
         return;
       }
       const outX = dir * -44;
       animateTabContentX(sw.dx, outX, 130, () => {
-        switchTabKeepingPanel(next[0]);
-        setTabContentX(dir * 34, '0.65');
-        animateTabContentX(dir * 34, 0, 220, () => setTabContentX(0, ''));
-      });
+        if (sw.mode === 'lens') {
+          switchRecLens(next[0]);
+          state.lensAnimDir = 0; /* manual slide below */
+          render(true);
+        } else switchTabKeepingPanel(next[0]);
+        setTabContentX(dir * 34, '0.65', sw.mode);
+        animateTabContentX(dir * 34, 0, 220,
+          () => setTabContentX(0, '', sw.mode), sw.mode);
+      }, sw.mode);
     }));
   window.__tabSwipe = { active: () => !!(tabSwipe && tabSwipe.axis),
     animating: () => tabSwipeAnim };
