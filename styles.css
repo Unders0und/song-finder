@@ -256,22 +256,22 @@ box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
 display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
 .portalBtn:active .portalLogo{box-shadow:0 0 44px rgba(220,230,250,.65)}
-/* Three snap layers (v3.1.5, Andrew): layer 0 reveals everything
-   (back, portal, tabs, search); layer 1 is the screenshot screen —
-   layers pill + 9 cards + deal comfortably in sight above the bottom
-   nav; layer 2 is recommendations. Scroll up to reveal, down layer
-   by layer; nothing is hidden, the portal just returns to the top.
-   Page is the scroll container (.wrap must not become one).
-   Mandatory + snap-stop:always: a fling settles exactly on the next
-   layer and cannot skip one; tall layer-1 content (Liked/Playlists
-   lists, Vibes/Genre chips) is a taller-than-viewport snap area,
-   so it can still rest mid-way while it fills the snapport. Layer height =
-   viewport minus bottom nav (69px + safe-area) minus the 8px
-   scroll-padding, so a snapped layer fits exactly above the nav.
-   No bottom scroll-padding (it shrinks the snapport). */
-html.snapJourney{scroll-snap-type:y mandatory;scroll-padding-top:8px}
+/* Journey panels (names adopted 2026-12-30): Setup (top: tabs,
+   search, End journey), Reference (middle: the screenshot screen —
+   layers pill + 9 cards + deal comfortably in sight above the
+   bottom nav), Recommendations (bottom). Reference is the resting
+   top position; Setup is pull-to-reveal overscroll above it, like
+   Telegram's archived chats (v3.1.9, Andrew).
+   NO CSS scroll-snap on the journey: mandatory snap re-engaged
+   after the JS magnetic settle and fought it (bounce oscillation,
+   worse when Android Chrome's toolbar resized dvh mid-scroll).
+   JS magnetic panels are the only owner of panel motion; this
+   class only scopes panel layout. Page is the scroll container
+   (.wrap must not become one). Panel height = viewport minus
+   bottom nav (69px + safe-area) minus the 8px top offset, so a
+   settled Reference/Recommendations fits exactly above the nav. */
+html.snapJourney{overscroll-behavior-y:none}
 body.journeyMode .snapLayer,body.journeyMode .snapRecs{
-scroll-snap-align:start;scroll-snap-stop:always;
 display:flex;flex-direction:column}
 body.journeyMode .snapLayer0{padding-bottom:2px}
 body.journeyMode .snapLayer0 .muted{margin:8px 2px 0}
@@ -319,10 +319,7 @@ text-decoration:none;color:var(--text)}
 .playerWrap[hidden]{display:none}
 .plJourneyHead{margin:4px 0 10px}
 .plJourneyHead .detailHead{margin:10px 0 0}
-/* Magnetic panels (v3.1.6): while a panel pull/animation runs, CSS
-   snap is suspended so the damped finger-follow is not fought; it
-   re-engages on settle. End journey sits quiet in layer 0. */
-html.magneticHold{scroll-snap-type:none}
+/* End journey sits quiet in Setup. */
 .endJourneyRow{display:flex;justify-content:flex-end;margin:2px 0 0}
 .endJourneyBtn{border:1px solid var(--border);background:transparent;
 color:var(--muted);border-radius:999px;min-height:48px;padding:0 16px;

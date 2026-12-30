@@ -38,16 +38,16 @@ ok(!/min-height:(3\d|4[0-7])px/.test(css), 'no min-height below 48px in styles.c
 ok(css.includes('repeat(3,minmax(0,1fr))'), 'card grid tracks can shrink (minmax 0)');
 ok(css.includes('max-width:520px'), 'phone column max-width 520 like guitar app');
 ok(css.includes('env(safe-area-inset-bottom)'), 'safe-area bottom padding present');
-// v3.1.3 snap halves: page is the scroll container (.wrap must not
-// create its own via overflow-x:hidden), proximity + snap-stop,
-// viewport-filling halves, scroll-padding for wrap + bottom nav.
+// Journey panels Setup/Reference/Recommendations: page is the
+// scroll container (.wrap must not create its own via
+// overflow-x:hidden); JS magnetic settle owns panel motion.
 ok(!/\.wrap\{[^}]*overflow-x:hidden/.test(css),
   'snap: .wrap does not become a phantom scroll container');
-ok(css.includes('html.snapJourney{scroll-snap-type:y mandatory'),
-  'snap: journey layers snap mandatory on the page scroller');
-ok(css.includes('scroll-snap-stop:always') &&
-   css.includes('scroll-snap-align:start'),
-  'snap: halves align start, fling cannot skip recommendations');
+ok(!css.includes('scroll-snap-type:y mandatory') &&
+   css.includes('html.snapJourney{overscroll-behavior-y:none}'),
+  'panels: no CSS snap on journey (JS magnetic settle is sole owner)');
+ok(!css.includes('scroll-snap-stop:always'),
+  'panels: no snap-stop fighting the settle (bounce root cause)');
 ok(css.includes('min-height:calc(100dvh - 77px - env(safe-area-inset-bottom))') &&
    !/scroll-padding-bottom\s*:/.test(css),
   'snap: layers fit viewport above bottom nav, no snapport shrink');
@@ -127,12 +127,12 @@ ok(document.querySelector('.snapLayer0 .tabs') &&
    document.querySelector('.snapLayer1 .seg.wide') &&
    document.querySelector('.snapLayer1 .gridFit .card') &&
    document.querySelector('#journeyBody > .snapRecs'),
-  'snap layers: 0=head+tabs+search, 1=layers+9 cards, 2=recommendations');
+  'panels: Setup=head+tabs+search, Reference=layers+9 cards, Recommendations below');
 ok(document.querySelectorAll('.snapLayer1 .gridFit .card').length === 9,
-  'snap layer 1: 9 cards dealt');
+  'Reference: 9 cards dealt');
 ok(!document.querySelector('[data-act="toggleClean"]') &&
    document.querySelector('[data-act="portalTop"]'),
-  'portal no longer hides anything; it returns to top layer');
+  'portal opens Setup');
 // exact tap cycle: tap = Like, tap liked = buttons, tap w/ buttons = undo
 ok(!document.querySelector('.card [data-act="playSelected"]'),
   'no play button inside unselected cards');
@@ -531,7 +531,7 @@ setTimeout(() => {
   ok(dom2.window.__magnetic &&
      dom2.window.__magnetic.panelSwitchThreshold(1, 0, 844) >
      dom2.window.__magnetic.panelSwitchThreshold(1, 2, 844),
-    'magnetic surface: top pull harder than recs pull');
+    'magnetic surface: Setup pull harder than Recommendations pull');
 }
 // v3.1.8: touch tap with drift registers once (touchend dispatch,
 // synthetic click eaten by one-shot token, no double toggle).
@@ -576,7 +576,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.8 · 2026-12-29'), 'v3.1.8 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.9 · 2026-12-30'), 'v3.1.9 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

@@ -470,3 +470,21 @@ years in snapshot); real Spotify playlist creation (no auth route).
   is a fixed overlay. Stress: 100/100 vibe taps at 390+412 (drift,
   pull-then-tap, scroll-momentum taps), genre 30/30 incl. close
   neighbors, cards 9/9, hold NO intact, scroll-from-chip no NO.
+
+- v3.1.9 (2026-12-30): panel names adopted — **Setup** (top: tabs,
+  search, End journey), **Reference** (middle screenshot screen),
+  **Recommendations** (bottom). Setup reveal fixed: Andrew reported
+  Reference->top clunky, short pulls bouncing back and forth while
+  it decided; he wanted Telegram-archived-chats / Instagram
+  pull-to-refresh behavior. Root cause: CSS mandatory scroll-snap
+  re-engaged after the JS magnetic settle and fought it (Android
+  dvh toolbar resize moved snap targets mid-settle). Fix: Setup is
+  pull-to-reveal overscroll above Reference (resting top), reveals
+  progressively with resistance, hard commit threshold unchanged,
+  short pull springs back to Reference once. JS magnetic panels are
+  the ONLY owner of panel motion — no CSS snap on the journey, one
+  settle at a time (pulls during settle ignored, taps unaffected),
+  offsets recomputed fresh at release, scroll-end guard settles
+  native momentum to nearest panel once (mid tall-content exempt).
+  Tab switches keep the panel you are on (Setup stays open while
+  setting up, else Reference).

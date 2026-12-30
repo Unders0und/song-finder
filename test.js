@@ -596,21 +596,24 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   const prog2 = app.newJourney(); prog2.vibes = { Dark: 'yes' };
   ok(app.journeyHasProgress(prog2), 'stated vibe = progress');
   ok(app.panelSwitchThreshold(1, 0, 844) > app.panelSwitchThreshold(1, 2, 844) * 2,
-    'magnetic: layer1->top threshold much harder than layer1->recs');
-  ok(app.panelResistance(1, 0) < app.panelResistance(1, 2),
-    'magnetic: layer1->top more damped');
+    'panels: Reference->Setup threshold much harder than Reference->Recommendations');
+  ok(app.panelResistance(1, 0) > app.panelResistance(1, 2),
+    'panels: Setup reveal follows finger progressively (hard commit, visible reveal)');
+  ok(JSON.stringify(app.PANEL_NAMES) ===
+     JSON.stringify(['Setup', 'Reference', 'Recommendations']),
+    'panels: names Setup / Reference / Recommendations');
   ok(!app.panelSwitchDecision(1, 0, 90, 0.3, 844),
-    'magnetic: short pull from reference screen stays');
+    'panels: short pull from Reference stays (Setup stays hidden)');
   ok(!app.panelSwitchDecision(1, 0, 60, 1.4, 844),
-    'magnetic: casual flick cannot reach top');
+    'panels: casual flick cannot reveal Setup');
   ok(app.panelSwitchDecision(1, 0, 210, 0.3, 844),
-    'magnetic: long deliberate pull reaches top');
+    'panels: long deliberate pull reveals Setup');
   ok(app.panelSwitchDecision(1, 2, 90, 0.3, 844),
-    'magnetic: normal pull snaps to recommendations');
+    'panels: normal pull settles Recommendations');
   ok(!app.panelSwitchDecision(1, 2, 30, 0.2, 844),
     'magnetic: tiny pull springs back');
   ok(app.panelSwitchDecision(2, 1, 90, 0.3, 844),
-    'magnetic: recs back to reference normal');
+    'panels: Recommendations back to Reference normal');
   const appSrc316 = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
   ok(appSrc316.includes('delete store.journey') &&
      appSrc316.includes('delete persist.journey') &&
@@ -619,6 +622,18 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc316.includes('data-act="endJourney"') &&
      appSrc316.includes('End this journey?'),
     'end journey button + exact-scope confirm in source');
+
+  // v3.1.9 pull-to-reveal Setup: JS is the only owner of panel
+  // motion (CSS mandatory snap fighting the JS settle = bounce).
+  const css319 = require('fs').readFileSync(__dirname + '/styles.css', 'utf8');
+  ok(!css319.includes('scroll-snap-type:y mandatory') &&
+     !css319.includes('magneticHold'),
+    'panels: no CSS snap fighting the JS settle');
+  ok(appSrc316.includes('schedulePanelSettle') &&
+     appSrc316.includes('panelSettle') &&
+     appSrc316.includes('aria-label="Setup"') &&
+     appSrc316.includes('aria-label="Reference"'),
+    'panels: single settle owner + Setup/Reference names in UI');
 
   // v3.1.7 mood picking bug: compass flavor defs were malformed
   // (genres became a number), vibeMatch threw mid-redeal, tap looked
