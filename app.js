@@ -814,7 +814,7 @@ function panelReleaseTarget(from, transformPx, velocityY, viewportH, nextTall) {
    Journey lens = everything stated combined; each specific lens is
    strictly that tab only. Swipe down from ANY reference tab lands
    on the Journey lens. */
-const REC_LENSES = [['journey', 'Journey'], ['song', 'Songs'],
+const REC_LENSES = [['journey', 'ALL'], ['song', 'Songs'],
   ['vibes', 'Vibes'], ['genre', 'Genre'], ['name', 'Name'],
   ['image', 'Image']];
 function lensContextTab(lens) {
@@ -827,16 +827,56 @@ function lensContextTab(lens) {
    motion. Release snaps the nearest candidate screwed on; a flick
    projects the drag a little further. */
 const LENS_SLOT_PX = 86;
-function lensStepsForDrag(dx, vx) {
+function lensStepsForDrag(dx, vx, slotPx) {
   const proj = Math.max(-70, Math.min(70, (vx || 0) * 70));
-  return Math.round(-(dx + proj) / LENS_SLOT_PX);
+  return Math.round(-(dx + proj) / (slotPx || LENS_SLOT_PX));
 }
-function lensCandidateLens(activeLens, dx, vx) {
+function lensCandidateLens(activeLens, dx, vx, slotPx) {
   const i = REC_LENSES.findIndex(([k]) => k === activeLens);
   if (i < 0) return activeLens;
-  const steps = lensStepsForDrag(dx, vx);
+  const steps = lensStepsForDrag(dx, vx, slotPx);
   return REC_LENSES[((i + steps) % REC_LENSES.length +
     REC_LENSES.length) % REC_LENSES.length][0];
+}
+/* Reference material per lens (v3.3.13, Andrew): how much he has
+   stated in each dimension. Empty lenses dim; the white ring
+   around the ALL camera is colored in these proportions
+   (songs amber / vibes violet / genre teal / name rose / image
+   blue; no material at all = plain white/silver). */
+const LENS_RING_COLORS = { song: '#ffc37f', vibes: '#b79cff',
+  genre: '#7fd4c1', name: '#ff9ec4', image: '#8fc7ff' };
+function lensMaterial(journey, fedArt) {
+  const j = journey || newJourney();
+  const art = (fedArt || []).find(a => a.id === j.imageId);
+  const imageLabels = art ? (art.labels || []) : (j.imageLabels || []);
+  const nameWords = parseNameWords(j.name);
+  return {
+    song: (j.referenceIds || []).length,
+    vibes: statedWords(j.vibes, 'yes').length +
+      statedWords(j.vibes, 'no').length,
+    genre: statedWords(j.genres, 'yes').length +
+      statedWords(j.genres, 'no').length +
+      (j.country ? 1 : 0) + (j.era ? 1 : 0),
+    name: Math.max(nameWords.length,
+      String(j.name || '').trim() ? 1 : 0),
+    image: Math.max(imageLabels.length, j.imageId ? 1 : 0),
+  };
+}
+function allRingGradient(material) {
+  const keys = ['song', 'vibes', 'genre', 'name', 'image'];
+  const total = keys.reduce((n, k) => n + (material[k] || 0), 0);
+  if (!total) return 'conic-gradient(#f2f5f7 0deg 360deg)';
+  let at = 0;
+  const stops = [];
+  keys.forEach(k => {
+    const n = material[k] || 0;
+    if (!n) return;
+    const next = at + n / total * 360;
+    stops.push(LENS_RING_COLORS[k] + ' ' + (Math.round(at * 10) / 10) +
+      'deg ' + (Math.round(next * 10) / 10) + 'deg');
+    at = next;
+  });
+  return 'conic-gradient(from -90deg,' + stops.join(',') + ')';
 }
 /* The statement context recommendations score against. tab=null is the
    full journey (Journey lens); a tab name is that lens only. */
@@ -1145,7 +1185,8 @@ if (typeof module !== 'undefined' && module.exports) {
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction, portalCharge, PORTAL_HUES, END_SECTIONS, REC_LENSES, lensContextTab, LENS_SLOT_PX,
-    lensStepsForDrag, lensCandidateLens,
+    lensStepsForDrag, lensCandidateLens, lensMaterial, allRingGradient,
+    LENS_RING_COLORS,
     journeyHasProgress, PANEL_NAMES, panelResistance,
     panelSwitchThreshold, panelSwitchDecision, panelReleaseTarget,
     tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
@@ -1856,8 +1897,9 @@ if (typeof document !== 'undefined') {
   function recSection() {
     ensureDeals();
     const lensLabel = (REC_LENSES.find(([k]) => k === state.recLens) ||
-      ['', 'Journey'])[1];
-    const lensKind = state.recLens === 'journey' ? 'camera lens' : 'filter';
+      ['', 'ALL'])[1];
+    const material = lensMaterial(J(), store.fedArt);
+    const ringStyle = '--allRing:' + allRingGradient(material);
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
@@ -1885,12 +1927,16 @@ if (typeof document !== 'undefined') {
        never spin during screw/unscrew. */
     const anim = state.lensScrewAnim;
     state.lensScrewAnim = null;
-    const lensBtn = (k, label, cls, style, ariaExtra) =>
-      `<button role="tab" data-act="recLens" data-id="${k}"
+    const lensBtn = (k, label, cls, style, ariaExtra) => {
+      const empty = k !== 'journey' && !material[k];
+      const fullStyle = [k === 'journey' ? ringStyle : '', style || '']
+        .filter(Boolean).join(';');
+      return `<button role="tab" data-act="recLens" data-id="${k}"
         aria-selected="${state.recLens === k}"
         aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
-        aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${ariaExtra || ''}"
-        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
+        aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${empty ? ', no reference material yet' : ''}${ariaExtra || ''}"
+        class="lensPill ${cls}${empty ? ' noMaterial' : ''}" data-lens="${k}"${fullStyle ? ` style="${fullStyle}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
+    };
     let lensBarInner;
     if (state.lensRevealed) {
       lensBarInner = `<div class="lensTrack">${REC_LENSES.map(([k, label], i) => {
@@ -1929,7 +1975,7 @@ if (typeof document !== 'undefined') {
           }
           return lensBtn(k, label, cls, style, '');
         }).join('');
-      const journeyBtn = lensBtn('journey', 'Journey',
+      const journeyBtn = lensBtn('journey', 'ALL',
         'journeyLens centerLens' +
         (state.recLens === 'journey' ? ' on' : ' underFilter'), '',
         state.recLens === 'journey'
@@ -1947,14 +1993,14 @@ if (typeof document !== 'undefined') {
           }
         }
         screwed = lensBtn(state.recLens, lensLabel, cls, style,
-          ', active, screwed onto Journey lens, tap to reveal all filters');
+          ', active, screwed onto ALL camera lens, tap to reveal all filters');
       }
       lensBarInner = `<div class="lensCarousel" data-active="${state.recLens}">` +
         sideFilters + journeyBtn + screwed + '</div>';
     }
     return `<section class="recs snapRecs tint-${state.recLens}" id="recSection" aria-label="Recommendations">
-      <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} ${lensKind}</h3>
-        <span class="newPill headPill">NEW</span></div>
+      <div class="recHead"><h3>${state.recLens === 'journey'
+        ? 'RECOMMENDATIONS' : 'RECOMMENDATIONS BASED ON'}</h3></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
         ${lensBarInner}
       </div>
@@ -4612,9 +4658,11 @@ if (typeof document !== 'undefined') {
     /* Lens candidate is CONTINUOUS (v3.3.12): whichever filter the
        finger has brought nearest the camera is the candidate —
        dragging past Vibes makes Genre the candidate. */
+    const bar = mode === 'lens' ? document.querySelector('.lensBar') : null;
+    const rest = !!(bar && bar.dataset.mode === 'revealed');
     const next = mode === 'lens'
       ? (Math.abs(dx) > 12
-        ? [lensCandidateLens(cur, dx, 0)] : null)
+        ? [lensCandidateLens(cur, dx, 0, rest ? 61 : LENS_SLOT_PX)] : null)
       : (Math.abs(dx) > 24 ? list[i + dir] : null);
     document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
       .forEach(b => {
@@ -4659,8 +4707,28 @@ if (typeof document !== 'undefined') {
     if (!bar) return null;
     bar.classList.remove('lensSpring');
     bar.classList.add('lensDragging');
-    bar.classList.toggle('candidateFilter',
-      lensCandidateLens(bar.dataset.lens, dx, 0) !== 'journey');
+    const restStage = bar.dataset.mode === 'revealed';
+    bar.classList.toggle('restCycling', restStage);
+    const cand = lensCandidateLens(bar.dataset.lens, dx, 0,
+      restStage ? 61 : LENS_SLOT_PX);
+    bar.classList.toggle('candidateFilter', cand !== 'journey');
+    if (restStage) {
+      /* Rest stage (v3.3.13, Andrew): swiping first cycles through
+         the tabs changing the HIGHLIGHT only — lenses stay side by
+         side, nothing moves toward the camera. Release locks the
+         highlighted option in and only then centered view applies
+         it. Candidate still continuous: drag past one tab and the
+         next is highlighted. */
+      bar.style.setProperty('--lensDrag', '0px');
+      const positions = {};
+      REC_LENSES.forEach(([k], i) => {
+        positions[k] = LENS_REVEALED_OFFSETS[i];
+      });
+      if (sw) { sw.lensPositions = positions;
+        sw.lensCandidate = cand; sw.lensRest = true; }
+      return { positions, morph: 0, active: bar.dataset.lens,
+        revealed: true, candidate: cand };
+    }
     const info = lensDragPositions(dx);
     if (!info) return null;
     /* Layout centers + resting translate captured once at drag
@@ -4717,7 +4785,7 @@ if (typeof document !== 'undefined') {
     const bar = document.querySelector('.lensBar');
     if (!bar) return;
     if (spring) bar.classList.add('lensSpring');
-    bar.classList.remove('lensDragging','candidateFilter');
+    bar.classList.remove('lensDragging','candidateFilter','restCycling');
     bar.style.setProperty('--lensDrag', '0px');
     bar.style.setProperty('--lensDragDeg', '0deg');
     bar.querySelectorAll('.lensPill').forEach(b => {
@@ -4800,10 +4868,20 @@ if (typeof document !== 'undefined') {
            many filters the finger passed. Animation starts from
            the actual release positions, so outgoing leaves and
            incoming arrives with the same residual timing. */
+        const restStage = !!sw.lensRest;
+        const slotPx = restStage ? 61 : LENS_SLOT_PX;
         const candidate = type === 'pointercancel' ? cur
-          : lensCandidateLens(cur, sw.dx, vx);
-        if (candidate === cur) { clearLensDragX(true); return; }
-        const steps = lensStepsForDrag(sw.dx, vx);
+          : lensCandidateLens(cur, sw.dx, vx, slotPx);
+        /* Rest stage: release locks the highlighted option in —
+           even the current one — and only then centered view
+           applies it to the camera. A tiny drag springs back and
+           stays at rest. Centered swipe unchanged. */
+        const lockIn = candidate !== cur ||
+          (restStage && type !== 'pointercancel' &&
+            (Math.abs(sw.dx) > 34 ||
+              (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35)));
+        if (!lockIn) { clearLensDragX(true); return; }
+        const steps = lensStepsForDrag(sw.dx, vx, slotPx);
         switchRecLens(candidate, steps > 0 ? 1 : -1,
           { fromPositions: sw.lensPositions || null });
         render(true);

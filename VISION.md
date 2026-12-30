@@ -776,3 +776,30 @@ Andrew's on-phone verdict on feel still pending.
   screwed delta 0, Vibes tinted cards/NEW violet, long drag back
   Journey, short drag springs back, revealed again, Vibes frozen;
   zero overflow/errors. Tests logic 1,516 + DOM 236.
+
+## 2026-12-30 v3.3.13 rest-stage highlight + ALL + proportional ring (shipped)
+- Andrew: from rest stage (all recommendation tabs shown) swiping
+  first cycles tabs changing highlight; release locks in, then
+  centered view with picked lens applied to camera. Remove NEW
+  chip in recommendations header. Header RECOMMENDATIONS (journey
+  camera on) / RECOMMENDATIONS BASED ON (filter on). White circle
+  around journey camera colored proportionally by recommendations.
+  Dim lenses with no reference material yet. Camera label ALL.
+- Shipped: rest swipe highlight-only (lenses measured 0px moved,
+  candidate continuous at 61px revealed spacing, pass-through),
+  release lock-in (incl. current option on a committed drag) ->
+  centered screw-on; header exact, head NEW chip gone (card NEW
+  pills stay); ALL label; proportional conic ring by stated
+  material counts (reference songs / vibes yes+no / genres
+  yes+no+country+era / name words / image labels), plain white
+  when empty; empty lenses dimmed (still selectable, brighten on
+  highlight/active). Centered screw, upright labels, circular
+  vignette, tinted cards/NEW, refresh buttons, frozen, focus
+  pull preserved.
+- Evidence audit/phone-v3313 (412x915 + 390x844): 1 reference
+  song + Dark vibe -> ring amber 0-180 / violet 180-360, dimmed
+  genre/name/image; rest hold Songs then Vibes highlight, centers
+  moved 0, still revealed; release Vibes screwed delta 0/0,
+  header BASED ON; short rest drag stays rest; rest drag wrap to
+  Image locks; centered swipe back ALL header RECOMMENDATIONS;
+  zero overflow/errors. Tests logic 1,520 + DOM 237.

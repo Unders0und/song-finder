@@ -529,10 +529,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(!appSrc.includes('In your playlists') &&
        !appSrc.includes("'notLiked'"),
       'no playlist-only label or pool path in app source');
-    ok(appSrc.includes('Recommendations · ') &&
-       appSrc.includes("'camera lens' : 'filter'") &&
+    ok(appSrc.includes("'RECOMMENDATIONS'") &&
+       appSrc.includes("'RECOMMENDATIONS BASED ON'") &&
+       !appSrc.includes('headPill') &&
        appSrc.includes('newPill') && appSrc.includes('lensBar'),
-      'v3.3.6 bottom recs: camera lens/filter label + NEW pill + lens bar');
+      'v3.3.13 header RECOMMENDATIONS / BASED ON, no NEW head chip, card NEW pills stay');
     ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
       'bottom-half dealing draws from new pool');
   }
@@ -764,7 +765,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('function statementsChanged() { dealShelf(); save(); }'),
     'bottom recs frozen per lens; statements do not redeal');
   ok(JSON.stringify(app.REC_LENSES.map(x => x[1])) ===
-     JSON.stringify(['Journey', 'Songs', 'Vibes', 'Genre', 'Name', 'Image']) &&
+     JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Name', 'Image']) &&
      app.lensContextTab('journey') === null &&
      app.lensContextTab('song') === 'song' &&
      app.lensContextTab('vibes') === 'vibes',
@@ -796,6 +797,31 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('refresh recommendations') &&
      !appSrc.includes('Deal more'),
     'v3.3.12: continuous lens candidate passes filters, refresh buttons renamed');
+  {
+    const jm = Object.assign(app.newJourney(), {
+      referenceIds: ['a','b'], vibes: { Dark: 'yes', Bright: 'no' },
+      genres: { Jazz: 'yes' }, name: 'dark night', imageLabels: ['dreamy'] });
+    const mat = app.lensMaterial(jm, []);
+    ok(mat.song === 2 && mat.vibes === 2 && mat.genre === 1 &&
+       mat.name >= 1 && mat.image === 1,
+      'v3.3.13 lens material counts per dimension: ' + JSON.stringify(mat));
+    const empty = app.lensMaterial(app.newJourney(), []);
+    ok(Object.values(empty).every(n => n === 0) &&
+       app.allRingGradient(empty).includes('#f2f5f7'),
+      'v3.3.13 no material: all zero, ring plain white');
+    const ring = app.allRingGradient({ song: 1, vibes: 1, genre: 2, name: 0, image: 0 });
+    ok(ring.includes('#ffc37f 0deg 90deg') &&
+       ring.includes('#b79cff 90deg 180deg') &&
+       ring.includes('#7fd4c1 180deg 360deg') &&
+       !ring.includes('#ff9ec4'),
+      'v3.3.13 proportional ring segments: ' + ring);
+    ok(app.lensCandidateLens('journey', -61, 0, 61) === 'song' &&
+       app.lensCandidateLens('journey', -122, 0, 61) === 'vibes' &&
+       app.lensCandidateLens('journey', -183, 0, 61) === 'genre' &&
+       appSrc.includes('restCycling') && appSrc.includes('noMaterial') &&
+       appSrc.includes('--allRing'),
+      'v3.3.13 rest swipe highlight cycles at revealed spacing, dim + ring wired');
+  }
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
      appSrc.includes('lensFocusIn') &&
      !appSrc.includes('lensFlipIn') &&

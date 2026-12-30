@@ -81,7 +81,7 @@ ok(css.includes('.lensBar{') && css.includes('.lensGlass.cameraLens{') &&
    css.includes('.lensPill{flex:none;width:58px;height:90px') &&
    css.includes('place-items:center;cursor:pointer') &&
    css.includes('radial-gradient(circle at 50% 50%,transparent 54%') &&
-   css.includes('width:118%') && css.includes('border:3px solid #f2f5f7') &&
+   css.includes('width:118%') && css.includes('var(--allRing') && css.includes('.lensPill.noMaterial') && css.includes('.lensBar.restCycling') &&
    css.includes('.lensPill.sideFilter{width:58px;z-index:5') &&
    css.includes('.snapRecs.tint-vibes{--lensTint:#b79cff') &&
    css.includes('.snapRecs .newPill{border-color:var(--lensTint)') &&
@@ -155,10 +155,10 @@ ok(!document.documentElement.classList.contains('allowPullRefresh'),
   'journey blocks pull-to-refresh');
 ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pills');
 ok(text().includes('refresh reference'), 'song tab deal button');
-ok(text().includes('Recommendations · Journey camera lens') &&
+ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS' && !document.querySelector('.headPill') &&
    document.querySelectorAll('.lensBar .lensPill').length === 6 &&
    [...document.querySelectorAll('.lensPill .lensLabel')].map(e => e.textContent.trim()).join('/') ===
-     'Journey/Songs/Vibes/Genre/Name/Image' &&
+     'ALL/Songs/Vibes/Genre/Name/Image' &&
    [...document.querySelectorAll('.lensPill')].every(e =>
      e.querySelectorAll(':scope > .lensLabel').length === 1) &&
    document.querySelector('.lensPill.on').dataset.id === 'journey' &&
@@ -167,7 +167,7 @@ ok(text().includes('Recommendations · Journey camera lens') &&
    document.querySelectorAll('.lensGlass.filterGlass').length === 5 &&
    document.querySelector('.lensPill.on .cameraLens') &&
    !document.querySelector('.lensLabels,.lensFixedLabel') &&
-   document.querySelector('.lensPill.on .lensLabel').textContent.trim() === 'Journey',
+   document.querySelector('.lensPill.on .lensLabel').textContent.trim() === 'ALL',
   'recommendation lenses: Journey first/default, glass + labels');
 ok(document.querySelector('.lensBar.revealed') &&
    [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
@@ -175,6 +175,10 @@ ok(document.querySelector('.lensBar.revealed') &&
    document.querySelector('.lensPill.on').getAttribute('aria-expanded') === 'true' &&
    document.querySelector('.recLensBody.tint-journey'),
   'v3.3.8: landing shows tabs side by side revealed, Journey active');
+ok([...document.querySelectorAll('.lensPill.noMaterial')].map(e => e.dataset.id).join('/') ===
+     'song/vibes/genre/name/image' &&
+   document.querySelector('.lensPill.journeyLens').style.getPropertyValue('--allRing').includes('#f2f5f7'),
+  'v3.3.13: empty lenses dimmed, ALL ring plain white with no material');
 // Tap tabs area collapses to centered; tap again reveals once again.
 click('[data-act="recLens"][data-id="journey"]');
 ok(!document.querySelector('.lensBar.revealed') &&
@@ -453,7 +457,7 @@ ok(journeyLensRecs !== recsBeforeMoods,
   'Refresh redeals Journey lens with combined statements');
 // Specific lens: strictly vibes, frozen across lens/reference switches.
 click('[data-act="recLens"][data-id="vibes"]');
-ok(text().includes('Recommendations · Vibes filter'),
+ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS BASED ON',
   'Vibes lens label');
 ok(document.querySelector('.lensPill.on').dataset.id === 'vibes' &&
    document.querySelector('.screwedFilter.screwIn')?.dataset.id === 'vibes' &&
@@ -525,20 +529,20 @@ assertRecsNew('image reference, Journey lens landing');
 // Landing rule + frozen per lens: reference-tab switches land on
 // Journey lens; a specific lens set survives away-and-back.
 click('[data-act="tab"][data-id="genre"]');
-ok(text().includes('Recommendations · Journey camera lens'),
+ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS' && !document.querySelector('.headPill'),
   'reference tab switch lands on Journey lens');
 click('[data-act="recLens"][data-id="genre"]');
 const genreRecs = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
 click('[data-act="tab"][data-id="song"]');
-ok(text().includes('Recommendations · Journey camera lens'),
+ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS' && !document.querySelector('.headPill'),
   'leaving Recommendations resets landing lens to Journey');
 click('[data-act="tab"][data-id="genre"]');
 click('[data-act="recLens"][data-id="genre"]');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') === genreRecs,
   'lens switch/reference switch does not redeal Genre lens');
-ok(text().includes('Recommendations · Genre filter'),
+ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS BASED ON',
   'rec header names current lens');
 // final via portal: stacked magic cards
 click('.mainNav [data-main="build"]');
@@ -777,7 +781,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.12 · 2026-12-30'), 'v3.3.12 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.13 · 2026-12-30'), 'v3.3.13 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

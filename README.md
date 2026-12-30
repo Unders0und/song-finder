@@ -94,39 +94,48 @@ Reference panel with momentum; it never makes the panel taller.
 
 **Recommendations are viewed through lens tabs** — reference tabs are
 where Andrew states things, lens tabs are how he looks at the results,
-focusing only on what matters now. **Journey is the camera lens**
-(glossy black concentric lens, white/silver outer ring, deep
-center glass highlight, always largest); **Songs / Vibes /
+focusing only on what matters now. **ALL is the camera lens**
+(glossy black concentric lens, deep center glass highlight,
+always largest; its white outer ring is colored proportionally
+by stated reference material — songs amber / vibes violet /
+genre teal / name rose / image blue, plain white when nothing
+stated). Lenses with no reference material yet are dimmed. **Songs / Vibes /
 Genre / Name / Image are colored lens filters** (amber / violet /
 teal / rose / blue tinted glass in a knurled ring). Every scroll
 down to Recommendations lands with the tabs **side by side revealed
-in order** (Journey active), so the possibilities are visible.
-Switching enters centered mode: the **Journey camera lens stays
+in order** (ALL active), so the possibilities are visible.
+From this rest stage, swiping first cycles through the tabs
+changing the **highlight only** (lenses stay put, candidate
+continuous past tabs); release locks the highlighted option in
+and only then centered mode applies it to the camera. Header
+reads **RECOMMENDATIONS** (ALL on) or **RECOMMENDATIONS BASED
+ON** (filter on), no NEW chip in the header. Switching enters
+centered mode: the **ALL camera lens stays
 fixed in the center**, and the colored filters live on an
 **infinite LINEAR horizontal track** — "carousel" means infinite
 only, never orbiting the camera; filters slide in a straight line
 from one side of the screen to the other, passing the center lens.
-The active filter **screws onto** the Journey lens exactly
+The active filter **screws onto** the ALL lens exactly
 concentric with its glass (measured center delta 0), the previous
-filter **unscrews** back along the track, and Journey active means
+filter **unscrews** back along the track, and ALL active means
 no filter screwed on. Cycling wraps forever
-(Journey -> Songs -> Vibes -> Genre -> Name -> Image -> Journey).
+(ALL -> Songs -> Vibes -> Genre -> Name -> Image -> ALL).
 **Each label stays fixed at the bottom of its respective lens**
 (active label lit): it translates horizontally with that lens,
 but only the glass rotates during screw/unscrew, so labels
 never spin and always stay upright. Tapping the tabs area reveals the tab list
 once again; tapping a revealed filter screws it on. Swiping
-sideways swipes through the **filters only**, in **front** of
-the Journey lens — Journey and the page/grid never slide. The
+sideways in centered mode swipes through the **filters only**,
+in **front** of the ALL lens — ALL and the page/grid never slide. The
 candidate is **continuous**: finger position decides, dragging
 past one filter makes the next the candidate, release snaps the
 nearest screwed on (balanced outgoing/incoming timing from the
 release position). On tab change the grid refocuses blur->sharp
 (focus pull) under a huge discrete **circular** vignette centered
-on the grid in the filter's tint (Journey clear/silver); cards
+on the grid in the filter's tint (ALL clear/silver); cards
 and especially the **NEW** indicator take the tint too. Buttons
 read **refresh reference** / **refresh recommendations**. Swipe down from ANY reference tab lands
-on the **Journey camera lens** (everything stated combined — same
+on the **ALL camera lens** (everything stated combined — same
 pool/context as final New for you). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference
 tabs, or changing statements, never redeals — only **refresh
@@ -139,7 +148,7 @@ vibe or genre / never / just deal another).
 
 **Journey end (final)**: three stacked magic cards, left-to-right —
 **New for you** front (8, all selected by default, violet; same
-full-journey context as the Journey lens),
+full-journey context as the ALL lens),
 **More from your library** behind (8, unselected, teal),
 **Reference** behind (8 candidates, unselected, amber) — name tabs
 exposed on the right, swipe (touch or mouse) cycles, interiors
