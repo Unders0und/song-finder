@@ -44,8 +44,9 @@ ok(css.includes('env(safe-area-inset-bottom)'), 'safe-area bottom padding presen
 ok(!/\.wrap\{[^}]*overflow-x:hidden/.test(css),
   'snap: .wrap does not become a phantom scroll container');
 ok(!css.includes('scroll-snap-type:y mandatory') &&
-   css.includes('html.snapJourney{overscroll-behavior-y:none}'),
-  'panels: no CSS snap on journey (JS magnetic settle is sole owner)');
+   css.includes('html,body{overscroll-behavior:none}') &&
+   css.includes('html.allowPullRefresh,body.allowPullRefresh{overscroll-behavior-y:auto}'),
+  'panels: no CSS snap; pull-refresh blocked except Navigation');
 ok(!css.includes('scroll-snap-stop:always'),
   'panels: no snap-stop fighting the settle (bounce root cause)');
 ok(css.includes('min-height:calc(100svh - 88px - env(safe-area-inset-bottom))') &&
@@ -57,7 +58,7 @@ ok(css.includes('body.panelPulling #journeyBody{will-change:transform}') &&
 ok(css.includes('.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))'),
   'snap: 3x3 grid fills its layer exactly');
 
-ok(document.querySelectorAll('.tabs button').length === 5 &&
+ok(document.querySelectorAll('.pillBar .pillTab').length === 5 &&
    text().includes('Deal more from my library'),
   'default view: Build a playlist journey (Song tab)');
 ok(document.querySelectorAll('.mainNav button').length === 3 &&
@@ -80,6 +81,9 @@ ok(text().includes('Rename in app'), 'playlist detail rename');
 click('[data-act="back"]');
 // navigation doors + parked
 click('.mainNav [data-main="navigation"]');
+ok(document.documentElement.classList.contains('allowPullRefresh') &&
+   document.body.classList.contains('allowPullRefresh'),
+  'Navigation view allows pull-to-refresh (footer version check)');
 ok(text().includes('Build a playlist') && text().includes('Discover song'), 'doors present');
 ok(text().includes('parked'), 'parked doors labeled');
 click('[data-act="door"][data-id="label"]');
@@ -90,7 +94,9 @@ ok(text().includes('Genre compass'), 'genre compass view');
 click('[data-act="back"]');
 // journey
 click('[data-act="door"][data-id="build"]');
-ok(document.querySelectorAll('.tabs button').length === 5, 'five journey tabs');
+ok(!document.documentElement.classList.contains('allowPullRefresh'),
+  'journey blocks pull-to-refresh');
+ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pills');
 ok(text().includes('Deal more from my library'), 'song tab deal button');
 ok(text().includes('Recommendations · Song') &&
    !text().includes('Full journey'),
@@ -126,13 +132,28 @@ for (let i = 0; i < 3; i++) {
 }
 ok(document.documentElement.classList.contains('snapJourney'),
   'snap: html carries snapJourney in normal Song tab');
-ok(document.querySelector('.snapLayer0 .tabs') &&
+ok(!document.querySelector('.snapLayer0 .tabs') &&
    document.querySelector('.snapLayer0 .journeyHead') &&
    document.querySelector('.snapLayer0 #songSearch') &&
-   document.querySelector('.snapLayer1 .seg.wide') &&
+   document.querySelector('.snapLayer1 .pillBar .songPill') &&
+   !document.querySelector('.snapLayer1 .seg.wide') &&
    document.querySelector('.snapLayer1 .gridFit .card') &&
    document.querySelector('#journeyBody > .snapRecs'),
-  'panels: Setup=head+tabs+search, Reference=layers+9 cards, Recommendations below');
+  'panels: Setup=head+search, Reference=Song pill collapsed+9 cards, Recommendations below');
+// Song pill unfolds layers stripe; picking a layer collapses.
+click('.songPill');
+ok(document.querySelector('.snapLayer1 .seg.wide.unfolded') &&
+   document.querySelectorAll('.seg.wide.unfolded button').length === 4,
+  'Song pill unfolds full layers stripe');
+click('[data-act="songLayer"][data-id="liked"]');
+ok(document.querySelector('.pillBar .songPill') &&
+   !document.querySelector('.seg.wide.unfolded') &&
+   document.querySelector('.songPill small').textContent === 'Liked, all',
+  'picking layer collapses back to Song pill with layer sub-label');
+click('.songPill');
+click('[data-act="songLayer"][data-id="filtered"]');
+ok(document.querySelector('.songPill small').textContent === 'Filtered',
+  'back to Filtered, collapsed');
 ok(document.querySelectorAll('.snapLayer1 .gridFit .card').length === 9,
   'Reference: 9 cards dealt');
 ok(!document.querySelector('[data-act="toggleClean"]') &&
@@ -292,13 +313,13 @@ ok(!document.querySelector('#recSection .cardWrap.sel') &&
   'dismiss keeps song in final');
 assertRecsNew('after rec send');
 // three snap layers: nothing hidden, portal returns to top
-ok(document.querySelector('.tabs') && document.getElementById('songSearch') &&
+ok(document.querySelector('.pillBar') && document.getElementById('songSearch') &&
    document.querySelector('[data-act="closeJourney"]') &&
    !document.querySelector('[data-act="openEnd"]'),
-  'layer 0 reveals back, tabs, search; no top playlist button');
-ok(text().includes('Filtered') && text().includes('Liked, all') &&
-   text().includes('Playlists') && text().includes('Library'),
-  'layer 1 keeps library layers pill');
+  'layer 0 reveals back+search, pill bar in Reference; no top playlist button');
+ok(text().includes('Song') && text().includes('Filtered') &&
+   text().includes('Vibes') && text().includes('Image'),
+  'layer 1 pill bar: Song contains layers, Vibes/Genre/Name/Image beside');
 ok(document.querySelector('.snapLayer1 .grid .card'),
   'layer 1 keeps song cards');
 ok(text().includes('Deal more from my library'),
@@ -396,6 +417,15 @@ ok(document.querySelectorAll('.magicDots i').length === 3 &&
   'magic dots present');
 ok(document.querySelector('#threads') && document.querySelector('#plThreads'),
   'magic thread layers present');
+ok(!document.querySelector('.mcard[data-s="new"] .mrow.hl'),
+  'magic rows: no highlighted row by default (actions hidden)');
+click('.mcard[data-s="new"] .mrow .trowMain');
+ok(document.querySelector('.mcard[data-s="new"] .mrow.hl .mrowActions [data-act="endReplace"]') &&
+   document.querySelector('.mcard[data-s="new"] .mrow.hl .mrowActions [data-act="endRemove"]'),
+  'tap magic row highlights, reveals Play/Replace/Remove');
+click('.mcard[data-s="new"] .mrow.hl .trowMain');
+ok(!document.querySelector('.mcard[data-s="new"] .mrow.hl'),
+  'tap highlighted row again hides actions');
 ok(text().includes('Playlist ·'), 'playlist peek/count label');
 // select toggle + select all/clear
 click('.mcard[data-s="new"] [data-act="endSelect"]');
@@ -443,9 +473,10 @@ click('[data-act="endToStack"]');
 ok(document.getElementById('finalPanels').style.transform.includes('0%'),
   'snap back to stack');
 click('.mainNav [data-main="build"]');
-ok(document.querySelector('.tabs'), 'portal in final returns to journey');
+ok(document.querySelector('.pillBar'), 'portal in final returns to journey');
 // v3.1.2 Song tab Playlists: tap playlist opens tracklist in journey
 click('[data-act="tab"][data-id="song"]');
+click('.songPill');
 click('[data-act="songLayer"][data-id="playlists"]');
 ok(document.querySelector('[data-act="openSongPlaylist"]'),
   'song playlists layer lists playlists');
@@ -498,6 +529,7 @@ ok(text().includes('Floating toward you'), 'floating view');
 
 // v3.1.6: End journey confirm/cancel/clear; saved things persist.
 click('.mainNav [data-main="build"]');
+click('.songPill');
 click('[data-act="songLayer"][data-id="filtered"]');
 ok(!!document.querySelector('[data-act="endJourney"]'),
   'end journey button in layer 0');
@@ -595,7 +627,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.0 · 2026-12-30'), 'v3.3.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.1 · 2026-12-30'), 'v3.3.1 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

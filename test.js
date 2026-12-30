@@ -771,5 +771,26 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
      appSrc.includes('plThreads'),
     'magic threads + dots in source');
+  // v3.3.1: Song pill contains layers, pull-refresh Navigation-only,
+  // magic row tap-highlight, interior containment.
+  ok(appSrc.includes('journeyPillBar') && appSrc.includes('songLayersOpen') &&
+     !appSrc.includes('class="tabs"'),
+    'pill bar replaces top tabs; Song pill unfolds layers');
+  ok(appSrc.includes('allowPullRefresh') &&
+     appSrc.includes("state.view.kind === 'navigation'"),
+    'pull-to-refresh allowed in Navigation only');
+  ok(appSrc.includes('endHighlight') && appSrc.includes('mrowActions'),
+    'magic row actions reveal on tap-highlight');
+  {
+    const css = require('fs').readFileSync(__dirname + '/styles.css', 'utf8');
+    ok(css.includes('html,body{overscroll-behavior:none}') &&
+       css.includes('body.finalMode{overflow:hidden') &&
+       css.includes('.mrows{width:100%;max-width:100%'),
+      'overscroll lock + final containment in CSS');
+    ok(css.includes('[data-reorder-item].dragging{position:fixed') &&
+       css.includes('#finalPanels.panelDragging') &&
+       !/^\.dragging\{/m.test(css),
+      'reorder dragging class scoped; final panel never goes fixed');
+  }
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

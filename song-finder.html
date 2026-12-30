@@ -204,7 +204,7 @@ width:100%;max-width:520px;padding:18px 16px calc(16px + env(safe-area-inset-bot
 
 /* Hold-and-drag reorder */
 [data-reorder-item]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.dragging{position:fixed!important;z-index:60;margin:0!important;pointer-events:none;
+[data-reorder-item].dragging{position:fixed!important;z-index:60;margin:0!important;pointer-events:none;
 box-shadow:0 14px 34px rgba(0,0,0,.55);opacity:.97;transform:scale(1.02);
 border-radius:14px;background:var(--surface2)}
 .dragPlaceholder{border:1.5px dashed var(--border2);border-radius:14px;
@@ -405,7 +405,7 @@ body.finalMode .note{display:none}
 overflow:hidden;position:relative}
 #finalPanels{height:200%;transition:transform .42s cubic-bezier(.22,1.15,.32,1);
 will-change:transform}
-#finalPanels.dragging{transition:none}
+#finalPanels.panelDragging{transition:none;width:100%}
 .fpanel{height:50%;display:flex;flex-direction:column;touch-action:none;
 padding-bottom:calc(82px + env(safe-area-inset-bottom));position:relative}
 .finalBack{align-self:flex-start}
@@ -426,7 +426,7 @@ box-shadow:0 18px 44px rgba(0,0,0,.55);
 transition:transform .45s cubic-bezier(.22,1.1,.32,1),opacity .3s;
 overflow:hidden;user-select:none;-webkit-user-select:none;
 display:flex;flex-direction:column}
-.mcard.dragging{transition:none}
+.mcard.cardDragging{transition:none}
 .mcard[data-pos="0"]{z-index:3;transform:translate(0,0) rotate(0);
 border-color:color-mix(in srgb,var(--cardHue) 55%,#33333d);
 box-shadow:0 18px 44px rgba(0,0,0,.55),
@@ -532,13 +532,69 @@ touch-action:pan-y}
 .flyArt{display:none}}
 .mchk{position:relative}
 .mchk::before{left:50%;top:50%;transform:translate(-50%,-50%)}
+
+/* ---- v3.3.1 ---- */
+/* Pull-to-refresh: blocked everywhere except Navigation view
+   (Andrew refreshes there to see the footer version). */
+html,body{overscroll-behavior:none}
+html.allowPullRefresh,body.allowPullRefresh{overscroll-behavior-y:auto}
+/* Journey pill bar replaces top tabs; Song pill contains layers. */
+.pillBar{display:flex;gap:6px;margin:0 0 10px;flex:none;min-width:0}
+.pillTab{flex:1;min-width:0;min-height:48px;border:1px solid var(--border);
+background:var(--surface);border-radius:999px;padding:0 4px;
+color:var(--muted);font-weight:700;font-size:13.5px;
+display:flex;flex-direction:column;align-items:center;justify-content:center;
+line-height:1.15;overflow:hidden;white-space:nowrap}
+.pillTab.on{background:#f2f2f0;color:#111;border-color:#f2f2f0}
+.pillTab.songPill{flex:1.35}
+.pillTab small{font-size:9.5px;font-weight:650;letter-spacing:.04em;
+opacity:.62;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.seg.wide.unfolded{margin:0 0 10px;flex:none;animation:unfold .22s ease}
+@keyframes unfold{from{opacity:.4;transform:scaleX(.86)}to{opacity:1;transform:none}}
+body.tabSwiping{user-select:none;-webkit-user-select:none;cursor:grabbing}
+body.tabSwiping button:active{transform:none}
+body.journeyMode .snapLayer1 .pillBar{flex:none}
+/* Magic rows uncrowded: small select indicator, actions reveal
+   only on tap-highlight as a bar under the row; titles get room. */
+.mrow{flex-wrap:wrap;gap:8px;padding:6px 4px;min-width:0;max-width:100%;
+cursor:pointer}
+.mrow .trowMain{min-width:0}
+.mchk{width:32px;min-height:48px;font-size:11px}
+.mchk::before{width:20px;height:20px;border-width:1.5px}
+.mrowActions{order:4;flex:1 1 100%;display:flex;gap:6px;
+max-height:0;opacity:0;overflow:hidden;pointer-events:none;
+transition:max-height .24s ease,opacity .2s ease,margin .24s ease}
+.mrow.hl{background:color-mix(in srgb,var(--cardHue,#fff) 9%,transparent);
+border-radius:12px;opacity:1;
+box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cardHue,#fff) 55%,transparent)}
+.mrow.hl .mrowActions{max-height:52px;opacity:1;pointer-events:auto;margin:2px 0 4px}
+.mact{flex:1;min-height:48px;min-width:0;border-radius:999px;
+border:1px solid var(--border2);background:rgba(7,7,8,.55);
+font-size:13px;font-weight:700;white-space:nowrap;padding:0 6px}
+.plRow{cursor:default;flex-wrap:nowrap}
+/* Interior-scroll containment (Andrew: card expanded horizontally
+   and whole page scrolled vertically during tracklist scroll).
+   Final mode locks the page; card/rows can never exceed width;
+   interior scroll chains nowhere. */
+html,body{overflow-x:clip}
+body.finalMode{overflow:hidden;height:100dvh;height:100svh}
+body.finalMode .wrap{height:100%;overflow:hidden;max-width:520px}
+#finalWrap{width:100%;max-width:100%;overflow:clip}
+#stack{min-width:0;max-width:100%}
+.mcard{width:100%;max-width:100%;min-width:0}
+.mhead{min-width:0;max-width:100%}
+.mrows{width:100%;max-width:100%;min-width:0;overflow-x:hidden;
+overflow-y:auto;overscroll-behavior:contain;touch-action:none}
+#stack .mrows{touch-action:none}
+.mrow .rowArt{flex:none}
+#finalRows{overscroll-behavior:contain;overflow-x:hidden;min-width:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.0 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.1 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -1742,13 +1798,13 @@ if (typeof document !== 'undefined') {
 
   const state = {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
-    tab: 'song', songLayer: 'filtered', query: '',
+    tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recByTab: {}, endLib: [], endNew: [],
     /* Final stacked magic cards: per-section ids + selected ids,
        stack order (front first), stack/playlist panel. */
     endSections: null, endOrder: ['new', 'library', 'reference'],
-    endPanel: 0, lastPickId: '',
+    endPanel: 0, endHighlight: '', lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     folderFilter: 'all', newFolder: '', newCollection: '',
     selected: null, cardQuery: '',
@@ -2564,13 +2620,37 @@ if (typeof document !== 'undefined') {
       </div>
       <div class="endJourneyRow"><button class="endJourneyBtn"
         data-act="endJourney">End journey</button></div>
-      <div class="tabs" role="tablist" aria-label="Journey tabs">
-        ${TABS.map(([k, label]) => `<button role="tab" data-act="tab" data-id="${k}"
-          aria-selected="${state.tab === k}" class="${state.tab === k ? 'on' : ''}">${label}</button>`).join('')}
-      </div>
       ${parts.head}</section>
-      <section class="snapLayer snapLayer1" aria-label="Reference">${parts.main}</section>
+      <section class="snapLayer snapLayer1" aria-label="Reference">${journeyPillBar()}${parts.main}</section>
       ${recSection()}</div>`;
+  }
+  /* Journey pill bar (v3.3.1, Andrew): Song/Vibes/Genre/Name/Image
+     pills replace the old top tabs. The Song pill contains the
+     library layers: tap it while on Song and it unfolds into the
+     full stripe (Filtered / Liked, all / Playlists / Library);
+     picking a layer collapses back to the single Song pill, with
+     the current layer as a quiet sub-label. Swipe left/right
+     between tabs with finger-follow (see tab swipe gesture). */
+  const SONG_LAYERS = [['filtered', 'Filtered'], ['liked', 'Liked, all'],
+    ['playlists', 'Playlists'], ['library', 'Library']];
+  function journeyPillBar() {
+    if (state.tab === 'song' && state.songLayersOpen) {
+      return `<div class="seg wide unfolded" role="tablist" aria-label="Library layers">
+        ${SONG_LAYERS.map(([k, label]) => `<button data-act="songLayer" data-id="${k}"
+          aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
+      </div>`;
+    }
+    const layerLabel = (SONG_LAYERS.find(([k]) => k === state.songLayer) || [])[1];
+    return `<div class="pillBar" role="tablist" aria-label="Journey tabs">
+      ${TABS.map(([k, label]) => k === 'song'
+        ? `<button role="tab" data-act="tab" data-id="song"
+            aria-selected="${state.tab === 'song'}" aria-expanded="false"
+            aria-label="Song, ${esc(layerLabel)} layer. Tap to unfold layers"
+            class="pillTab songPill${state.tab === 'song' ? ' on' : ''}"><span>Song</span><small>${esc(layerLabel)}</small></button>`
+        : `<button role="tab" data-act="tab" data-id="${k}"
+            aria-selected="${state.tab === k}"
+            class="pillTab${state.tab === k ? ' on' : ''}">${label}</button>`).join('')}
+    </div>`;
   }
   function songTabParts() {
     const q = norm(state.query);
@@ -2598,12 +2678,7 @@ if (typeof document !== 'undefined') {
     return {
       head: `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
         value="${esc(state.query)}" aria-label="Search your library">`,
-      main: `<div class="seg wide" role="tablist" aria-label="Library layers">
-        ${[['filtered', 'Filtered'], ['liked', 'Liked, all'], ['playlists', 'Playlists'], ['library', 'Library']]
-          .map(([k, label]) => `<button data-act="songLayer" data-id="${k}"
-            aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
-      </div>
-      ${top}` };
+      main: top };
   }
   /* Song tab → Playlists → tap a playlist: its tracklist opens inside
      the journey (v3.1.1; before, the tap went to a Library view that
@@ -2721,19 +2796,29 @@ if (typeof document !== 'undefined') {
   function endRow(t, key) {
     const sec = state.endSections[key];
     const sel = sec.selected.includes(t.id);
-    return `<div class="mrow${sel ? ' sel' : ''}" data-end-row="${esc(t.id)}">
+    /* v3.3.1 (Andrew): rows were crowded — huge select circle plus
+       three action circles truncated titles to two letters. Now a
+       small elegant select indicator, title/art get the room, and
+       Play/Replace/Remove reveal only when the row is tapped and
+       highlighted (action bar under the row). Tap again hides. */
+    const hl = state.endHighlight === key + ':' + t.id;
+    return `<div class="mrow${sel ? ' sel' : ''}${hl ? ' hl' : ''}"
+        data-end-row="${esc(t.id)}" data-act="endHighlight"
+        data-id="${t.id}" data-section="${key}" aria-expanded="${hl}">
       <button class="mchk" data-act="endSelect" data-id="${t.id}" data-section="${key}"
         aria-pressed="${sel}" aria-label="${sel ? 'Deselect' : 'Select'} ${esc(t.title)}">${sel ? '✓' : ''}</button>
       ${artHtml('track', t.id, t.title, 'rowArt')}
       <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
         <span class="trowSub">${esc(t.artist)}</span></span>
-      <button class="micon" data-act="playSelected"
-        ${playerAttrs(t, { from: 'end-' + key, mode: 'final', listIds: sec.ids })}
-        aria-label="Play ${esc(t.title)}">▶</button>
-      <button class="micon" data-act="endReplace" data-id="${t.id}" data-section="${key}"
-        aria-label="Replace ${esc(t.title)}">↻</button>
-      <button class="micon" data-act="endRemove" data-id="${t.id}" data-section="${key}"
-        aria-label="Remove ${esc(t.title)}">✕</button>
+      <span class="mrowActions">
+        <button class="mact" data-act="playSelected"
+          ${playerAttrs(t, { from: 'end-' + key, mode: 'final', listIds: sec.ids })}
+          aria-label="Play ${esc(t.title)}">▶ Play</button>
+        <button class="mact" data-act="endReplace" data-id="${t.id}" data-section="${key}"
+          aria-label="Replace ${esc(t.title)}">↻ Replace</button>
+        <button class="mact" data-act="endRemove" data-id="${t.id}" data-section="${key}"
+          aria-label="Remove ${esc(t.title)}">✕ Remove</button>
+      </span>
     </div>`;
   }
   function magicCard(key, pos) {
@@ -2897,6 +2982,14 @@ if (typeof document !== 'undefined') {
     document.body.classList.toggle('journeyMode', snapJourney);
     document.body.classList.toggle('finalMode',
       !!(state.journeyOpen && state.view.kind === 'end'));
+    /* Pull-to-refresh (v3.3.1): blocked everywhere EXCEPT the
+       Navigation view, where Andrew refreshes to see the footer
+       version. Journey/final/library never browser-refresh. */
+    const allowPullRefresh = !state.journeyOpen &&
+      state.view.kind === 'navigation';
+    document.documentElement.classList.toggle('allowPullRefresh',
+      allowPullRefresh);
+    document.body.classList.toggle('allowPullRefresh', allowPullRefresh);
     updatePortal();
     if (state.journeyOpen && state.view.kind === 'end')
       requestAnimationFrame(() => layoutThreads());
@@ -2936,13 +3029,15 @@ if (typeof document !== 'undefined') {
     const refY = panelOffsets()[1];
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
-    state.tab = tab; ensureDeals(); render(false);
+    state.tab = tab; state.songLayersOpen = false;
+    ensureDeals(); render(false);
     scrollToPanel(setupOpen ? 0 : 1);
   }
   function openJourney(tab) {
     state.journeyOpen = true;
     state.view = { kind: 'journey' };
     if (tab) state.tab = tab;
+    state.songLayersOpen = false;
     ensureDeals();
     render(false);
     /* Land on Reference; pull down to reveal Setup, pull up for
@@ -2954,12 +3049,13 @@ if (typeof document !== 'undefined') {
     cancelPanelMotion();
     state.view = { kind: 'end' };
     state.selected = null;
-    state.endPanel = 0;
+    state.endPanel = 0; state.endHighlight = '';
     ensureEndSections();
     render(false);
     window.scrollTo(0, 0);
   }
   function cycleEnd(dir) {
+    state.endHighlight = '';
     if (dir > 0) state.endOrder.push(state.endOrder.shift());
     else state.endOrder.unshift(state.endOrder.pop());
     render(true);
@@ -2968,7 +3064,7 @@ if (typeof document !== 'undefined') {
     state.endPanel = panel;
     const el = document.getElementById('finalPanels');
     if (el) {
-      el.classList.remove('dragging');
+      el.classList.remove('panelDragging');
       el.style.transform = 'translateY(' + (panel ? -50 : 0) + '%)';
     }
   }
@@ -4075,6 +4171,7 @@ if (typeof document !== 'undefined') {
           genreQuery: '', shelfIds: [], recIds: [], recByTab: {},
           endLib: [], endNew: [], endSections: null,
           endOrder: ['new', 'library', 'reference'], endPanel: 0,
+          endHighlight: '', songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
           songPlaylistId: null, songPlaylistQuery: '',
           songPlaylistDealIds: [], showCount: 80 });
@@ -4095,6 +4192,11 @@ if (typeof document !== 'undefined') {
         'Unsaved progress will be cleared: ' + (bits.join(', ') || 'this journey') +
         '. Saved playlists, listen-later and fed art stay saved.',
         'End journey', doEnd);
+    },
+    endHighlight: el => {
+      const k = el.dataset.section + ':' + el.dataset.id;
+      state.endHighlight = state.endHighlight === k ? '' : k;
+      render(true);
     },
     endSelect: el => {
       ensureEndSections();
@@ -4118,13 +4220,16 @@ if (typeof document !== 'undefined') {
       sec.ids = sec.ids.filter(x => x !== el.dataset.id);
       sec.selected = sec.selected.filter(x => x !== el.dataset.id);
       if (state.lastPickId === el.dataset.id) state.lastPickId = '';
+      state.endHighlight = '';
       syncFinalFromSections(); save(); render(true);
     },
     endReplace: el => {
+      state.endHighlight = '';
       replaceEndOne(el.dataset.section, el.dataset.id);
       render(true);
     },
     endRegen: el => {
+      state.endHighlight = '';
       regenerateEndSection(el.dataset.section);
       render(true);
     },
@@ -4144,8 +4249,18 @@ if (typeof document !== 'undefined') {
       state.journeyOpen = false;
       go({ kind: 'navigation' }, 'navigation');
     },
-    tab: el => switchTabKeepingPanel(el.dataset.id),
+    tab: el => {
+      /* Song pill contains the layers: tap while already on Song
+         unfolds the full stripe; tap a layer to collapse back. */
+      if (el.dataset.id === 'song' && state.tab === 'song') {
+        state.songLayersOpen = !state.songLayersOpen;
+        render(true);
+        return;
+      }
+      switchTabKeepingPanel(el.dataset.id);
+    },
     songLayer: el => { state.songLayer = el.dataset.id; state.showCount = 80;
+      state.songLayersOpen = false; /* picking a layer collapses */
       if (el.dataset.id !== 'playlists') state.songPlaylistId = null;
       render(true); },
     dealShelf: () => { dealShelf(); render(true); },
@@ -4450,7 +4565,7 @@ if (typeof document !== 'undefined') {
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
       'playerBackdrop', 'endSelect', 'endSelectAll', 'endRemove',
       'endReplace', 'endRegen', 'endCycle', 'endToPlaylist', 'endToStack',
-      'playerRetryEmbed', 'dealSongPlaylist',
+      'playerRetryEmbed', 'dealSongPlaylist', 'endHighlight', 'tab', 'songLayer',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !(ev.target.closest &&
         ev.target.closest('.cardWrap, .rowWrap, .sheetWrap')) &&
@@ -4634,7 +4749,7 @@ if (typeof document !== 'undefined') {
         t = dy < 0 ? Math.max(-H, dy) : Math.min(90, dy * 0.35);
       else
         t = dy > 0 ? Math.min(0, -H + dy) : Math.max(-H - 90, -H + dy * 0.35);
-      el.classList.add('dragging');
+      el.classList.add('panelDragging');
       el.style.transform = 'translateY(' + t + 'px)';
     };
     const flick = (d, v) => Math.abs(d) > 36 ||
@@ -4644,7 +4759,9 @@ if (typeof document !== 'undefined') {
       pts.push({ x: e2.clientX, y: e2.clientY, t: performance.now() });
       pts = pts.filter(q => performance.now() - q.t < 120);
       if (!axis && Math.hypot(dx, dy) > 6) {
-        if (Math.abs(dx) > Math.abs(dy) * 1.15) axis = 'x';
+        /* Interior scroll wins diagonals: cycling needs a clearly
+           horizontal drag when starting on the tracklist. */
+        if (Math.abs(dx) > Math.abs(dy) * (rowsEl ? 1.7 : 1.15)) axis = 'x';
         else if (Math.abs(dy) > Math.abs(dx) * 1.15) axis = 'y';
         else if (Math.hypot(dx, dy) > 14)
           axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
@@ -4653,7 +4770,7 @@ if (typeof document !== 'undefined') {
       if (inPlaylist && inFinalRows && axis === 'y') return; /* native */
       e2.preventDefault();
       if (axis === 'x' && !inPlaylist && front) {
-        front.classList.add('dragging');
+        front.classList.add('cardDragging');
         front.style.transform = 'translate(' + dx + 'px,' + (dy * 0.2) +
           'px) rotate(' + (dx * 0.045) + 'deg)';
         layoutThreads(dx, dy * 0.2, dx * 0.045);
@@ -4682,7 +4799,7 @@ if (typeof document !== 'undefined') {
       if (axis && Math.hypot(dx, dy) > 8)
         suppressClickUntil = Date.now() + 350;
       if (front) {
-        front.classList.remove('dragging');
+        front.classList.remove('cardDragging');
         front.style.transform = '';
       }
       if (e2.type === 'pointercancel') {
@@ -4710,28 +4827,110 @@ if (typeof document !== 'undefined') {
     document.addEventListener('pointercancel', up);
   });
 
-  /* Swipe switches journey tabs. */
-  let touchX = null, touchY = null;
-  document.addEventListener('touchstart', ev => {
+  /* Swipe switches journey tabs (v3.3.1): finger-follow horizontal
+     drag on #journeyBody (touch + mouse), release past threshold
+     or flick switches with a slide-out/slide-in; short drags spring
+     back. Vertical panel pull owns vertical gestures (it cancels
+     on horizontal intent, this cancels on vertical intent), chip
+     hold cancels on movement, taps stay taps. */
+  let tabSwipe = null, tabSwipeAnim = false;
+  function setJourneyX(x, opacity) {
+    const el = document.getElementById('journeyBody');
+    if (!el) return;
+    el.style.transform = (x || panelTransform)
+      ? 'translate3d(' + Math.round(x * 100) / 100 + 'px,' +
+        Math.round(panelTransform * 100) / 100 + 'px,0)' : '';
+    if (opacity !== undefined) el.style.opacity = opacity;
+  }
+  function animateJourneyX(fromX, toX, dur, done) {
+    const el = document.getElementById('journeyBody');
+    if (!el) { if (done) done(); return; }
+    tabSwipeAnim = true;
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - k, 3);
+      setJourneyX(fromX + (toX - fromX) * ease,
+        String(1 - 0.45 * Math.sin(k * Math.PI) *
+          Math.min(1, Math.abs(toX - fromX) / 110)));
+      if (k < 1) { requestAnimationFrame(step); return; }
+      tabSwipeAnim = false;
+      if (done) done();
+    };
+    requestAnimationFrame(step);
+  }
+  document.addEventListener('pointerdown', ev => {
+    tabSwipe = null;
     if (!state.journeyOpen || state.view.kind === 'end' || state.player ||
+        state.confirm || state.sheet || tabSwipeAnim ||
         document.body.classList.contains('dragLock')) return;
-    touchX = ev.touches[0].clientX; touchY = ev.touches[0].clientY;
-  }, { passive: true });
-  document.addEventListener('touchend', ev => {
-    if (touchX === null || !state.journeyOpen || state.view.kind === 'end') return;
-    const dx = ev.changedTouches[0].clientX - touchX;
-    const dy = ev.changedTouches[0].clientY - touchY;
-    touchX = null;
-    /* A vertical panel pull never doubles as a tab swipe. */
-    if (Date.now() < suppressSwipeUntil) return;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-    /* Journey chips wrap (no horizontal scroll), so swiping across
-       them still switches tabs; only inputs/segmented controls opt out. */
-    if (ev.target.closest('input, select, textarea, .seg')) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (!ev.target.closest || ev.target.closest(
+        'input, select, textarea, .mainNav, .sheetWrap, .seg, ' +
+        '[data-reorder-item]')) return;
+    tabSwipe = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY,
+      axis: null, dx: 0, samples: [{ x: ev.clientX, t: performance.now() }] };
+  });
+  document.addEventListener('pointermove', ev => {
+    const sw = tabSwipe;
+    if (!sw || ev.pointerId !== sw.id) return;
+    if (ev.pointerType === 'mouse' && !(ev.buttons & 1)) return;
+    const dx = ev.clientX - sw.x0, dy = ev.clientY - sw.y0;
+    sw.samples.push({ x: ev.clientX, t: performance.now() });
+    sw.samples = sw.samples.filter(q => performance.now() - q.t < 120);
+    if (!sw.axis) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
+        tabSwipe = null; return; /* vertical: panel pull / scroll */
+      }
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        if (panelPullActive || (drag && drag.lifted)) {
+          tabSwipe = null; return;
+        }
+        sw.axis = 'x';
+        clearTimeout(holdTimer); holdStart = null;
+        if (drag && !drag.lifted) { clearTimeout(drag.timer); drag = null; }
+        document.body.classList.add('tabSwiping');
+        const sel = window.getSelection && window.getSelection();
+        if (sel) sel.removeAllRanges();
+      } else return;
+    }
+    ev.preventDefault();
     const i = TABS.findIndex(([k]) => k === state.tab);
-    const next = TABS[i + (dx < 0 ? 1 : -1)];
-    if (next) switchTabKeepingPanel(next[0]);
-  }, { passive: true });
+    const atEdge = (i === 0 && dx > 0) || (i === TABS.length - 1 && dx < 0);
+    sw.dx = dx * (atEdge ? 0.35 : 0.92); /* glued, rubber-band edges */
+    setJourneyX(sw.dx);
+  }, { passive: false });
+  ['pointerup', 'pointercancel'].forEach(type =>
+    document.addEventListener(type, ev => {
+      const sw = tabSwipe;
+      if (!sw || ev.pointerId !== sw.id) return;
+      tabSwipe = null;
+      if (!sw.axis) return;
+      document.body.classList.remove('tabSwiping');
+      suppressClickUntil = Date.now() + 400;
+      suppressSwipeUntil = Date.now() + 400;
+      const old = sw.samples[0];
+      const vx = old ? (ev.clientX - old.x) /
+        Math.max(1, performance.now() - old.t) : 0;
+      const i = TABS.findIndex(([k]) => k === state.tab);
+      const dir = sw.dx < 0 ? 1 : -1;
+      const next = TABS[i + dir];
+      const commit = type !== 'pointercancel' && next &&
+        (Math.abs(sw.dx) > 64 ||
+         (Math.abs(sw.dx) > 24 && Math.abs(vx) > 0.35));
+      if (!commit) {
+        animateJourneyX(sw.dx, 0, 240, () => setJourneyX(0, ''));
+        return;
+      }
+      const outX = dir * -120;
+      animateJourneyX(sw.dx, outX, 150, () => {
+        switchTabKeepingPanel(next[0]);
+        setJourneyX(-outX * 0.55, '0.55');
+        animateJourneyX(-outX * 0.55, 0, 230, () => setJourneyX(0, ''));
+      });
+    }));
+  window.__tabSwipe = { active: () => !!(tabSwipe && tabSwipe.axis),
+    animating: () => tabSwipeAnim };
 
   render(false);
   scrollToReference();

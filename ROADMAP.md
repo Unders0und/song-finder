@@ -30,6 +30,10 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.1 (2026-12-30) on Andrew's phone: Song-pill unfold/collapse,
+  finger-follow tab swipe, magic-row tap-highlight, interior
+  scroll containment, Navigation-only pull-to-refresh. Verdict
+  pending.
 - v3.3.0 (2026-12-30) redesign on Andrew's phone: magic-card cycle /
   interior / PLAYLIST snap feel, portal evolution, frozen This-tab
   recommendations, tap-to-final bloom. Verdict pending.
@@ -50,3 +54,5 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Label door interior design.
 - Discover door interior design.
 - Discover song door interior design.
+- **Remove vs replace buttons** (Andrew, 2026-12-30) — revisit whether
+  magic-card rows need both remove and replace buttons. Parked.

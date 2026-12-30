@@ -552,3 +552,21 @@ audit/phone-v330/ (412x915 + 390x844 journey/stack each card/playlist,
 gestures cycle/interior-overscroll/swipe down/up, 8 playlist rows
 visible, End journey 2px above nav, zero overflow/errors).
 Andrew's on-phone verdict on feel still pending.
+
+## v3.3.1 · 2026-12-30 (Andrew screenshots)
+- Song pill contains layers: pill bar Song/Vibes/Genre/Name/Image
+  replaces top tabs in Reference; tap Song on Song unfolds full
+  stripe Filtered/Liked,all/Playlists/Library, picking collapses
+  back (layer = quiet sub-label). Finger-follow swipe between tabs.
+- Pull-to-refresh blocked in journey/final/library; allowed only in
+  Navigation view so Andrew can refresh and see footer version.
+- Magic-card rows uncrowded: small select indicator, titles get
+  room, Play/Replace/Remove reveal only on tap-highlight (action
+  bar under row), tap again hides. Remove vs replace stays parked.
+- Interior-scroll bug root cause: reorder `.dragging`
+  (position:fixed) also matched #finalPanels/front card during
+  stack gestures, shrinking/changing card width and freeing page
+  scroll. Scoped to [data-reorder-item], renamed panel/card
+  dragging classes, final mode locks page, containment CSS.
+  Measured: card width stable 340/318, scrollY 0 during interior
+  scroll at 412x915 + 390x844 (audit/phone-v331).

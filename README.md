@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.0 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.1 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -35,11 +35,17 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 
 ## Build a playlist — the journey
 
-Five swipeable/tappable tabs over one shared state; start anywhere:
-**Song, Vibes, Genre, Name, Image**. Labels/counts/buttons only —
-no floating descriptive text.
+Five swipeable/tappable pills over one shared state; start anywhere:
+**Song, Vibes, Genre, Name, Image**. The Song pill contains the
+library layers — tap it on Song to unfold the full stripe
+(Filtered / Liked, all / Playlists / Library); picking a layer
+collapses back to the Song pill with the layer as a quiet sub-label.
+Swipe left/right between tabs with finger-follow. Labels/counts/
+buttons only — no floating descriptive text. Pull-to-refresh is
+blocked everywhere except the Navigation view (refresh there to
+see the footer version).
 A subtle portal motif (Chrono Trigger: jump in, destination unknown).
-Three magnetic panels — **Setup** (tabs/search, pull-to-reveal above),
+Three magnetic panels — **Setup** (search, pull-to-reveal above),
 **Reference** (the resting screen), **Recommendations** (below). Pulls (touch or mouse/pen drag)
 translate the journey by CSS transform only, glued to the finger
 (Setup reveal 0.72x, other switches 0.92x), with zero scroll writes
@@ -91,7 +97,9 @@ vibe or genre / never / just deal another).
 **More from your library** behind (8, unselected, teal),
 **Reference** behind (8 candidates, unselected, amber) — name tabs
 exposed on the right, swipe (touch or mouse) cycles, interiors
-scroll, select all/clear, individual select/remove/replace,
+scroll, select all/clear, individual select, tap a row to
+reveal Play/Replace/Remove (small select indicator, titles get
+the room),
 regenerate resets a section to its defaults. One magic thread per
 card in its color, front highlighted, behind dimmed by level,
 connected at the card's angle including mid-drag; magic dots
