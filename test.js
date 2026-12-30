@@ -835,8 +835,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('Later lives only here'),
     'Later only on recommendations');
   ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
-     appSrc.includes('plThreads'),
-    'magic threads + dots in source');
+     appSrc.includes('peekHead') && !appSrc.includes('plThreads') &&
+     !appSrc.includes('class="peek"') &&
+     appSrc.includes('allTrackLabel') &&
+     appSrc.includes('fromAllLabelPos'),
+    'v3.3.14 magic threads to one playlist header; ALL label floats in track');
   // v3.3.1: Song pill contains layers, pull-refresh Navigation-only,
   // magic row tap-highlight, interior containment.
   ok(appSrc.includes('journeyPillBar') && appSrc.includes('songLayersOpen') &&

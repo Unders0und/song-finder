@@ -474,6 +474,10 @@ ok(document.querySelector('.screwedFilter .lensLabel').textContent.trim() === 'V
    [...document.querySelectorAll('.lensPill')].every(e =>
      e.querySelector(':scope > .lensLabel')?.textContent.trim()),
   'v3.3.12: label under each lens travels with it, Vibes active label lit');
+ok(document.querySelector('.allTrackLabel')?.textContent.trim() === 'ALL' &&
+   document.querySelector('.allTrackLabel').style.getPropertyValue('--slotX') === '-172px' &&
+   document.querySelector('.allTrackLabel.dist2'),
+  'v3.3.14: ALL label floats in track slot left of Songs while Vibes applied');
 click('[data-act="recLens"][data-id="vibes"]');
 ok(document.querySelector('.lensBar.revealed'),
   'v3.3.9: tap screwed Vibes reveals all');
@@ -563,8 +567,9 @@ ok(document.querySelector('.mcard[data-pos="1"] .mtab') &&
 ok(document.querySelectorAll('.magicDots i').length === 3 &&
    document.querySelector('.magicDots i.on'),
   'magic dots present');
-ok(document.querySelector('#threads') && document.querySelector('#plThreads'),
-  'magic thread layers present');
+ok(document.querySelector('#threads') && !document.querySelector('#plThreads') &&
+   document.querySelectorAll('.peekHead').length === 1,
+  'v3.3.14 one thread layer to the single playlist header');
 ok(!document.querySelector('.mcard[data-s="new"] .mrow.hl'),
   'magic rows: no highlighted row by default (actions hidden)');
 click('.mcard[data-s="new"] .mrow .trowMain');
@@ -604,8 +609,10 @@ ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'library',
   'cycle brings Library front');
 // playlist panel
 click('[data-act="endToPlaylist"]');
-ok(document.getElementById('finalPanels').style.transform.includes('-50%'),
-  'snap to PLAYLIST');
+ok(document.querySelector('.peekHead').dataset.act === 'endToStack' &&
+   document.querySelectorAll('.peekHead').length === 1 &&
+   !document.querySelector('.peek') && !document.getElementById('plThreads'),
+  'v3.3.14 snap to PLAYLIST: one continuous sheet, single header, no duplicate peek/gap');
 ok(document.querySelectorAll('#finalRows .plRow').length >= 8,
   'playlist collects selected');
 ok(document.querySelector('[data-act="listenFinal"]') &&
@@ -618,7 +625,7 @@ click('#finalRows [data-act="playSelected"]');
 ok(document.querySelector('.playerSheet iframe'), 'playlist Play opens player');
 click('[data-act="closePlayer"]');
 click('[data-act="endToStack"]');
-ok(document.getElementById('finalPanels').style.transform.includes('0%'),
+ok(document.getElementById('finalPanels').style.transform.includes('translateY(0px)'),
   'snap back to stack');
 ok(!document.querySelector('[data-act="backToJourney"]'),
   'final: no Journey back button (portal returns)');
@@ -781,7 +788,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.13 · 2026-12-30'), 'v3.3.13 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.14 · 2026-12-30'), 'v3.3.14 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

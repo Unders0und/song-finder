@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.12 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.14 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -118,7 +118,11 @@ from one side of the screen to the other, passing the center lens.
 The active filter **screws onto** the ALL lens exactly
 concentric with its glass (measured center delta 0), the previous
 filter **unscrews** back along the track, and ALL active means
-no filter screwed on. Cycling wraps forever
+no filter screwed on. The **ALL label floats/cycles with the
+other lens labels** in track sequence (between Image and Songs)
+as the placeholder for the empty/no-filter space: filter applied,
+it sits in its side slot; ALL active, it sits center under the
+camera. Cycling wraps forever
 (ALL -> Songs -> Vibes -> Genre -> Name -> Image -> ALL).
 **Each label stays fixed at the bottom of its respective lens**
 (active label lit): it translates horizontally with that lens,
@@ -159,10 +163,13 @@ regenerate resets a section to its defaults. One magic thread per
 card in its color, front highlighted, behind dimmed by level,
 connected at the card's angle including mid-drag; magic dots
 top-right follow the front card. Swipe down (or interior overscroll)
-snaps to full-height **PLAYLIST** — collected selected songs, 8 rows
-visible at 412x915, hold-and-drag reorder, three threads glowing
-into its top, Listen / Save / Copy links, End journey just above the
-bottom bar; swipe up returns. Real Spotify playlist creation needs
+slides **one continuous sheet** to full-height **PLAYLIST** — the
+PLAYLIST header peeking under the stack is the playlist panel's
+own header, no duplicated peek and no black gap mid-swipe,
+threads connected from cards to that header throughout.
+Collected selected songs, 8 rows visible at 412x915,
+hold-and-drag reorder, Listen / Save / Copy links, End journey
+just above the bottom bar; swipe up returns. Real Spotify playlist creation needs
 an auth route this static app doesn't have. The journey stays open —
 step back in anytime. Journeys can also start from the library
 (playlist, artist, genre, vibe).

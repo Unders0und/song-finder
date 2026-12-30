@@ -966,13 +966,62 @@ box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),inset 0 0 12px rgba(0,0,0,.5),
 width:64px;height:64px;border-color:rgba(255,255,255,.25)}
 .lensBar.restCycling .lensPill.swipeTarget .lensLabel{
 color:#fff;opacity:1;text-shadow:0 0 12px var(--filterSoft)}
+
+/* ---- v3.3.14 ---- */
+/* ALL placeholder label floats/cycles with the other lens labels
+   in track sequence (between Image and Songs) while the ALL
+   camera stays fixed center. Filter applied -> ALL label in its
+   side slot; ALL active -> center under the camera. */
+.lensCarousel .centerLens .lensLabel{opacity:0}
+.allTrackLabel{position:absolute;left:50%;top:68px;width:44px;height:20px;
+line-height:20px;text-align:center;font-size:12px;font-weight:800;
+letter-spacing:.14em;color:#eef2f7;opacity:.78;pointer-events:none;
+z-index:7;transform:translateX(calc(-50% + var(--slotX,0px)));
+transition:opacity .25s ease}
+.allTrackLabel.dist1{opacity:.72}
+.allTrackLabel.dist2{opacity:.5}
+.allTrackLabel.dist3{opacity:0}
+.allTrackLabel.on,.allTrackLabel.swipeTarget{opacity:1;color:#fff;
+text-shadow:0 0 10px rgba(235,240,248,.85)}
+.allTrackLabel.allLabelMove{animation:allLabelMove .42s cubic-bezier(.2,.9,.25,1.05)}
+@keyframes allLabelMove{
+from{transform:translateX(calc(-50% + var(--slotX,0px) + var(--fromDelta,0px)))}
+to{transform:translateX(calc(-50% + var(--slotX,0px)))}}
+.lensBar.candidateAll .screwedFilter .lensLabel{opacity:0}
+.lensBar.lensDragging .allTrackLabel{transition:none}
+.lensBar.lensSpring .allTrackLabel{
+transition:transform .26s cubic-bezier(.2,.9,.3,1.15),opacity .25s ease}
+/* Final: ONE continuous sheet. The PLAYLIST header peeking at the
+   bottom of the stack view is the playlist panel's own header;
+   stack panel ends exactly where the playlist box begins, so
+   swiping down slides one sheet with no duplicated header and
+   no black gap. Travel = panel height - peek header height. */
+#finalWrap{--peekH:58px;
+--navReserve:calc(82px + env(safe-area-inset-bottom));
+--panelH:calc(100dvh - 6px - var(--navReserve));
+--panelH:calc(100svh - 6px - var(--navReserve));
+height:var(--panelH)}
+#finalPanels{height:calc(var(--panelH)*2 - var(--peekH));
+display:flex;flex-direction:column}
+.fpanel{padding-bottom:0;flex:none}
+#stackPanel{height:calc(var(--panelH) - var(--peekH))}
+#playlistPanel{height:var(--panelH)}
+#stack{margin-bottom:26px}
+.playlistBox{padding:0 12px 12px;margin-bottom:10px}
+.peekHead{width:calc(100% + 24px);margin:0 -12px;height:var(--peekH);
+flex:none;display:flex;align-items:center;gap:8px;background:none;
+border:0;border-bottom:1px solid rgba(255,255,255,.08);
+padding:0 16px;text-align:left;cursor:pointer}
+.peekHead h3{flex:1}
+@media (prefers-reduced-motion:reduce){
+.allTrackLabel.allLabelMove{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.13 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.14 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2941,7 +2990,9 @@ if (typeof document !== 'undefined') {
           (state.recLens === k ? ' on' : '');
         let style = '';
         if (anim && anim.toRevealed) {
-          const prev = k === 'journey' ? 0
+          const prev = k === 'journey'
+            ? (anim.fromRevealed ? LENS_REVEALED_OFFSETS[i]
+              : lensSlotOffset('journey', anim.from))
             : (k === anim.from && !anim.fromRevealed ? 0
               : lensSlotOffset(k, anim.from));
           cls += ' revealMove';
@@ -2977,6 +3028,28 @@ if (typeof document !== 'undefined') {
         (state.recLens === 'journey' ? ' on' : ' underFilter'), '',
         state.recLens === 'journey'
           ? ', active, no filter, tap to reveal all filters' : '');
+      /* ALL placeholder label (v3.3.14, Andrew): the camera stays
+         fixed center, but its ALL label floats/cycles WITH the
+         other lens labels in track sequence (between Image and
+         Songs) as the placeholder for the empty/no-filter space.
+         Filter applied -> ALL sits in its side slot; ALL active ->
+         it sits center under the camera. The Journey button's own
+         label is hidden in centered mode so ALL shows once. */
+      const allSlot = lensSlotOffset('journey', state.recLens);
+      const allDist = Math.abs(allSlot) > 200 ? 3 :
+        Math.abs(allSlot) > 100 ? 2 : Math.abs(allSlot) > 0 ? 1 : 0;
+      let allCls = 'allTrackLabel dist' + allDist +
+        (state.recLens === 'journey' ? ' on' : '');
+      let allStyle = `--slotX:${allSlot}px`;
+      if (anim) {
+        const fromAll = anim.fromAllLabelPos !== undefined &&
+            anim.fromAllLabelPos !== null ? anim.fromAllLabelPos
+          : anim.fromRevealed ? LENS_REVEALED_OFFSETS[0]
+          : lensSlotOffset('journey', anim.from);
+        allCls += ' allLabelMove';
+        allStyle += `;--fromDelta:${Math.round((fromAll - allSlot) * 10) / 10}px`;
+      }
+      const allLabel = `<span class="${allCls}" style="${allStyle}" aria-hidden="true">ALL</span>`;
       let screwed = '';
       if (state.recLens !== 'journey') {
         let cls = 'filterLens on screwedFilter';
@@ -2993,7 +3066,7 @@ if (typeof document !== 'undefined') {
           ', active, screwed onto ALL camera lens, tap to reveal all filters');
       }
       lensBarInner = `<div class="lensCarousel" data-active="${state.recLens}">` +
-        sideFilters + journeyBtn + screwed + '</div>';
+        sideFilters + journeyBtn + allLabel + screwed + '</div>';
     }
     return `<section class="recs snapRecs tint-${state.recLens}" id="recSection" aria-label="Recommendations">
       <div class="recHead"><h3>${state.recLens === 'journey'
@@ -3498,21 +3571,26 @@ if (typeof document !== 'undefined') {
           ${playerAttrs(t, { from: 'final', mode: 'final', listIds: J().finalIds })}
           aria-label="Play ${esc(t.title)}">▶</button>
       </div></div>`).join('');
+    /* One continuous sheet (v3.3.14, Andrew): the PLAYLIST header
+       at the bottom of the stack view IS the playlist panel's own
+       header peeking in — no duplicated peek header, no nav-
+       reserve/cue/thread black gap between panels. Stack panel
+       ends exactly where the playlist box begins; swiping down
+       slides the one sheet up, threads stay connected from the
+       cards to that same header the whole way. */
     return `<div id="finalWrap" style="--hue:${frontHue}">
-    <div id="finalPanels" style="transform:translateY(${state.endPanel ? -50 : 0}%)">
+    <div id="finalPanels" style="transform:translateY(${state.endPanel ? 'calc(var(--peekH) - var(--panelH))' : '0px'})">
       <div class="fpanel" id="stackPanel">
         <div class="stackHint"><h2>Final · ${finalTracks.length}</h2>
           <div class="magicDots" data-act="endCycle" role="button" aria-label="Next card">${dots}</div></div>
         <div id="stack">${state.endOrder.map((key, pos) => magicCard(key, pos)).join('')}</div>
         <svg id="threads" aria-hidden="true"></svg>
         <div class="swipeCue" data-act="endToPlaylist" aria-hidden="true">⌄</div>
-        <button class="peek" data-act="endToPlaylist"><h3>Playlist · ${finalTracks.length}</h3><span class="pill">♪</span></button>
       </div>
       <div class="fpanel" id="playlistPanel">
-        <div class="swipeCue" data-act="endToStack" aria-hidden="true">⌃</div>
-        <svg id="plThreads" aria-hidden="true"></svg>
         <section class="playlistBox">
-          <div class="mhead"><h3>Playlist · ${finalTracks.length}</h3><span class="pill">♪</span></div>
+          <button class="mhead peekHead" data-act="${state.endPanel ? 'endToStack' : 'endToPlaylist'}"
+            aria-label="${state.endPanel ? 'Back to cards' : 'Open playlist'}"><h3>Playlist · ${finalTracks.length}</h3><span class="pill">♪</span></button>
           <div id="finalRows" data-reorder-list="final">${playlistRows || '<p class="muted">—</p>'}</div>
           <div class="plActions">
             <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
@@ -3727,12 +3805,21 @@ if (typeof document !== 'undefined') {
     else state.endOrder.unshift(state.endOrder.pop());
     render(true);
   }
+  function finalTravel() {
+    const fw = document.getElementById('finalWrap');
+    const head = document.querySelector('.peekHead');
+    if (!fw) return 0;
+    return Math.max(0, fw.clientHeight - (head ? head.offsetHeight : 58));
+  }
   function setEndPanel(panel) {
     state.endPanel = panel;
     const el = document.getElementById('finalPanels');
     if (el) {
       el.classList.remove('panelDragging');
-      el.style.transform = 'translateY(' + (panel ? -50 : 0) + '%)';
+      el.style.transform = 'translateY(' +
+        (panel ? -finalTravel() : 0) + 'px)';
+      const head = document.querySelector('.peekHead');
+      if (head) head.dataset.act = panel ? 'endToStack' : 'endToPlaylist';
     }
   }
   const THREAD_OFF = [[0, 0, 0], [23, 15, 1.5], [44, 30, 3]];
@@ -3747,7 +3834,7 @@ if (typeof document !== 'undefined') {
     const panel = document.getElementById('stackPanel');
     const stack = document.getElementById('stack');
     const threads = document.getElementById('threads');
-    const peek = panel && panel.querySelector('.peek');
+    const peek = document.querySelector('.peekHead');
     if (!panel || !stack || !threads || !peek) return;
     const pr = panel.getBoundingClientRect();
     const st = stack.getBoundingClientRect();
@@ -3770,22 +3857,11 @@ if (typeof document !== 'undefined') {
         '<path class="halo" stroke="' + PORTAL_HUES[si] + '" d="' + d + '"/>' +
         '<path class="core" stroke="' + PORTAL_HUES[si] + '" d="' + d + '"/></g>';
     }).join('');
-    const pl = document.getElementById('plThreads');
-    if (pl) {
-      const pw = pl.clientWidth || pr.width;
-      pl.setAttribute('viewBox', '0 0 ' + pw + ' 40');
-      pl.innerHTML = PORTAL_HUES.map((hue, si) => {
-        const x1 = pw * (0.22 + 0.28 * si);
-        const x2 = pw * (0.30 + 0.20 * si);
-        const d = 'M' + x1 + ' -8 C ' + x1 + ' 16, ' + x2 + ' 20, ' + x2 + ' 42';
-        return '<g style="color:' + hue + '">' +
-          '<path class="halo" stroke="' + hue + '" d="' + d + '"/>' +
-          '<path class="core" stroke="' + hue + '" d="' + d + '"/></g>';
-      }).join('');
-    }
   }
   window.addEventListener('resize', () => {
-    if (state.journeyOpen && state.view.kind === 'end') layoutThreads();
+    if (state.journeyOpen && state.view.kind === 'end') {
+      setEndPanel(state.endPanel); layoutThreads();
+    }
   });
   function askConfirm(title, body, label, fn) {
     state.confirm = { title, body, label, fn };
@@ -5518,7 +5594,8 @@ if (typeof document !== 'undefined') {
       const el = document.getElementById('finalPanels');
       const fw = document.getElementById('finalWrap');
       if (!el || !fw) return;
-      const H = fw.clientHeight;
+      const H = finalTravel(); /* one continuous sheet: stack
+         bottom == playlist header top, travel = panel - peek */
       let t;
       if (state.endPanel === 0)
         t = dy < 0 ? Math.max(-H, dy) : Math.min(90, dy * 0.35);
@@ -5709,6 +5786,7 @@ if (typeof document !== 'undefined') {
     const cand = lensCandidateLens(bar.dataset.lens, dx, 0,
       restStage ? 61 : LENS_SLOT_PX);
     bar.classList.toggle('candidateFilter', cand !== 'journey');
+    bar.classList.toggle('candidateAll', cand === 'journey');
     if (restStage) {
       /* Rest stage (v3.3.13, Andrew): swiping first cycles through
          the tabs changing the HIGHLIGHT only — lenses stay side by
@@ -5749,6 +5827,18 @@ if (typeof document !== 'undefined') {
     }
     bar.style.setProperty('--lensDrag',
       Math.round(dx * 100) / 100 + 'px');
+    /* ALL placeholder label rides the track (between Image and
+       Songs) while the camera itself stays fixed center. */
+    const allLab = bar.querySelector('.allTrackLabel');
+    const allPos = lensSlotOffset('journey', info.active) + dx;
+    if (allLab) {
+      allLab.style.transform = 'translateX(calc(-50% + ' +
+        Math.round(allPos * 100) / 100 + 'px))';
+      allLab.classList.toggle('swipeTarget', cand === 'journey');
+      allLab.style.opacity = String(Math.round(
+        Math.max(.25, 1 - Math.abs(allPos) / 300) * 100) / 100);
+    }
+    if (sw) sw.lensAllLabelPos = allPos;
     bar.querySelectorAll('.lensPill').forEach(b => {
       const k = b.dataset.id;
       const pos = info.positions[k];
@@ -5782,7 +5872,11 @@ if (typeof document !== 'undefined') {
     const bar = document.querySelector('.lensBar');
     if (!bar) return;
     if (spring) bar.classList.add('lensSpring');
-    bar.classList.remove('lensDragging','candidateFilter','restCycling');
+    bar.classList.remove('lensDragging','candidateFilter',
+      'candidateAll','restCycling');
+    const allLab = bar.querySelector('.allTrackLabel');
+    if (allLab) { allLab.style.transform = ''; allLab.style.opacity = '';
+      allLab.classList.remove('swipeTarget'); }
     bar.style.setProperty('--lensDrag', '0px');
     bar.style.setProperty('--lensDragDeg', '0deg');
     bar.querySelectorAll('.lensPill').forEach(b => {
@@ -5880,7 +5974,8 @@ if (typeof document !== 'undefined') {
         if (!lockIn) { clearLensDragX(true); return; }
         const steps = lensStepsForDrag(sw.dx, vx, slotPx);
         switchRecLens(candidate, steps > 0 ? 1 : -1,
-          { fromPositions: sw.lensPositions || null });
+          { fromPositions: sw.lensPositions || null,
+            fromAllLabelPos: sw.lensAllLabelPos });
         render(true);
         return;
       }

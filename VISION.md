@@ -803,3 +803,30 @@ Andrew's on-phone verdict on feel still pending.
   header BASED ON; short rest drag stays rest; rest drag wrap to
   Image locks; centered swipe back ALL header RECOMMENDATIONS;
   zero overflow/errors. Tests logic 1,520 + DOM 237.
+
+## 2026-12-30 v3.3.14 ALL placeholder label + continuous final sheet (shipped)
+- Andrew: leave the ALL label floating/cycling around with the
+  other lens labels as a placeholder for cycling back to the
+  empty space without lenses. Final playlist page had a weird
+  break in continuous flow swiping down to playlist (screenshot:
+  duplicated PLAYLIST header/panel, huge black gap, threads
+  disconnected).
+- Root cause: stack peek header and playlist panel header were
+  separate elements separated by the 82px nav reserve plus
+  swipe-cue/thread rows, so mid-swipe both headers showed with
+  a black interval between them.
+- Shipped: ALL label is a floating track element in sequence
+  between Image and Songs (Vibes applied: slot -172px left of
+  Songs; drag candidate ALL brings it center; ALL active: center
+  under camera, shown once). Final is one continuous sheet:
+  playlist header itself peeks under the stack, stack panel ends
+  exactly where playlist box begins (measured gap 0 at rest /
+  mid-swipe / back), one PLAYLIST header, threads connect cards
+  to that header throughout, travel = panel height - peek
+  header. Rest highlight lock-in, proportional ring, dim empty,
+  headers, vignette, tint preserved.
+- Evidence audit/phone-v3314 (412x915 + 390x844): Vibes ALL label
+  side, hold ALL candidate center, ALL centered, stack peek,
+  stack->playlist mid-swipe hold, playlist 8 rows visible, back
+  to stack; gap 0, single header, zero overflow/errors. Tests
+  logic 1,520 + DOM 238.

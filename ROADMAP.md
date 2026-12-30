@@ -30,6 +30,10 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.14 (2026-12-30) on Andrew's phone: ALL label floating in
+  track sequence, final stack->PLAYLIST continuous sheet (no
+  duplicate header/gap). Verdict pending.
+
 - v3.3.13 (2026-12-30) on Andrew's phone: rest-stage highlight
   cycle + release lock-in, ALL label, proportional ring, dim
   empty lenses, header RECOMMENDATIONS / BASED ON. Verdict pending.
