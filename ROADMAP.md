@@ -30,6 +30,10 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.11 (2026-12-30) on Andrew's phone: labels fixed at the
+  bottom of their respective lenses, travelling horizontally
+  with them but never spinning; filter concentric, linear
+  infinite track, circular discrete vignette. Verdict pending.
 - v3.3.10 (2026-12-30) on Andrew's phone: filter concentric on
   Journey lens, labels fixed at bottom, linear infinite track
   (no orbiting), circular discrete vignette. Verdict pending.

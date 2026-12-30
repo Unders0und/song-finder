@@ -728,3 +728,23 @@ Andrew's on-phone verdict on feel still pending.
   screwed concentric, Genre linear track, revealed again,
   mid-drag tabs-only; cycle wraps both ways, Vibes frozen,
   zero overflow/errors. Tests logic 1,515 + DOM 236.
+
+## 2026-12-30 v3.3.11 per-lens upright labels (shipped)
+- Andrew clarification: labels stay fixed at the bottom of their
+  respective lenses — they move horizontally with their lens —
+  but they do not spin with the lenses.
+- Fix: removed the v3.3.10 fixed bottom label row. Each label
+  now lives inside its own lens button (68px icon zone over a
+  20px label zone), translating with it on the linear infinite
+  track and revealed row. Screw/unscrew/drag rotation and scale
+  moved from the whole button to .lensGlass only, so labels are
+  always upright. Active label lit; Journey label hides under a
+  screwed filter so only the active filter label shows center.
+- Preserved: screwed filter concentric delta 0, landing
+  revealed, tap tabs area reveals again, focus pull, circular
+  discrete vignette, frozen per lens.
+- Evidence audit/phone-v3311 (412x915 + 390x844): landing,
+  Vibes mid-screw labels upright (label transform none while
+  glass matrix rotated), Vibes screwed center, Genre track,
+  revealed again, mid-drag; labels travel with lens, no fixed
+  row, zero overflow/errors. Tests logic 1,515 + DOM 236.

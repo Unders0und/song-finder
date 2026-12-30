@@ -74,15 +74,18 @@ ok(css.includes('.lensBar{') && css.includes('.lensGlass.cameraLens{') &&
    css.includes('.recLensBody.tint-name{--tintVignette:') &&
    css.includes('.recLensBody.tint-image{--tintVignette:') &&
    css.includes('blur(14px)') &&
-   css.includes('.lensLabels{position:absolute;left:50%;bottom:2px') &&
-   css.includes('.lensPill{flex:none;width:58px;height:68px') &&
-   css.includes('display:grid;place-items:center') &&
+   css.includes('.lensLabel{display:block;width:100%;height:20px') &&
+   css.includes('grid-template-rows:68px 20px') &&
+   css.includes('@keyframes filterGlassScrewIn') &&
+   !css.includes('.lensLabels') && !css.includes('lensFixedLabel') &&
+   css.includes('.lensPill{flex:none;width:58px;height:90px') &&
+   css.includes('place-items:center;cursor:pointer') &&
    css.includes('radial-gradient(circle at 50% 50%,transparent 58%') &&
    css.includes('aspect-ratio:1') && css.includes('border-radius:50%') &&
    !css.includes('radial-gradient(ellipse at 50% 42%') &&
    !css.includes('lensFlipIn') &&
    css.includes('prefers-reduced-motion'),
-  'v3.3.10: Journey fixed center + concentric screw-on filters, fixed labels, circular discrete vignette, focus pull (no flip)');
+  'v3.3.11: Journey fixed center + concentric screw-on filters, per-lens upright labels, circular discrete vignette, focus pull (no flip)');
 ok(['song','vibes','genre','name','image'].every(k =>
      css.includes('.lensPill[data-lens="' + k + '"]{--filter:')),
   'v3.3.6: filter tints amber/violet/teal/rose/blue');
@@ -148,16 +151,17 @@ ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pi
 ok(text().includes('Deal more from my library'), 'song tab deal button');
 ok(text().includes('Recommendations · Journey camera lens') &&
    document.querySelectorAll('.lensBar .lensPill').length === 6 &&
-   [...document.querySelectorAll('.lensFixedLabel')].map(e => e.textContent.trim()).join('/') ===
+   [...document.querySelectorAll('.lensPill .lensLabel')].map(e => e.textContent.trim()).join('/') ===
      'Journey/Songs/Vibes/Genre/Name/Image' &&
-   [...document.querySelectorAll('.lensPill')].every(e => !e.textContent.trim()) &&
+   [...document.querySelectorAll('.lensPill')].every(e =>
+     e.querySelectorAll(':scope > .lensLabel').length === 1) &&
    document.querySelector('.lensPill.on').dataset.id === 'journey' &&
    document.querySelectorAll('.lensBar .lensGlass').length === 6 &&
    document.querySelectorAll('.lensGlass.cameraLens').length === 1 &&
    document.querySelectorAll('.lensGlass.filterGlass').length === 5 &&
    document.querySelector('.lensPill.on .cameraLens') &&
-   document.querySelectorAll('.lensBar .lensLabels .lensFixedLabel').length === 6 &&
-   document.querySelector('.lensFixedLabel.on').dataset.id === 'journey',
+   !document.querySelector('.lensLabels,.lensFixedLabel') &&
+   document.querySelector('.lensPill.on .lensLabel').textContent.trim() === 'Journey',
   'recommendation lenses: Journey first/default, glass + labels');
 ok(document.querySelector('.lensBar.revealed') &&
    [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
@@ -454,10 +458,12 @@ ok(document.querySelector('.lensPill.on').dataset.id === 'vibes' &&
   'v3.3.9: Vibes filter screws onto fixed Journey center, rest on sides');
 ok(document.querySelector('.recLensBody.tint-vibes'),
   'v3.3.9: Vibes filter applies discrete violet vignette class');
-ok(document.querySelector('.lensFixedLabel.on').dataset.id === 'vibes' &&
-   [...document.querySelectorAll('.lensFixedLabel')].map(e => e.dataset.id).join('/') ===
-     'journey/song/vibes/genre/name/image',
-  'v3.3.10: fixed label row order preserved, Vibes label lit');
+ok(document.querySelector('.screwedFilter .lensLabel').textContent.trim() === 'Vibes' &&
+   [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
+     'song/genre/name/image/journey/vibes' &&
+   [...document.querySelectorAll('.lensPill')].every(e =>
+     e.querySelector(':scope > .lensLabel')?.textContent.trim()),
+  'v3.3.11: label under each lens travels with it, Vibes active label lit');
 click('[data-act="recLens"][data-id="vibes"]');
 ok(document.querySelector('.lensBar.revealed'),
   'v3.3.9: tap screwed Vibes reveals all');
@@ -765,7 +771,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.10 · 2026-12-30'), 'v3.3.10 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.11 · 2026-12-30'), 'v3.3.11 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

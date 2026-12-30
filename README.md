@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.10 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.11 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -110,8 +110,10 @@ concentric with its glass (measured center delta 0), the previous
 filter **unscrews** back along the track, and Journey active means
 no filter screwed on. Cycling wraps forever
 (Journey -> Songs -> Vibes -> Genre -> Name -> Image -> Journey).
-**Labels stay fixed in a row at the bottom** (active label lit);
-only the icons slide. Tapping the tabs area reveals the tab list
+**Each label stays fixed at the bottom of its respective lens**
+(active label lit): it translates horizontally with that lens,
+but only the glass rotates during screw/unscrew, so labels
+never spin and always stay upright. Tapping the tabs area reveals the tab list
 once again; tapping a revealed filter screws it on. Swiping
 sideways swipes through the **filters only** — Journey and the
 page/grid never slide; on tab change the grid refocuses

@@ -1508,7 +1508,8 @@ if (typeof document !== 'undefined') {
      the screen to the other, passing the center Journey lens,
      no orbiting/swirling. Uniform 86px slots: near +-86, far
      +-172, opposite +-258 (offscreen, wraps to the other end).
-     Labels stay fixed at the bottom; only icons slide. */
+     Each label sits at the bottom of its own lens and
+     translates horizontally with it, but never rotates. */
   const LENS_REVEALED_OFFSETS = [-152.5, -84.5, -23.5, 37.5, 98.5, 159.5];
   function lensSlotOffset(lens, activeLens) {
     const i = REC_LENSES.findIndex(([k]) => k === lens);
@@ -1839,7 +1840,7 @@ if (typeof document !== 'undefined') {
     const focus = state.lensFocus;
     state.lensAnimDir = 0;
     state.lensFocus = 0;
-    /* Lens tabs (v3.3.10, Andrew): Journey is the
+    /* Lens tabs (v3.3.11, Andrew): Journey is the
        camera lens itself and stays FIXED in the center in
        centered mode (barrel + clear glass, always largest);
        Songs/Vibes/Genre/Name/Image are colored filters in an
@@ -1853,9 +1854,11 @@ if (typeof document !== 'undefined') {
        never slides; on change it refocuses blur->sharp (focus
        pull) under a discrete CIRCULAR tinted vignette. The
        screwed filter is concentric with the Journey glass
-       (same icon box, grid-centered, measured delta 0), and
-       labels live in a FIXED row at the bottom — only the
-       icons swirl, labels never move. */
+       (same icon box, grid-centered, measured delta 0). Each
+       label is fixed at the bottom of its respective lens and
+       translates horizontally with that lens, but rotation is
+       applied only to the glass, so labels stay upright and
+       never spin during screw/unscrew. */
     const anim = state.lensScrewAnim;
     state.lensScrewAnim = null;
     const lensBtn = (k, label, cls, style, ariaExtra) =>
@@ -1863,7 +1866,7 @@ if (typeof document !== 'undefined') {
         aria-selected="${state.recLens === k}"
         aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
         aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${ariaExtra || ''}"
-        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span></button>`;
+        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
     let lensBarInner;
     if (state.lensRevealed) {
       lensBarInner = `<div class="lensTrack">${REC_LENSES.map(([k, label], i) => {
@@ -1930,10 +1933,6 @@ if (typeof document !== 'undefined') {
         <span class="newPill headPill">NEW</span></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
         ${lensBarInner}
-        <div class="lensLabels">${REC_LENSES.map(([k, label]) =>
-          `<button data-act="recLens" data-id="${k}" data-lens="${k}"
-            aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}"
-            class="lensFixedLabel${k === 'journey' ? ' journeyLabel' : ''}${state.recLens === k ? ' on' : ''}">${label}</button>`).join('')}</div>
       </div>
       <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
@@ -4591,7 +4590,7 @@ if (typeof document !== 'undefined') {
       ? (mode === 'lens'
         ? list[(i + dir + list.length) % list.length]
         : list[i + dir]) : null;
-    document.querySelectorAll(mode === 'lens' ? '.lensPill,.lensFixedLabel' : '.pillTab')
+    document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
       .forEach(b => {
       b.classList.toggle('swipeTarget',
         !!next && b.dataset.id === next[0]);
