@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.5 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.6 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -92,23 +92,23 @@ Reference panel with momentum; it never makes the panel taller.
   compass words, pick from fed art (suggested by journey-matching
   labels); labels feed recommendations and the cover.
 
-**Recommendations are viewed through magic camera lenses** — reference
-tabs are where Andrew states things, lenses are how he looks at the
-results, focusing only on what matters now. The Recommendations panel
-has circular glass/aperture lenses **Journey / Songs / Vibes / Genre /
-Name / Image** in a centered carousel: the active lens stays centered
-after switching (tap/swipe recenters smoothly, track follows the
-finger), Journey glass always the largest and prominent, current lens
-bright and glowing, others smaller and dimmed by distance. Tap the
-active lens to reveal all filters in order; tap it again or anywhere
-else to collapse back to the centered carousel. Changing lens
-refocuses the grid. Swipe down from
-ANY reference tab lands on the **Journey lens** (everything stated
-combined — same pool/context as final New for you). A specific lens
-is strictly that tab only. Each lens is frozen: switching lenses or
-reference tabs, or changing statements, never redeals — only
-**Deal more recommendations** refreshes that lens, using current
-statements. Tap or swipe between lenses; the active lens recenters.
+**Recommendations are viewed through lens tabs** — reference tabs are
+where Andrew states things, lens tabs are how he looks at the results,
+focusing only on what matters now. **Journey is the camera lens**
+(barrel, focus ring, clear glass, always largest); **Songs / Vibes /
+Genre / Name / Image are colored lens filters** (amber / violet /
+teal / rose / blue tinted glass in a knurled ring). They sit in a
+centered carousel: the active tab stays centered after switching,
+current tab bright and glowing in its color, others dimmed by
+distance. Tap the active tab to reveal all filters in order; tap it
+again or anywhere else to collapse. Swiping sideways swipes through
+the **tabs only** — the page/grid never slides; on tab change the
+grid flips to the new set. Swipe down from ANY reference tab lands
+on the **Journey camera lens** (everything stated combined — same
+pool/context as final New for you). A specific filter is strictly
+that tab only. Each lens is frozen: switching lenses or reference
+tabs, or changing statements, never redeals — only **Deal more
+recommendations** refreshes that lens, using current statements.
 Every bottom grid is genuinely-new only (hard fence above); library
 songs appear as recommendations only at the journey end, under
 More from your library. Kicking asks why

@@ -1812,20 +1812,22 @@ if (typeof document !== 'undefined') {
     ensureDeals();
     const lensLabel = (REC_LENSES.find(([k]) => k === state.recLens) ||
       ['', 'Journey'])[1];
+    const lensKind = state.recLens === 'journey' ? 'camera lens' : 'filter';
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
     const anim = state.lensAnimDir;
     state.lensAnimDir = 0;
-    const focus = state.lensFocus;
-    state.lensFocus = 0;
-    /* Magic camera lenses (v3.3.4) as a centered carousel
-       (v3.3.5, Andrew): active lens stays centered, Journey glass
-       always largest; tap the active lens to reveal all filters
-       in order. Track starts at lensTrackFrom (previous center /
-       revealed row / finger position) and render() animates it to
-       the final transform, so recentering is smooth across the
-       whole-app re-render. */
+    state.lensFocus = 0; /* flip replaces the old focus pull */
+    /* Lens tabs (v3.3.6, Andrew): Journey is the camera lens
+       itself (barrel + clear glass, always largest); Songs/Vibes/
+       Genre/Name/Image are colored lens filters (tinted glass in
+       a knurled ring). Centered carousel (v3.3.5): active tab
+       stays centered, tap it to reveal all in order. Swiping
+       swipes through the TABS only — the grid never slides; on
+       tab change it flips to the new set. Track starts at
+       lensTrackFrom and render() animates it to the final
+       transform, so recentering is smooth across re-render. */
     const activeI = REC_LENSES.findIndex(([k]) => k === state.recLens);
     const lensFinal = state.lensRevealed ? ''
       : lensTrackTransform(state.recLens, false);
@@ -1833,18 +1835,18 @@ if (typeof document !== 'undefined') {
     state.lensTrackFrom = null;
     const lensStart = lensFrom || lensFinal;
     return `<section class="recs snapRecs" id="recSection" aria-label="Recommendations">
-      <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} lens</h3>
+      <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} ${lensKind}</h3>
         <span class="newPill headPill">NEW</span></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ''}" role="tablist" aria-label="Recommendation lenses">
         <div class="lensTrack"${lensStart ? ` style="transform:${lensStart}"` : ''}${lensFrom ? ` data-lens-final="${esc(lensFinal)}"` : ''}>
         ${REC_LENSES.map(([k, label], i) => `<button role="tab" data-act="recLens"
           data-id="${k}" aria-selected="${state.recLens === k}"
           aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
-          aria-label="${esc(label)} lens${state.recLens === k ? ', active, tap to ' + (state.lensRevealed ? 'collapse' : 'reveal all lenses') : ''}"
-          class="lensPill${k === 'journey' ? ' journeyLens' : ''}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}"><span class="lensGlass" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
+          aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${state.recLens === k ? ', active, tap to ' + (state.lensRevealed ? 'collapse' : 'reveal all filters') : ''}"
+          class="lensPill${k === 'journey' ? ' journeyLens' : ' filterLens'}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}" data-lens="${k}"><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
         </div>
       </div>
-      <div class="recLensBody${anim ? ' tabIn' : ''}${focus ? ' lensFocusIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>
+      <div class="recLensBody${anim ? ' lensFlipIn' : ''}"${anim ? ` style="--flipDir:${anim}"` : ''}>
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
       </div>
@@ -4452,12 +4454,14 @@ if (typeof document !== 'undefined') {
     document.addEventListener('pointercancel', up);
   });
 
-  /* Horizontal swipe (v3.3.1 tabs; v3.3.3 lenses): finger-follow
-     drag (touch + mouse), release past threshold or flick switches
-     with a slide-out/slide-in; short drags spring back. Starting in
-     Reference switches reference tabs; starting in Recommendations
-     switches lenses. Vertical panel pull owns vertical gestures,
-     chip hold cancels on movement, taps stay taps. */
+  /* Horizontal swipe (v3.3.1 tabs; v3.3.3 lenses; v3.3.6 lens
+     tabs): finger-follow drag (touch + mouse), release past
+     threshold or flick switches; short drags spring back.
+     Starting in Reference switches reference tabs (content slides
+     in place). Starting in Recommendations swipes through the
+     lens TABS only — page/grid never slides, it flips on change.
+     Vertical panel pull owns vertical gestures, chip hold cancels
+     on movement, taps stay taps. */
   let tabSwipe = null, tabSwipeAnim = false;
   /* Tab-like swipe (v3.3.2, Andrew: changing tabs, not pages):
      the pill bar never moves, the target pill lights up as you
@@ -4468,7 +4472,11 @@ if (typeof document !== 'undefined') {
      from chips (touch-action:manipulation) and pointercancelled
      the gesture. Reference now claims gestures on every tab. */
   function setTabContentX(x, opacity, mode) {
-    const sel = mode === 'lens' ? '.recLensBody' : '.tabPanel, .snapRecs';
+    /* v3.3.6 (Andrew): lens swipe swipes through the TABS only —
+       there is no swiping for the page itself. The grid gets no
+       transform during a lens drag; it flips on tab change. */
+    if (mode === 'lens') return;
+    const sel = '.tabPanel, .snapRecs';
     document.querySelectorAll(sel).forEach(el => {
       el.style.transform = x
         ? 'translate3d(' + Math.round(x * 100) / 100 + 'px,0,0)' : '';
@@ -4564,8 +4572,8 @@ if (typeof document !== 'undefined') {
     const i = list.findIndex(([k]) => k === cur);
     const atEdge = (i === 0 && dx > 0) || (i === list.length - 1 && dx < 0);
     sw.dx = dx * (atEdge ? 0.18 : 0.5); /* in-place, tab-like */
-    setTabContentX(sw.dx, undefined, sw.mode);
     if (sw.mode === 'lens') setLensTrackX(sw.dx * 2);
+    else setTabContentX(sw.dx, undefined, sw.mode);
     previewSwipePill(dx, sw.mode);
   }, { passive: false });
   ['pointerup', 'pointercancel'].forEach(type =>
@@ -4591,24 +4599,29 @@ if (typeof document !== 'undefined') {
          (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35));
       if (!commit) {
         if (sw.mode === 'lens') {
+          /* Tabs spring back; the grid never moved. */
           const track = document.querySelector('.lensTrack');
           if (track) {
             track.style.transition = 'transform .24s cubic-bezier(.2,.9,.3,1.15)';
             track.style.transform =
               lensTrackTransform(state.recLens, state.lensRevealed);
           }
+          return;
         }
         animateTabContentX(sw.dx, 0, 220,
           () => setTabContentX(0, '', sw.mode), sw.mode);
         return;
       }
+      if (sw.mode === 'lens') {
+        /* Commit: tabs recenter, grid flips to the new lens set
+           (lensAnimDir drives .lensFlipIn in recSection). */
+        switchRecLens(next[0], lensSwipeTransform(sw.dx * 2));
+        render(true);
+        return;
+      }
       const outX = dir * -44;
       animateTabContentX(sw.dx, outX, 130, () => {
-        if (sw.mode === 'lens') {
-          switchRecLens(next[0], lensSwipeTransform(sw.dx * 2));
-          state.lensAnimDir = 0; /* manual slide below */
-          render(true);
-        } else switchTabKeepingPanel(next[0]);
+        switchTabKeepingPanel(next[0]);
         setTabContentX(dir * 34, '0.65', sw.mode);
         animateTabContentX(dir * 34, 0, 220,
           () => setTabContentX(0, '', sw.mode), sw.mode);

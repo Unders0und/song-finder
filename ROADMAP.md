@@ -30,6 +30,9 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.6 (2026-12-30) on Andrew's phone: Journey camera-lens tab +
+  colored filter tabs, swipe-through-tabs-only (grid still), grid
+  flip on tab change. Verdict pending.
 - v3.3.5 (2026-12-30) on Andrew's phone: centered lens carousel,
   tap-active reveal-all / collapse, swipe recentering feel.
   Verdict pending.

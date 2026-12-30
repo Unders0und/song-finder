@@ -655,13 +655,15 @@ to{opacity:1;transform:none}}
 .tabPanel.tabIn,.seg.wide.unfolded.stripeOpen,
 .seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}
 
-/* ---- v3.3.4 magic camera lenses, v3.3.5 centered carousel ---- */
+/* ---- v3.3.6 lens tabs: Journey camera lens + colored filters,
+   v3.3.5 centered carousel, swipe tabs only, grid flips ---- */
 /* Andrew: back to the shipped lens design (not the camera preview),
    but the ACTIVE lens stays centered after switching; tap it to
    reveal all filters in order, tap again / elsewhere to collapse.
    Geometry MUST match app.js LENS_CENTERS: pill 58px, Journey 72px,
    gap 3px, track total 377px. Journey glass always largest. */
-.recHead{margin-bottom:4px;flex:none}
+.recHead{margin-bottom:4px;flex:none;flex-wrap:nowrap}
+.recHead h3{min-width:0;white-space:nowrap;font-size:12.5px;letter-spacing:.1em}
 .lensBar{position:relative;overflow:hidden;margin:0 0 8px;flex:none;
 min-width:0;height:82px;
 --lensRevealScale:1;
@@ -696,66 +698,104 @@ transition:opacity .3s ease}
 .lensPill.journeyLens.dist3{opacity:.92}
 .lensBar.revealed .lensPill{opacity:1}
 .lensBar.revealed .lensPill:not(.on):not(.journeyLens){opacity:.72}
-/* The glass: concentric rings + iris blades + glass highlight. */
+/* Lens tabs (v3.3.6, Andrew): Journey = camera lens (barrel,
+   focus ring, clear glass, always largest); the rest = colored
+   lens filters (tinted flat glass in a knurled metal ring).
+   Filter tints: Songs amber, Vibes violet, Genre teal, Name
+   rose, Image blue. */
+.lensPill{--filter:#b79cff;--filterSoft:rgba(183,156,255,.45)}
+.lensPill[data-lens="song"]{--filter:#ffc37f;--filterSoft:rgba(255,195,127,.45)}
+.lensPill[data-lens="vibes"]{--filter:#b79cff;--filterSoft:rgba(183,156,255,.45)}
+.lensPill[data-lens="genre"]{--filter:#7fd4c1;--filterSoft:rgba(127,212,193,.45)}
+.lensPill[data-lens="name"]{--filter:#ff9ec4;--filterSoft:rgba(255,158,196,.45)}
+.lensPill[data-lens="image"]{--filter:#8fc7ff;--filterSoft:rgba(143,199,255,.45)}
 .lensGlass{position:relative;flex:none;width:40px;height:40px;border-radius:50%;
-background:
- radial-gradient(circle at 32% 26%,rgba(255,255,255,.9),rgba(255,255,255,.14) 20%,transparent 34%),
- radial-gradient(circle,#07060d 0 24%,#241a42 25% 38%,#0d0a18 39% 54%,#3d2c6e 55% 63%,#14101f 64% 78%,#050409 79%);
-border:2px solid rgba(183,156,255,.38);box-sizing:border-box;
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.65),inset 0 0 10px rgba(0,0,0,.9),
- 0 2px 8px rgba(0,0,0,.55);
-opacity:.62;filter:saturate(.55) brightness(.8);
+box-sizing:border-box;opacity:.66;filter:saturate(.7) brightness(.85);
 transition:width .3s cubic-bezier(.2,.9,.3,1.2),height .3s cubic-bezier(.2,.9,.3,1.2),
  opacity .25s ease,filter .25s ease,border-color .25s ease,box-shadow .3s ease}
-/* Iris blades */
-.lensGlass i{position:absolute;inset:19%;border-radius:50%;
-background:repeating-conic-gradient(from 12deg,
- rgba(183,156,255,.34) 0deg 14deg,rgba(0,0,0,.72) 14deg 45deg);
-box-shadow:inset 0 0 0 2px rgba(0,0,0,.8),inset 0 0 8px #000;
+/* Colored filter: knurled ring edge + flat tinted glass. */
+.lensGlass.filterGlass{
+background:
+ radial-gradient(circle at 30% 24%,rgba(255,255,255,.75),rgba(255,255,255,.10) 26%,transparent 42%),
+ radial-gradient(circle,var(--filterSoft) 0 58%,rgba(10,8,16,.88) 59% 72%,transparent 73%),
+ repeating-conic-gradient(from 0deg,#4a4a52 0deg 5deg,#17171c 5deg 10deg);
+border:1.5px solid rgba(255,255,255,.28);
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.75),inset 0 0 9px rgba(0,0,0,.55),
+ 0 2px 8px rgba(0,0,0,.55)}
+/* Tinted glass disc + diagonal reflection streak. */
+.lensGlass.filterGlass i{position:absolute;inset:17%;border-radius:50%;
+background:
+ linear-gradient(118deg,transparent 30%,rgba(255,255,255,.5) 44%,rgba(255,255,255,.08) 56%,transparent 70%),
+ radial-gradient(circle at 38% 32%,var(--filter),var(--filterSoft) 62%,rgba(8,6,14,.65) 100%);
+box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.65),inset 0 0 10px rgba(0,0,0,.45);
 transition:transform .55s cubic-bezier(.2,.8,.25,1)}
-.lensGlass i::after{content:"";position:absolute;inset:33%;border-radius:50%;
-background:radial-gradient(circle at 38% 32%,#cdbbff,#5b439e 55%,#0a0716 78%);
-box-shadow:0 0 6px rgba(183,156,255,.55)}
-/* Journey: always the biggest, primary rim even when not current. */
-.lensPill.journeyLens .lensGlass{width:60px;height:60px;opacity:.85;
-border-color:rgba(183,156,255,.75);filter:saturate(.85) brightness(.95);
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.65),inset 0 0 12px rgba(0,0,0,.9),
- 0 0 14px rgba(183,156,255,.30),0 2px 8px rgba(0,0,0,.55)}
+/* Journey camera lens: barrel with knurled focus ring, engraved
+   tick ring, clear glass over aperture blades. Always largest. */
+.lensPill.journeyLens .lensGlass{width:60px;height:60px;opacity:.9;
+filter:saturate(.9) brightness(1)}
+.lensGlass.cameraLens{
+background:
+ radial-gradient(circle at 32% 24%,rgba(255,255,255,.95),rgba(255,255,255,.16) 20%,transparent 36%),
+ radial-gradient(circle,#050409 0 30%,#1b1430 31% 44%,#0a0716 45% 58%,transparent 59%),
+ repeating-conic-gradient(from 0deg,#55555f 0deg 4deg,#131318 4deg 9deg);
+border:2px solid rgba(230,220,255,.55);
+box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.10),
+ inset 0 0 14px rgba(0,0,0,.9),0 0 16px rgba(183,156,255,.32),0 2px 8px rgba(0,0,0,.55)}
+/* Engraved barrel ticks + red index dot. */
+.lensGlass.cameraLens::before{content:"";position:absolute;inset:7%;border-radius:50%;
+background:repeating-conic-gradient(from -90deg,rgba(255,255,255,.85) 0deg 2deg,transparent 2deg 30deg);
+-webkit-mask-image:radial-gradient(circle,transparent 0 76%,#000 77% 88%,transparent 89%);
+mask-image:radial-gradient(circle,transparent 0 76%,#000 77% 88%,transparent 89%)}
+.lensGlass.cameraLens::after{content:"";position:absolute;left:50%;top:2px;
+width:5px;height:5px;margin-left:-2.5px;border-radius:50%;
+background:#ff5a5a;box-shadow:0 0 5px rgba(255,90,90,.9)}
+/* Aperture blades inside the clear glass. */
+.lensGlass.cameraLens i{position:absolute;inset:24%;border-radius:50%;
+background:repeating-conic-gradient(from 12deg,
+ rgba(205,187,255,.38) 0deg 14deg,rgba(0,0,0,.78) 14deg 45deg);
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.85),inset 0 0 8px #000;
+transition:transform .55s cubic-bezier(.2,.8,.25,1)}
+.lensGlass.cameraLens i::after{content:"";position:absolute;inset:33%;border-radius:50%;
+background:radial-gradient(circle at 38% 32%,#e6dcff,#6b52b8 55%,#0a0716 80%);
+box-shadow:0 0 7px rgba(183,156,255,.6)}
 .lensPill.journeyLens .lensLabel{color:#d9ccff}
-/* Current lens: centered, focused — larger, bright, glowing. */
-.lensPill.on{color:#e6dcff}
+.lensPill.filterLens .lensLabel{color:var(--filter)}
+/* Current tab: centered, focused — larger, bright, glowing in
+   its own color (Journey clear/violet). */
+.lensPill.on{color:#fff}
 .lensPill.on .lensGlass{width:50px;height:50px;opacity:1;
-border-color:#b79cff;filter:saturate(1.15) brightness(1.12);
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.55),inset 0 0 12px rgba(0,0,0,.75),
- 0 0 20px rgba(183,156,255,.65),0 0 42px rgba(183,156,255,.28)}
+filter:saturate(1.2) brightness(1.15);
+border-color:var(--filter);
+box-shadow:inset 0 0 0 2px rgba(0,0,0,.7),inset 0 0 12px rgba(0,0,0,.5),
+ 0 0 20px var(--filterSoft),0 0 42px var(--filterSoft)}
 .lensPill.on .lensGlass i{transform:rotate(72deg)}
 .lensPill.journeyLens.on .lensGlass{width:60px;height:60px;
-box-shadow:inset 0 0 0 3px rgba(0,0,0,.5),inset 0 0 14px rgba(0,0,0,.7),
- 0 0 26px rgba(183,156,255,.8),0 0 54px rgba(183,156,255,.35)}
-.lensPill.on .lensLabel{color:#fff;text-shadow:0 0 10px rgba(183,156,255,.8)}
-/* Swipe target preview: lens starts focusing under the finger. */
+border-color:#e6dcff;
+box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.14),
+ inset 0 0 16px rgba(0,0,0,.85),0 0 28px rgba(183,156,255,.85),
+ 0 0 56px rgba(183,156,255,.38)}
+.lensPill.on .lensLabel{color:#fff;text-shadow:0 0 10px var(--filterSoft)}
+.lensPill.journeyLens.on .lensLabel{text-shadow:0 0 10px rgba(183,156,255,.85)}
+/* Swipe target preview: tab starts focusing under the finger.
+   Only the tabs move during a lens swipe — never the page. */
 .lensPill.swipeTarget{color:var(--text);opacity:1}
-.lensPill.swipeTarget .lensGlass{opacity:1;filter:saturate(1.1) brightness(1.08);
-border-color:#b79cff;box-shadow:inset 0 0 0 3px rgba(0,0,0,.55),
- 0 0 18px rgba(183,156,255,.6)}
+.lensPill.swipeTarget .lensGlass{opacity:1;filter:saturate(1.15) brightness(1.12);
+border-color:var(--filter);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),
+ 0 0 18px var(--filterSoft)}
 .lensPill.swipeTarget .lensGlass i{transform:rotate(40deg)}
-.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
-.recLensBody.tabIn{animation:tabIn .24s ease-out}
-/* Focus pull: grid refocuses blur->sharp with a vignette breath. */
-.recLensBody.lensFocusIn{animation:lensFocusIn .5s ease-out}
-@keyframes lensFocusIn{
- 0%{filter:blur(7px) brightness(1.25) saturate(1.3);transform:scale(1.018)}
- 55%{filter:blur(2px) brightness(1.08)}
- 100%{filter:none;transform:none}}
-.recLensBody.lensFocusIn::after{content:"";position:absolute;inset:-6px;
-pointer-events:none;border-radius:18px;
-background:radial-gradient(ellipse at center,transparent 52%,rgba(5,3,12,.72) 100%);
-animation:lensVignette .5s ease-out}
-@keyframes lensVignette{from{opacity:1}to{opacity:0}}
-body.tabSwiping .recLensBody{will-change:transform}
+.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;
+perspective:1100px}
+/* Tab change flip (v3.3.6, Andrew): the grid flips like a page
+   to the new lens set; direction follows tab order. */
+.recLensBody.lensFlipIn .grid{animation:lensFlipIn .46s cubic-bezier(.25,.8,.3,1);
+transform-origin:calc(50% + var(--flipDir,1)*50%) 50%}
+@keyframes lensFlipIn{
+ 0%{transform:rotateY(calc(var(--flipDir,1)*-74deg)) scale(.97);opacity:.15;
+  filter:brightness(1.35) saturate(1.25)}
+ 55%{opacity:.85}
+ 100%{transform:none;opacity:1;filter:none}}
 @media (prefers-reduced-motion:reduce){
- .recLensBody.tabIn,.recLensBody.lensFocusIn,
- .recLensBody.lensFocusIn::after{animation:none}
+ .recLensBody.lensFlipIn .grid{animation:none}
  .lensGlass,.lensGlass i,.lensTrack,.lensPill{transition:none}}
 </style>
 </head>
@@ -763,7 +803,7 @@ body.tabSwiping .recLensBody{will-change:transform}
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.5 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.6 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2600,20 +2640,22 @@ if (typeof document !== 'undefined') {
     ensureDeals();
     const lensLabel = (REC_LENSES.find(([k]) => k === state.recLens) ||
       ['', 'Journey'])[1];
+    const lensKind = state.recLens === 'journey' ? 'camera lens' : 'filter';
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
     const anim = state.lensAnimDir;
     state.lensAnimDir = 0;
-    const focus = state.lensFocus;
-    state.lensFocus = 0;
-    /* Magic camera lenses (v3.3.4) as a centered carousel
-       (v3.3.5, Andrew): active lens stays centered, Journey glass
-       always largest; tap the active lens to reveal all filters
-       in order. Track starts at lensTrackFrom (previous center /
-       revealed row / finger position) and render() animates it to
-       the final transform, so recentering is smooth across the
-       whole-app re-render. */
+    state.lensFocus = 0; /* flip replaces the old focus pull */
+    /* Lens tabs (v3.3.6, Andrew): Journey is the camera lens
+       itself (barrel + clear glass, always largest); Songs/Vibes/
+       Genre/Name/Image are colored lens filters (tinted glass in
+       a knurled ring). Centered carousel (v3.3.5): active tab
+       stays centered, tap it to reveal all in order. Swiping
+       swipes through the TABS only — the grid never slides; on
+       tab change it flips to the new set. Track starts at
+       lensTrackFrom and render() animates it to the final
+       transform, so recentering is smooth across re-render. */
     const activeI = REC_LENSES.findIndex(([k]) => k === state.recLens);
     const lensFinal = state.lensRevealed ? ''
       : lensTrackTransform(state.recLens, false);
@@ -2621,18 +2663,18 @@ if (typeof document !== 'undefined') {
     state.lensTrackFrom = null;
     const lensStart = lensFrom || lensFinal;
     return `<section class="recs snapRecs" id="recSection" aria-label="Recommendations">
-      <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} lens</h3>
+      <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} ${lensKind}</h3>
         <span class="newPill headPill">NEW</span></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ''}" role="tablist" aria-label="Recommendation lenses">
         <div class="lensTrack"${lensStart ? ` style="transform:${lensStart}"` : ''}${lensFrom ? ` data-lens-final="${esc(lensFinal)}"` : ''}>
         ${REC_LENSES.map(([k, label], i) => `<button role="tab" data-act="recLens"
           data-id="${k}" aria-selected="${state.recLens === k}"
           aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
-          aria-label="${esc(label)} lens${state.recLens === k ? ', active, tap to ' + (state.lensRevealed ? 'collapse' : 'reveal all lenses') : ''}"
-          class="lensPill${k === 'journey' ? ' journeyLens' : ''}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}"><span class="lensGlass" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
+          aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${state.recLens === k ? ', active, tap to ' + (state.lensRevealed ? 'collapse' : 'reveal all filters') : ''}"
+          class="lensPill${k === 'journey' ? ' journeyLens' : ' filterLens'}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}" data-lens="${k}"><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
         </div>
       </div>
-      <div class="recLensBody${anim ? ' tabIn' : ''}${focus ? ' lensFocusIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>
+      <div class="recLensBody${anim ? ' lensFlipIn' : ''}"${anim ? ` style="--flipDir:${anim}"` : ''}>
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
       </div>
@@ -5240,12 +5282,14 @@ if (typeof document !== 'undefined') {
     document.addEventListener('pointercancel', up);
   });
 
-  /* Horizontal swipe (v3.3.1 tabs; v3.3.3 lenses): finger-follow
-     drag (touch + mouse), release past threshold or flick switches
-     with a slide-out/slide-in; short drags spring back. Starting in
-     Reference switches reference tabs; starting in Recommendations
-     switches lenses. Vertical panel pull owns vertical gestures,
-     chip hold cancels on movement, taps stay taps. */
+  /* Horizontal swipe (v3.3.1 tabs; v3.3.3 lenses; v3.3.6 lens
+     tabs): finger-follow drag (touch + mouse), release past
+     threshold or flick switches; short drags spring back.
+     Starting in Reference switches reference tabs (content slides
+     in place). Starting in Recommendations swipes through the
+     lens TABS only — page/grid never slides, it flips on change.
+     Vertical panel pull owns vertical gestures, chip hold cancels
+     on movement, taps stay taps. */
   let tabSwipe = null, tabSwipeAnim = false;
   /* Tab-like swipe (v3.3.2, Andrew: changing tabs, not pages):
      the pill bar never moves, the target pill lights up as you
@@ -5256,7 +5300,11 @@ if (typeof document !== 'undefined') {
      from chips (touch-action:manipulation) and pointercancelled
      the gesture. Reference now claims gestures on every tab. */
   function setTabContentX(x, opacity, mode) {
-    const sel = mode === 'lens' ? '.recLensBody' : '.tabPanel, .snapRecs';
+    /* v3.3.6 (Andrew): lens swipe swipes through the TABS only —
+       there is no swiping for the page itself. The grid gets no
+       transform during a lens drag; it flips on tab change. */
+    if (mode === 'lens') return;
+    const sel = '.tabPanel, .snapRecs';
     document.querySelectorAll(sel).forEach(el => {
       el.style.transform = x
         ? 'translate3d(' + Math.round(x * 100) / 100 + 'px,0,0)' : '';
@@ -5352,8 +5400,8 @@ if (typeof document !== 'undefined') {
     const i = list.findIndex(([k]) => k === cur);
     const atEdge = (i === 0 && dx > 0) || (i === list.length - 1 && dx < 0);
     sw.dx = dx * (atEdge ? 0.18 : 0.5); /* in-place, tab-like */
-    setTabContentX(sw.dx, undefined, sw.mode);
     if (sw.mode === 'lens') setLensTrackX(sw.dx * 2);
+    else setTabContentX(sw.dx, undefined, sw.mode);
     previewSwipePill(dx, sw.mode);
   }, { passive: false });
   ['pointerup', 'pointercancel'].forEach(type =>
@@ -5379,24 +5427,29 @@ if (typeof document !== 'undefined') {
          (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35));
       if (!commit) {
         if (sw.mode === 'lens') {
+          /* Tabs spring back; the grid never moved. */
           const track = document.querySelector('.lensTrack');
           if (track) {
             track.style.transition = 'transform .24s cubic-bezier(.2,.9,.3,1.15)';
             track.style.transform =
               lensTrackTransform(state.recLens, state.lensRevealed);
           }
+          return;
         }
         animateTabContentX(sw.dx, 0, 220,
           () => setTabContentX(0, '', sw.mode), sw.mode);
         return;
       }
+      if (sw.mode === 'lens') {
+        /* Commit: tabs recenter, grid flips to the new lens set
+           (lensAnimDir drives .lensFlipIn in recSection). */
+        switchRecLens(next[0], lensSwipeTransform(sw.dx * 2));
+        render(true);
+        return;
+      }
       const outX = dir * -44;
       animateTabContentX(sw.dx, outX, 130, () => {
-        if (sw.mode === 'lens') {
-          switchRecLens(next[0], lensSwipeTransform(sw.dx * 2));
-          state.lensAnimDir = 0; /* manual slide below */
-          render(true);
-        } else switchTabKeepingPanel(next[0]);
+        switchTabKeepingPanel(next[0]);
         setTabContentX(dir * 34, '0.65', sw.mode);
         animateTabContentX(dir * 34, 0, 220,
           () => setTabContentX(0, '', sw.mode), sw.mode);

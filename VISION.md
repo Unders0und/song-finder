@@ -635,3 +635,20 @@ Andrew's on-phone verdict on feel still pending.
   again or anywhere else collapses. Swipe cycles lenses.
 - Frozen per lens, swipe-down lands Journey centered, focus pull
   unchanged.
+
+## 2026-12-30 v3.3.6 lens tabs: camera lens + colored filters (shipped)
+- Andrew: "change the design of the tabs (journey camera lens,
+  filters as colored lenses). And the swipe swipes through the
+  tabs, there is no swiping for the page itself, it flips when
+  the tab changes."
+- Journey tab = camera lens (knurled focus-ring barrel, engraved
+  ticks, red index dot, clear glass over aperture blades, always
+  60px/largest). Songs/Vibes/Genre/Name/Image = colored lens
+  filters (flat tinted glass amber/violet/teal/rose/blue in a
+  knurled metal ring, reflection streak; current filter 50px
+  glowing in its tint, label in its color).
+- Centered carousel + tap-active reveal-all preserved (v3.3.5).
+- Lens swipe moves the TAB TRACK only; page/grid gets no
+  transform during the drag. On tab change (swipe commit or tap)
+  the grid flips page-style (rotateY, direction by tab order)
+  to the new set. Frozen per lens, swipe-down lands Journey.

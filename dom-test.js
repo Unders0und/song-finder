@@ -58,13 +58,17 @@ ok(css.includes('.pillBar{height:56px') &&
    css.includes('@keyframes stripeOpen') &&
    css.includes('.tabScroll{flex:1;min-height:0;overflow-y:auto'),
   'v3.3.2: pills/stripe same height, stripe colored+animated, tab interior scrolls');
-ok(css.includes('.lensBar{') && css.includes('.lensGlass{') &&
+ok(css.includes('.lensBar{') && css.includes('.lensGlass.cameraLens{') &&
+   css.includes('.lensGlass.filterGlass{') &&
    css.includes('repeating-conic-gradient') &&
    css.includes('.lensPill.journeyLens .lensGlass{width:60px') &&
    css.includes('.lensPill.on .lensGlass{width:50px') &&
-   css.includes('@keyframes lensFocusIn') &&
+   css.includes('@keyframes lensFlipIn') &&
    css.includes('prefers-reduced-motion'),
-  'v3.3.4: magic camera glass/aperture lenses, Journey largest, refocus');
+  'v3.3.6: Journey camera lens + colored filters, grid flip');
+ok(['song','vibes','genre','name','image'].every(k =>
+     css.includes('.lensPill[data-lens="' + k + '"]{--filter:')),
+  'v3.3.6: filter tints amber/violet/teal/rose/blue');
 ok(css.includes('.lensTrack{') && css.includes('left:50%') &&
    css.includes('.lensBar.revealed .lensTrack{') &&
    css.includes('translateX(-188.5px)') &&
@@ -121,12 +125,15 @@ ok(!document.documentElement.classList.contains('allowPullRefresh'),
   'journey blocks pull-to-refresh');
 ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pills');
 ok(text().includes('Deal more from my library'), 'song tab deal button');
-ok(text().includes('Recommendations · Journey lens') &&
+ok(text().includes('Recommendations · Journey camera lens') &&
    document.querySelectorAll('.lensBar .lensPill').length === 6 &&
    [...document.querySelectorAll('.lensPill')].map(e => e.textContent.trim()).join('/') ===
      'Journey/Songs/Vibes/Genre/Name/Image' &&
    document.querySelector('.lensPill.on').dataset.id === 'journey' &&
    document.querySelectorAll('.lensBar .lensGlass').length === 6 &&
+   document.querySelectorAll('.lensGlass.cameraLens').length === 1 &&
+   document.querySelectorAll('.lensGlass.filterGlass').length === 5 &&
+   document.querySelector('.lensPill.on .cameraLens') &&
    document.querySelectorAll('.lensBar .lensLabel').length === 6,
   'recommendation lenses: Journey first/default, glass + labels');
 ok(document.querySelector('.lensTrack') &&
@@ -410,7 +417,7 @@ ok(journeyLensRecs !== recsBeforeMoods,
   'Deal more redeals Journey lens with combined statements');
 // Specific lens: strictly vibes, frozen across lens/reference switches.
 click('[data-act="recLens"][data-id="vibes"]');
-ok(text().includes('Recommendations · Vibes lens'),
+ok(text().includes('Recommendations · Vibes filter'),
   'Vibes lens label');
 ok(document.querySelector('.lensPill.on').dataset.id === 'vibes' &&
    (document.querySelector('.lensTrack').dataset.lensFinal ===
@@ -473,20 +480,20 @@ assertRecsNew('image reference, Journey lens landing');
 // Landing rule + frozen per lens: reference-tab switches land on
 // Journey lens; a specific lens set survives away-and-back.
 click('[data-act="tab"][data-id="genre"]');
-ok(text().includes('Recommendations · Journey lens'),
+ok(text().includes('Recommendations · Journey camera lens'),
   'reference tab switch lands on Journey lens');
 click('[data-act="recLens"][data-id="genre"]');
 const genreRecs = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
 click('[data-act="tab"][data-id="song"]');
-ok(text().includes('Recommendations · Journey lens'),
+ok(text().includes('Recommendations · Journey camera lens'),
   'leaving Recommendations resets landing lens to Journey');
 click('[data-act="tab"][data-id="genre"]');
 click('[data-act="recLens"][data-id="genre"]');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') === genreRecs,
   'lens switch/reference switch does not redeal Genre lens');
-ok(text().includes('Recommendations · Genre lens'),
+ok(text().includes('Recommendations · Genre filter'),
   'rec header names current lens');
 // final via portal: stacked magic cards
 click('.mainNav [data-main="build"]');
@@ -725,7 +732,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.5 · 2026-12-30'), 'v3.3.5 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.6 · 2026-12-30'), 'v3.3.6 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

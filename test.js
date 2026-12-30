@@ -529,9 +529,10 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(!appSrc.includes('In your playlists') &&
        !appSrc.includes("'notLiked'"),
       'no playlist-only label or pool path in app source');
-    ok(appSrc.includes('Recommendations · ') && appSrc.includes(' lens</h3>') &&
+    ok(appSrc.includes('Recommendations · ') &&
+       appSrc.includes("'camera lens' : 'filter'") &&
        appSrc.includes('newPill') && appSrc.includes('lensBar'),
-      'v3.3.3 bottom recs: lens label + NEW pill + lens bar');
+      'v3.3.6 bottom recs: camera lens/filter label + NEW pill + lens bar');
     ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
       'bottom-half dealing draws from new pool');
   }
@@ -778,6 +779,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('lensSwipeTransform') &&
      appSrc.includes('data-lens-final'),
     'v3.3.5: centered carousel, tap-active reveal, swipe recentering');
+  ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
+     appSrc.includes('lensFlipIn') &&
+     appSrc.includes("if (mode === 'lens') return;") &&
+     !appSrc.includes("'.recLensBody' : '.tabPanel"),
+    'v3.3.6: camera lens + colored filters; lens swipe moves tabs only, grid flips');
   ok(!appSrc.includes("data-act=\"layer\"") &&
      !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
     'no layer toggle, no top playlist button');
