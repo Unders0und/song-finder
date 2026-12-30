@@ -652,3 +652,14 @@ Andrew's on-phone verdict on feel still pending.
   transform during the drag. On tab change (swipe commit or tap)
   the grid flips page-style (rotateY, direction by tab order)
   to the new set. Frozen per lens, swipe-down lands Journey.
+
+## 2026-12-30 v3.3.7 focus pull restored (shipped)
+- Andrew rejected the v3.3.6 page-flip on lens tab change
+  ("don't change the page flip animation. Keep the cool focus
+  stuff it was doing before").
+- Lens tab change (tap or swipe commit) refocuses the grid
+  blur->sharp with a vignette breath again (v3.3.4/v3.3.5 focus
+  pull), active lens iris rotates. Everything else from v3.3.6
+  kept: Journey camera lens, colored filter tabs, active centered
+  carousel, tap-active reveal-all, swipe through tabs only with
+  the page/grid still during the drag.

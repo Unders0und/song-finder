@@ -647,7 +647,7 @@ to{opacity:1;transform:none}}
 .seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}
 
 /* ---- v3.3.6 lens tabs: Journey camera lens + colored filters,
-   v3.3.5 centered carousel, swipe tabs only, grid flips ---- */
+   v3.3.5 centered carousel, swipe tabs only; v3.3.7 focus pull ---- */
 /* Andrew: back to the shipped lens design (not the camera preview),
    but the ACTIVE lens stays centered after switching; tap it to
    reveal all filters in order, tap again / elsewhere to collapse.
@@ -774,17 +774,22 @@ box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.14),
 border-color:var(--filter);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),
  0 0 18px var(--filterSoft)}
 .lensPill.swipeTarget .lensGlass i{transform:rotate(40deg)}
-.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;
-perspective:1100px}
-/* Tab change flip (v3.3.6, Andrew): the grid flips like a page
-   to the new lens set; direction follows tab order. */
-.recLensBody.lensFlipIn .grid{animation:lensFlipIn .46s cubic-bezier(.25,.8,.3,1);
-transform-origin:calc(50% + var(--flipDir,1)*50%) 50%}
-@keyframes lensFlipIn{
- 0%{transform:rotateY(calc(var(--flipDir,1)*-74deg)) scale(.97);opacity:.15;
-  filter:brightness(1.35) saturate(1.25)}
- 55%{opacity:.85}
- 100%{transform:none;opacity:1;filter:none}}
+.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+/* Tab change focus pull (v3.3.4/v3.3.5, restored v3.3.7 — Andrew
+   rejected the v3.3.6 page flip): the grid refocuses blur->sharp
+   with a vignette breath while the active lens iris rotates. */
+.recLensBody.lensFocusIn .grid{animation:lensFocusIn .52s cubic-bezier(.25,.8,.3,1)}
+.recLensBody.lensFocusIn::after{content:"";position:absolute;inset:0;
+pointer-events:none;border-radius:18px;
+background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(0,0,0,.62) 100%);
+animation:lensVignette .52s cubic-bezier(.25,.8,.3,1) forwards}
+@keyframes lensFocusIn{
+ 0%{filter:blur(14px) saturate(.65) brightness(.82);transform:scale(1.035);opacity:.55}
+ 55%{filter:blur(4px) saturate(1.12) brightness(1.06);opacity:.92}
+ 100%{filter:none;transform:none;opacity:1}}
+@keyframes lensVignette{
+ 0%{opacity:1}
+ 100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){
- .recLensBody.lensFlipIn .grid{animation:none}
+ .recLensBody.lensFocusIn .grid,.recLensBody.lensFocusIn::after{animation:none}
  .lensGlass,.lensGlass i,.lensTrack,.lensPill{transition:none}}

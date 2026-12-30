@@ -63,9 +63,12 @@ ok(css.includes('.lensBar{') && css.includes('.lensGlass.cameraLens{') &&
    css.includes('repeating-conic-gradient') &&
    css.includes('.lensPill.journeyLens .lensGlass{width:60px') &&
    css.includes('.lensPill.on .lensGlass{width:50px') &&
-   css.includes('@keyframes lensFlipIn') &&
+   css.includes('@keyframes lensFocusIn') &&
+   css.includes('@keyframes lensVignette') &&
+   css.includes('blur(14px)') &&
+   !css.includes('lensFlipIn') &&
    css.includes('prefers-reduced-motion'),
-  'v3.3.6: Journey camera lens + colored filters, grid flip');
+  'v3.3.7: Journey camera lens + colored filters, focus pull (no flip)');
 ok(['song','vibes','genre','name','image'].every(k =>
      css.includes('.lensPill[data-lens="' + k + '"]{--filter:')),
   'v3.3.6: filter tints amber/violet/teal/rose/blue');
@@ -732,7 +735,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.6 · 2026-12-30'), 'v3.3.6 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.7 · 2026-12-30'), 'v3.3.7 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

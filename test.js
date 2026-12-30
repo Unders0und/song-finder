@@ -780,10 +780,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('data-lens-final'),
     'v3.3.5: centered carousel, tap-active reveal, swipe recentering');
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
-     appSrc.includes('lensFlipIn') &&
+     appSrc.includes('lensFocusIn') &&
+     !appSrc.includes('lensFlipIn') &&
      appSrc.includes("if (mode === 'lens') return;") &&
      !appSrc.includes("'.recLensBody' : '.tabPanel"),
-    'v3.3.6: camera lens + colored filters; lens swipe moves tabs only, grid flips');
+    'v3.3.7: camera lens + colored filters; lens swipe moves tabs only, grid refocuses (no flip)');
   ok(!appSrc.includes("data-act=\"layer\"") &&
      !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
     'no layer toggle, no top playlist button');

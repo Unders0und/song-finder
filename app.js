@@ -1816,16 +1816,18 @@ if (typeof document !== 'undefined') {
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
-    const anim = state.lensAnimDir;
+    const focus = state.lensFocus;
     state.lensAnimDir = 0;
-    state.lensFocus = 0; /* flip replaces the old focus pull */
+    state.lensFocus = 0;
     /* Lens tabs (v3.3.6, Andrew): Journey is the camera lens
        itself (barrel + clear glass, always largest); Songs/Vibes/
        Genre/Name/Image are colored lens filters (tinted glass in
        a knurled ring). Centered carousel (v3.3.5): active tab
        stays centered, tap it to reveal all in order. Swiping
        swipes through the TABS only — the grid never slides; on
-       tab change it flips to the new set. Track starts at
+       tab change it refocuses blur->sharp (focus pull + vignette
+       breath, v3.3.4/v3.3.5; Andrew rejected the v3.3.6 flip).
+       Track starts at
        lensTrackFrom and render() animates it to the final
        transform, so recentering is smooth across re-render. */
     const activeI = REC_LENSES.findIndex(([k]) => k === state.recLens);
@@ -1846,7 +1848,7 @@ if (typeof document !== 'undefined') {
           class="lensPill${k === 'journey' ? ' journeyLens' : ' filterLens'}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}" data-lens="${k}"><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
         </div>
       </div>
-      <div class="recLensBody${anim ? ' lensFlipIn' : ''}"${anim ? ` style="--flipDir:${anim}"` : ''}>
+      <div class="recLensBody${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
       </div>
@@ -4459,7 +4461,8 @@ if (typeof document !== 'undefined') {
      threshold or flick switches; short drags spring back.
      Starting in Reference switches reference tabs (content slides
      in place). Starting in Recommendations swipes through the
-     lens TABS only — page/grid never slides, it flips on change.
+     lens TABS only — page/grid never slides; on change it
+     refocuses blur->sharp (focus pull, not a flip).
      Vertical panel pull owns vertical gestures, chip hold cancels
      on movement, taps stay taps. */
   let tabSwipe = null, tabSwipeAnim = false;
@@ -4474,7 +4477,7 @@ if (typeof document !== 'undefined') {
   function setTabContentX(x, opacity, mode) {
     /* v3.3.6 (Andrew): lens swipe swipes through the TABS only —
        there is no swiping for the page itself. The grid gets no
-       transform during a lens drag; it flips on tab change. */
+       transform during a lens drag; it refocuses on tab change. */
     if (mode === 'lens') return;
     const sel = '.tabPanel, .snapRecs';
     document.querySelectorAll(sel).forEach(el => {
@@ -4613,8 +4616,8 @@ if (typeof document !== 'undefined') {
         return;
       }
       if (sw.mode === 'lens') {
-        /* Commit: tabs recenter, grid flips to the new lens set
-           (lensAnimDir drives .lensFlipIn in recSection). */
+        /* Commit: tabs recenter, grid refocuses blur->sharp to
+           the new lens set (lensFocus drives .lensFocusIn). */
         switchRecLens(next[0], lensSwipeTransform(sw.dx * 2));
         render(true);
         return;

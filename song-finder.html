@@ -656,7 +656,7 @@ to{opacity:1;transform:none}}
 .seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}
 
 /* ---- v3.3.6 lens tabs: Journey camera lens + colored filters,
-   v3.3.5 centered carousel, swipe tabs only, grid flips ---- */
+   v3.3.5 centered carousel, swipe tabs only; v3.3.7 focus pull ---- */
 /* Andrew: back to the shipped lens design (not the camera preview),
    but the ACTIVE lens stays centered after switching; tap it to
    reveal all filters in order, tap again / elsewhere to collapse.
@@ -783,19 +783,24 @@ box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.14),
 border-color:var(--filter);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),
  0 0 18px var(--filterSoft)}
 .lensPill.swipeTarget .lensGlass i{transform:rotate(40deg)}
-.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;
-perspective:1100px}
-/* Tab change flip (v3.3.6, Andrew): the grid flips like a page
-   to the new lens set; direction follows tab order. */
-.recLensBody.lensFlipIn .grid{animation:lensFlipIn .46s cubic-bezier(.25,.8,.3,1);
-transform-origin:calc(50% + var(--flipDir,1)*50%) 50%}
-@keyframes lensFlipIn{
- 0%{transform:rotateY(calc(var(--flipDir,1)*-74deg)) scale(.97);opacity:.15;
-  filter:brightness(1.35) saturate(1.25)}
- 55%{opacity:.85}
- 100%{transform:none;opacity:1;filter:none}}
+.recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+/* Tab change focus pull (v3.3.4/v3.3.5, restored v3.3.7 — Andrew
+   rejected the v3.3.6 page flip): the grid refocuses blur->sharp
+   with a vignette breath while the active lens iris rotates. */
+.recLensBody.lensFocusIn .grid{animation:lensFocusIn .52s cubic-bezier(.25,.8,.3,1)}
+.recLensBody.lensFocusIn::after{content:"";position:absolute;inset:0;
+pointer-events:none;border-radius:18px;
+background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(0,0,0,.62) 100%);
+animation:lensVignette .52s cubic-bezier(.25,.8,.3,1) forwards}
+@keyframes lensFocusIn{
+ 0%{filter:blur(14px) saturate(.65) brightness(.82);transform:scale(1.035);opacity:.55}
+ 55%{filter:blur(4px) saturate(1.12) brightness(1.06);opacity:.92}
+ 100%{filter:none;transform:none;opacity:1}}
+@keyframes lensVignette{
+ 0%{opacity:1}
+ 100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){
- .recLensBody.lensFlipIn .grid{animation:none}
+ .recLensBody.lensFocusIn .grid,.recLensBody.lensFocusIn::after{animation:none}
  .lensGlass,.lensGlass i,.lensTrack,.lensPill{transition:none}}
 </style>
 </head>
@@ -803,7 +808,7 @@ transform-origin:calc(50% + var(--flipDir,1)*50%) 50%}
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.6 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.7 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2644,16 +2649,18 @@ if (typeof document !== 'undefined') {
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
-    const anim = state.lensAnimDir;
+    const focus = state.lensFocus;
     state.lensAnimDir = 0;
-    state.lensFocus = 0; /* flip replaces the old focus pull */
+    state.lensFocus = 0;
     /* Lens tabs (v3.3.6, Andrew): Journey is the camera lens
        itself (barrel + clear glass, always largest); Songs/Vibes/
        Genre/Name/Image are colored lens filters (tinted glass in
        a knurled ring). Centered carousel (v3.3.5): active tab
        stays centered, tap it to reveal all in order. Swiping
        swipes through the TABS only — the grid never slides; on
-       tab change it flips to the new set. Track starts at
+       tab change it refocuses blur->sharp (focus pull + vignette
+       breath, v3.3.4/v3.3.5; Andrew rejected the v3.3.6 flip).
+       Track starts at
        lensTrackFrom and render() animates it to the final
        transform, so recentering is smooth across re-render. */
     const activeI = REC_LENSES.findIndex(([k]) => k === state.recLens);
@@ -2674,7 +2681,7 @@ if (typeof document !== 'undefined') {
           class="lensPill${k === 'journey' ? ' journeyLens' : ' filterLens'}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}" data-lens="${k}"><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
         </div>
       </div>
-      <div class="recLensBody${anim ? ' lensFlipIn' : ''}"${anim ? ` style="--flipDir:${anim}"` : ''}>
+      <div class="recLensBody${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
       </div>
@@ -5287,7 +5294,8 @@ if (typeof document !== 'undefined') {
      threshold or flick switches; short drags spring back.
      Starting in Reference switches reference tabs (content slides
      in place). Starting in Recommendations swipes through the
-     lens TABS only — page/grid never slides, it flips on change.
+     lens TABS only — page/grid never slides; on change it
+     refocuses blur->sharp (focus pull, not a flip).
      Vertical panel pull owns vertical gestures, chip hold cancels
      on movement, taps stay taps. */
   let tabSwipe = null, tabSwipeAnim = false;
@@ -5302,7 +5310,7 @@ if (typeof document !== 'undefined') {
   function setTabContentX(x, opacity, mode) {
     /* v3.3.6 (Andrew): lens swipe swipes through the TABS only —
        there is no swiping for the page itself. The grid gets no
-       transform during a lens drag; it flips on tab change. */
+       transform during a lens drag; it refocuses on tab change. */
     if (mode === 'lens') return;
     const sel = '.tabPanel, .snapRecs';
     document.querySelectorAll(sel).forEach(el => {
@@ -5441,8 +5449,8 @@ if (typeof document !== 'undefined') {
         return;
       }
       if (sw.mode === 'lens') {
-        /* Commit: tabs recenter, grid flips to the new lens set
-           (lensAnimDir drives .lensFlipIn in recSection). */
+        /* Commit: tabs recenter, grid refocuses blur->sharp to
+           the new lens set (lensFocus drives .lensFocusIn). */
         switchRecLens(next[0], lensSwipeTransform(sw.dx * 2));
         render(true);
         return;

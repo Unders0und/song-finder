@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.6 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.7 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -103,7 +103,7 @@ current tab bright and glowing in its color, others dimmed by
 distance. Tap the active tab to reveal all filters in order; tap it
 again or anywhere else to collapse. Swiping sideways swipes through
 the **tabs only** — the page/grid never slides; on tab change the
-grid flips to the new set. Swipe down from ANY reference tab lands
+grid refocuses blur->sharp with a vignette breath (focus pull). Swipe down from ANY reference tab lands
 on the **Journey camera lens** (everything stated combined — same
 pool/context as final New for you). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference
