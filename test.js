@@ -773,20 +773,22 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes("mode: ev.target.closest('#recSection') ? 'lens' : 'tab'") &&
      appSrc.includes("data-act=\"recLens\""),
     'lenses: landing resets to Journey; swipe in recs switches lenses');
-  ok(appSrc.includes('LENS_CENTERS = [36, 104, 165, 226, 287, 348]') &&
+  ok(appSrc.includes('lensSlotOffset') &&
      appSrc.includes('toggleLensReveal') &&
      appSrc.includes('lensRevealed = true') &&
      appSrc.includes('data-act="lensBar"') &&
      appSrc.includes('tint-') &&
-     appSrc.includes('lensSwipeTransform') &&
-     appSrc.includes('data-lens-final'),
-    'v3.3.8: landing revealed, switch centers carousel, tap tabs area reveals again');
+     appSrc.includes('setLensDragX') &&
+     appSrc.includes('screwedFilter') &&
+     appSrc.includes('centerLens') &&
+     appSrc.includes('(i + dir + list.length) % list.length'),
+    'v3.3.9: landing revealed, Journey fixed center, filters screw/unscrew infinite carousel, tap tabs area reveals again');
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
      appSrc.includes('lensFocusIn') &&
      !appSrc.includes('lensFlipIn') &&
      appSrc.includes("if (mode === 'lens') return;") &&
      !appSrc.includes("'.recLensBody' : '.tabPanel"),
-    'v3.3.8: camera lens + colored filters; lens swipe moves tabs only, grid refocuses (no flip)');
+    'v3.3.9: camera lens + colored filters; lens swipe moves filters only, grid refocuses (no flip)');
   ok(!appSrc.includes("data-act=\"layer\"") &&
      !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
     'no layer toggle, no top playlist button');

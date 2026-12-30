@@ -30,6 +30,9 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.9 (2026-12-30) on Andrew's phone: Journey camera lens
+  fixed center, filters screw/unscrew one by one in infinite
+  side carousel, discrete vignette. Verdict pending.
 - v3.3.8 (2026-12-30) on Andrew's phone: landing tabs revealed
   side by side, switch centers carousel, tap tabs area reveals
   again, tinted vignette per filter + focus pull. Verdict pending.

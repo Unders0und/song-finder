@@ -679,3 +679,25 @@ Andrew's on-phone verdict on feel still pending.
   colored filters, focus pull kept; tinted vignette persists per
   filter (amber/violet/teal/rose/blue, Journey neutral) and
   breathes stronger during the focus pull.
+
+## 2026-12-30 v3.3.9 fixed Journey center + screw-on filters (shipped)
+- Andrew correction: "journey centered, cycling through the lenses"
+  meant the Journey camera lens stays CENTER fixed, filter lenses
+  screw and unscrew to it one by one, infinite carousel on the
+  sides of the main lens. Vignette way more discrete.
+- Landing still revealed side by side in order. Centered mode:
+  Journey 60px fixed center (measured delta 0, incl. mid-drag);
+  active filter 54px screwed over its glass with rotate/scale
+  screw-in animation; previous filter unscrews back to its side
+  slot; side slots +-86/+-144px, opposite filter tucked behind
+  Journey peeking; Journey active = no filter. Cycle wraps both
+  ways (audit: Genre->Name->Image->Journey->Songs, back
+  Journey->Image). Tap tabs area reveals list again; tap revealed
+  filter screws it on. Swipe moves filters only, grid transform
+  none mid-drag, focus pull kept, frozen per lens.
+- Vignette discrete: tint alpha .52-.55 -> .18-.19, glow .20-.22
+  -> .05, clear center widened (transparent to 68%).
+- Evidence audit/phone-v339 (412x915 + 390x844): landing, Vibes
+  screwing/screwed on center, Genre side carousel, revealed
+  again, mid-drag tabs-only; zero overflow/errors. Tests logic
+  1,515 + DOM 235.
