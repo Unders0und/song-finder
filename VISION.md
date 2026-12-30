@@ -516,3 +516,24 @@ years in snapshot); real Spotify playlist creation (no auth route).
   exactly 1 scroll write; vibe taps 100/100 both widths, hold NO,
   swipe Song<->Vibes, tall Liked native scroll rests mid-list,
   hold-drag reorder, zero overflow/errors.
+
+- v3.2.1 (2026-12-30): Andrew on the web: "page is not moving at
+  all lol". Root cause: panel pull was touch + wheel only — mouse
+  drag had no handler at all, reproduced headless (transform 0,
+  scrollY unchanged) while touch/wheel worked. Fix: mouse/pen
+  Pointer Events share the same transform pull (startPull/movePull;
+  pointer capture on activation, text selection cleared, album-art
+  ghost-drag prevented, click after drag suppressed, plain click
+  tap cycle intact). Second freeze path closed: panels claim
+  touch-action:none and gesture start required scroll within 7px
+  of a panel, so resting off-panel (layout shift/toolbar resize)
+  cancelled the pull AND blocked native scroll — gesturePanel()
+  now falls back to the nearest panel within tolerance, mid
+  tall-content still native. Shell assets cache-busted (?v=3.2.1)
+  so a stale app.js can never pair with new CSS. Evidence
+  (audit/phone-v321): desktop 1280x800 mouse drag all four
+  directions moves mid-pull (transform +230/-322) and settles
+  exact, short drag springs back without Liking, click Like ->
+  buttons cycle intact, wheel exact; mobile 412x915 touch four
+  directions exact, off-panel (+90px) touch pull moves and
+  settles, vibe taps 5/5, zero pageerrors. Tests 1,495 + 198 DOM.

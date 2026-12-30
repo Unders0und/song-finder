@@ -1094,7 +1094,7 @@ if (typeof module !== 'undefined' && module.exports) {
     tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
 }
 
-/* ---------------- Browser UI (Active Listening v3.2.0) ----------------
+/* ---------------- Browser UI (Active Listening v3.2.1) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -2637,6 +2637,30 @@ if (typeof document !== 'undefined') {
     });
     return best;
   }
+  /* Gesture start panel (v3.2.1): exact panel, or the nearest one
+     when scroll rests off-panel (art/layout shift, toolbar resize,
+     fractional scroll). Panels claim touch-action:none, so a null
+     panel here would freeze the page — pull cancelled AND native
+     scroll blocked. Mid tall-content stays null: native scroll
+     owns it and can rest there. */
+  function gesturePanel(offsets) {
+    const exact = currentPanel(offsets);
+    if (exact !== null) return exact;
+    const y = window.scrollY - panelTransform;
+    let best = null, bestD = Infinity;
+    offsets.forEach((o, i) => {
+      if (o === null) return;
+      const d = Math.abs(y - o);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best === null) return null;
+    const gaps = [offsets[best] - offsets[best - 1],
+      offsets[best + 1] - offsets[best]]
+      .filter(g => Number.isFinite(g) && g > 0);
+    const tol = Math.max(64, Math.min(220,
+      (gaps.length ? Math.min(...gaps) : 220) * 0.45));
+    return bestD <= tol ? best : null;
+  }
   function setPanelTransform(t) {
     panelTransform = t;
     const el = document.getElementById('journeyBody');
@@ -2781,14 +2805,11 @@ if (typeof document !== 'undefined') {
       originScroll: m.originScroll, fromT: m.T,
       dur: target !== m.panel ? 240 : 280 });
   }
-  document.addEventListener('touchstart', ev => {
-    touchDown = true;
-    if (mag && mag.active && ev.touches.length > 1) {
-      endPull(true); return; /* second finger: spring back, no fight */
-    }
+  function startPull(x, y, target) {
     mag = null;
-    if (!snapModeOn() || ev.touches.length !== 1) return;
-    if (ev.target.closest('input, select, textarea, .mainNav, .sheetWrap,' +
+    if (!snapModeOn()) return;
+    if (!target.closest || target.closest(
+        'input, select, textarea, .mainNav, .sheetWrap,' +
         ' .endList, .playerPlList, [data-no-drag]')) return;
     const offsets = panelOffsets();
     /* Grabbing mid-settle: freeze the transform exactly where it
@@ -2803,26 +2824,21 @@ if (typeof document !== 'undefined') {
       baseT = panelTransform;
       panelSettle = null; panelSettleActive = false;
     } else {
-      panel = currentPanel(offsets);
+      panel = gesturePanel(offsets);
       originScroll = window.scrollY;
     }
-    mag = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY,
-      lastX: ev.touches[0].clientX, lastY: ev.touches[0].clientY,
+    mag = { x0: x, y0: y, lastX: x, lastY: y,
       t0: performance.now(), offsets, panel, originScroll, baseT,
       T: baseT, interruptedTarget, active: false, cancelled: false,
-      maxTravel: 0,
+      maxTravel: 0, pointerId: null, pointerTarget: null,
       nextTall: panel !== null && panel < 2 &&
         offsets[panel + 1] !== null &&
         offsets[panel + 1] - offsets[panel] > window.innerHeight * 1.2,
-      samples: [{ t: performance.now(), y: ev.touches[0].clientY }] };
-  }, { passive: true });
-  document.addEventListener('touchmove', ev => {
-    if (!mag || mag.cancelled) return;
-    if (ev.touches.length !== 1) {
-      if (mag.active) endPull(true);
-      return;
-    }
-    const x = ev.touches[0].clientX, y = ev.touches[0].clientY;
+      samples: [{ t: performance.now(), y }] };
+  }
+  /* Returns true when the pull owns the gesture (caller preventDefaults). */
+  function movePull(x, y) {
+    if (!mag || mag.cancelled) return false;
     const dx = x - mag.x0, dy = y - mag.y0;
     mag.samples.push({ t: performance.now(), y });
     if (mag.samples.length > 24) mag.samples.shift();
@@ -2831,18 +2847,18 @@ if (typeof document !== 'undefined') {
          intent is tab swipe / chip-row scroll, tall or no-panel
          direction is native scroll, everything else is a pull. */
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
-        mag.cancelled = true; return;
+        mag.cancelled = true; return false;
       }
-      if (Math.abs(dy) < 6) return;
+      if (Math.abs(dy) < 6) return false;
       if (mag.panel === null ||
           document.body.classList.contains('dragLock')) {
-        mag.cancelled = true; return;
+        mag.cancelled = true; return false;
       }
       if (mag.baseT === 0) {
         const to = mag.panel + (dy < 0 ? 1 : -1);
         if (to < 0 || to > 2 || mag.offsets[to] === null ||
             (to > mag.panel && mag.nextTall)) {
-          mag.cancelled = true; return; /* native scroll owns it */
+          mag.cancelled = true; return false; /* native scroll owns it */
         }
       }
       mag.active = true;
@@ -2852,13 +2868,35 @@ if (typeof document !== 'undefined') {
       if (drag && !drag.lifted) { /* not a reorder lift either */
         clearTimeout(drag.timer); drag = null;
       }
-      applyPullDelta(mag, dy); /* include travel since touchstart */
+      if (mag.pointerTarget && mag.pointerTarget.setPointerCapture) {
+        try { mag.pointerTarget.setPointerCapture(mag.pointerId); }
+        catch (e) { /* capture is a nicety, not the mechanism */ }
+      }
+      const sel = window.getSelection && window.getSelection();
+      if (sel) sel.removeAllRanges(); /* mouse drag must not select text */
+      applyPullDelta(mag, dy); /* include travel since gesture start */
     } else {
       applyPullDelta(mag, y - mag.lastY);
     }
     mag.maxTravel = Math.max(mag.maxTravel, Math.abs(dy));
     mag.lastX = x; mag.lastY = y;
-    ev.preventDefault(); /* transform only; native scroll stays out */
+    return true; /* transform only; native scroll stays out */
+  }
+  document.addEventListener('touchstart', ev => {
+    touchDown = true;
+    if (mag && mag.active && ev.touches.length > 1) {
+      endPull(true); return; /* second finger: spring back, no fight */
+    }
+    if (ev.touches.length !== 1) { mag = null; return; }
+    startPull(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (ev.touches.length !== 1) {
+      if (mag && mag.active) endPull(true);
+      return;
+    }
+    if (movePull(ev.touches[0].clientX, ev.touches[0].clientY))
+      ev.preventDefault();
   }, { passive: false });
   document.addEventListener('touchend', () => {
     touchDown = false; endPull(false);
@@ -2866,6 +2904,32 @@ if (typeof document !== 'undefined') {
   document.addEventListener('touchcancel', () => {
     touchDown = false; endPull(true);
   }, { passive: true });
+  /* Mouse / pen drag (v3.2.1): Andrew on the web dragged with the
+     mouse and the page did not move at all — only touch and wheel
+     existed. Same pull mechanism via Pointer Events; touch pointer
+     events are ignored here (the touch handlers own them). */
+  document.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'touch' || ev.button !== 0) return;
+    startPull(ev.clientX, ev.clientY, ev.target);
+    if (mag) { mag.pointerId = ev.pointerId; mag.pointerTarget = ev.target; }
+  });
+  document.addEventListener('pointermove', ev => {
+    if (!mag || mag.pointerId === null ||
+        ev.pointerId !== mag.pointerId) return;
+    if (!(ev.buttons & 1)) return;
+    if (movePull(ev.clientX, ev.clientY)) ev.preventDefault();
+  }, { passive: false });
+  ['pointerup', 'pointercancel'].forEach(type =>
+    document.addEventListener(type, ev => {
+      if (!mag || mag.pointerId === null ||
+          ev.pointerId !== mag.pointerId) return;
+      endPull(type === 'pointercancel');
+    }));
+  /* Album art is draggable by default in desktop Chrome: a mouse
+     pull starting on a cover would ghost-drag the image instead. */
+  document.addEventListener('dragstart', ev => {
+    if (snapModeOn()) ev.preventDefault();
+  });
   /* Scroll-end guard: native momentum (a fling that started in tall
      content, layout shift) must not rest between panels. Once
      scrolling stops, settle to the nearest panel exactly once —
@@ -2911,7 +2975,7 @@ if (typeof document !== 'undefined') {
     if (!delta) return;
     if (!wheelState) {
       const offsets = panelOffsets();
-      const panel = currentPanel(offsets);
+      const panel = gesturePanel(offsets);
       if (panel === null) return;
       const to = panel + (delta > 0 ? 1 : -1);
       const nextTall = panel < 2 && offsets[panel + 1] !== null &&
@@ -2938,7 +3002,7 @@ if (typeof document !== 'undefined') {
     }, 130);
   }, { passive: false });
   /* Test/inspection surface (no UI): panel geometry + pull state. */
-  window.__magnetic = { panelOffsets, panelSwitchDecision,
+  window.__magnetic = { panelOffsets, gesturePanel, panelSwitchDecision,
     panelSwitchThreshold, panelResistance, panelReleaseTarget,
     PANEL_NAMES, transform: () => panelTransform,
     pulling: () => panelPullActive,

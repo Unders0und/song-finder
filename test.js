@@ -675,6 +675,15 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      css319.includes('body.panelPulling button:active{transform:none}') &&
      css319.includes('touch-action:none'),
     'pull: stable svh panels, no button shrink, gesture claimed');
+  // v3.2.1: Andrew on the web dragged with the mouse, page did not
+  // move at all — only touch + wheel existed. Mouse/pen drag must
+  // share the pull; off-panel scroll must not freeze touch-action.
+  ok(appSrc316.includes("ev.pointerType === 'touch'") &&
+     appSrc316.includes('startPull(ev.clientX') &&
+     appSrc316.includes('movePull(ev.clientX') &&
+     appSrc316.includes('gesturePanel(offsets)') &&
+     appSrc316.includes("'dragstart'"),
+    'pull: mouse/pen drag + off-panel gesture fallback exist');
 
   // v3.1.7 mood picking bug: compass flavor defs were malformed
   // (genres became a number), vibeMatch threw mid-redeal, tap looked

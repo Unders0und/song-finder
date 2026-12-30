@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.2.0 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.2.1 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -34,7 +34,7 @@ Five swipeable/tappable tabs over one shared state; start anywhere,
 recommendations react to everything: **Song, Vibes, Genre, Name, Image**.
 A subtle portal motif (Chrono Trigger: jump in, destination unknown).
 Three magnetic panels — **Setup** (tabs/search, pull-to-reveal above),
-**Reference** (the resting screen), **Recommendations** (below). Pulls
+**Reference** (the resting screen), **Recommendations** (below). Pulls (touch or mouse/pen drag)
 translate the journey by CSS transform only, glued to the finger
 (Setup reveal 0.72x, other switches 0.92x), with zero scroll writes
 or re-renders mid-pull; hold still and it stays, reverse and it

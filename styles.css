@@ -1,4 +1,4 @@
-/* Active Listening v3.2.0 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.2.1 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -291,6 +291,8 @@ body.journeyMode[data-journey-tab="song"][data-song-layer="filtered"]
 .snapLayer1{touch-action:none}
 body.panelPulling #journeyBody{will-change:transform}
 body.panelPulling button:active{transform:none}
+body.panelPulling{user-select:none;-webkit-user-select:none;cursor:grabbing}
+body.panelPulling *{cursor:grabbing!important}
 body.journeyMode .snapLayer1 .seg.wide{margin:0 0 10px;flex:none}
 body.journeyMode .snapRecs{margin-top:0;border-top:0;padding-top:8px}
 body.journeyMode .snapLayer1>.dealBtn,body.journeyMode .snapRecs>.dealBtn{

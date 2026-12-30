@@ -14,11 +14,11 @@ html = html.replace(/<link rel="manifest"[^>]*>\n/, '');
 html = html.replace(/<link rel="icon" type="image\/png"[^>]*>\n/g, '');
 html = html.replace(/<link rel="apple-touch-icon"[^>]*>\n/, '');
 html = html.replace('href="assets/logo-mark.svg"', () => 'href="' + logoDataUri + '"');
-html = html.replace('<link rel="stylesheet" href="styles.css">',
+html = html.replace(/<link rel="stylesheet" href="styles\.css[^"]*">/,
   () => '<style>\n' + read('styles.css') + '</style>');
-html = html.replace('<script src="data.js"></script>',
+html = html.replace(/<script src="data\.js[^"]*"><\/script>/,
   () => '<script>\n' + read('data.js') + '\n</script>');
-html = html.replace('<script src="app.js"></script>',
+html = html.replace(/<script src="app\.js[^"]*"><\/script>/,
   () => '<script>\n' + read('app.js') + '\n</script>');
 html = html.split('src="assets/logo-mark.svg"').join('src="' + logoDataUri + '"');
 // Only shell references count: app.js legitimately contains Spotify embed

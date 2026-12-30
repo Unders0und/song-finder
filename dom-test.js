@@ -8,10 +8,10 @@ const fs = require('fs');
 const dir = __dirname;
 const html = fs.readFileSync(dir + '/index.html', 'utf8')
   .replace('<link rel="manifest" href="manifest.webmanifest">', '')
-  .replace('<link rel="stylesheet" href="styles.css">', '')
-  .replace('<script src="data.js"></script>',
+  .replace(/<link rel="stylesheet" href="styles\.css[^"]*">/, '')
+  .replace(/<script src="data\.js[^"]*"><\/script>/,
     () => '<script>' + fs.readFileSync(dir + '/data.js', 'utf8') + '</script>')
-  .replace('<script src="app.js"></script>',
+  .replace(/<script src="app\.js[^"]*"><\/script>/,
     () => '<script>window.__fetchCalls=[];window.fetch=u=>{' +
       'window.__fetchCalls.push(String(u));return new Promise(()=>{});};</script>' +
       '<script>' + fs.readFileSync(dir + '/app.js', 'utf8') + '</script>');
@@ -583,7 +583,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.2.0 · 2026-12-30'), 'v3.2.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.2.1 · 2026-12-30'), 'v3.2.1 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
