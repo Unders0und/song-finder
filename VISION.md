@@ -620,3 +620,18 @@ Andrew's on-phone verdict on feel still pending.
 - Lens change: iris rotates, recommendation grid refocuses
   blur->sharp with vignette breath (reduced-motion respected).
   Tap/swipe lenses, frozen sets, swipe-down lands Journey unchanged.
+
+## 2026-12-30 v3.3.5 lens carousel (shipped)
+- Andrew rejected the camera/filter previews ("back to the last thing
+  we shipped, it looks pretty good") with two changes: active lens
+  stays CENTERED after switching tabs; tap the active lens to reveal
+  all the filters in order.
+- Lens row is now a carousel: track recenters smoothly on the active
+  lens (tap, swipe with finger-follow, landing reset), distance
+  dimming, edge fade, center focus glow. Journey glass remains
+  largest/most prominent even when a specific lens is centered.
+- Tap active lens reveals Journey/Songs/Vibes/Genre/Name/Image in
+  order (scaled to fit); tap one switches + recenters; tap active
+  again or anywhere else collapses. Swipe cycles lenses.
+- Frozen per lens, swipe-down lands Journey centered, focus pull
+  unchanged.

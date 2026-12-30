@@ -772,6 +772,12 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes("mode: ev.target.closest('#recSection') ? 'lens' : 'tab'") &&
      appSrc.includes("data-act=\"recLens\""),
     'lenses: landing resets to Journey; swipe in recs switches lenses');
+  ok(appSrc.includes('LENS_CENTERS = [36, 104, 165, 226, 287, 348]') &&
+     appSrc.includes('toggleLensReveal') &&
+     appSrc.includes('collapseLensReveal') &&
+     appSrc.includes('lensSwipeTransform') &&
+     appSrc.includes('data-lens-final'),
+    'v3.3.5: centered carousel, tap-active reveal, swipe recentering');
   ok(!appSrc.includes("data-act=\"layer\"") &&
      !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
     'no layer toggle, no top playlist button');

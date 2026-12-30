@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.4 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.5 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -96,14 +96,19 @@ Reference panel with momentum; it never makes the panel taller.
 tabs are where Andrew states things, lenses are how he looks at the
 results, focusing only on what matters now. The Recommendations panel
 has circular glass/aperture lenses **Journey / Songs / Vibes / Genre /
-Name / Image**: Journey always the largest, current lens bright and
-glowing, others smaller and dimmed; changing lens refocuses the grid. Swipe down from
+Name / Image** in a centered carousel: the active lens stays centered
+after switching (tap/swipe recenters smoothly, track follows the
+finger), Journey glass always the largest and prominent, current lens
+bright and glowing, others smaller and dimmed by distance. Tap the
+active lens to reveal all filters in order; tap it again or anywhere
+else to collapse back to the centered carousel. Changing lens
+refocuses the grid. Swipe down from
 ANY reference tab lands on the **Journey lens** (everything stated
 combined — same pool/context as final New for you). A specific lens
 is strictly that tab only. Each lens is frozen: switching lenses or
 reference tabs, or changing statements, never redeals — only
 **Deal more recommendations** refreshes that lens, using current
-statements. Tap or swipe between lenses; the lens bar stays put.
+statements. Tap or swipe between lenses; the active lens recenters.
 Every bottom grid is genuinely-new only (hard fence above); library
 songs appear as recommendations only at the journey end, under
 More from your library. Kicking asks why
