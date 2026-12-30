@@ -1502,9 +1502,13 @@ if (typeof document !== 'undefined') {
      center glass); the previous filter unscrews back to its side
      slot. Journey active = no filter screwed on. Cycle order is
      Journey -> Songs -> Vibes -> Genre -> Name -> Image -> back
-     to Journey, wrapping forever. Side slots are circular
-     offsets from the active position: near +-86px, far +-144px,
-     and the opposite filter tucked behind the Journey lens. */
+     to Journey, wrapping forever. Andrew clarification:
+     "carousel" = infinite LINEAR track only, NOT going around
+     the camera — filters slide horizontally from one side of
+     the screen to the other, passing the center Journey lens,
+     no orbiting/swirling. Uniform 86px slots: near +-86, far
+     +-172, opposite +-258 (offscreen, wraps to the other end).
+     Labels stay fixed at the bottom; only icons slide. */
   const LENS_REVEALED_OFFSETS = [-152.5, -84.5, -23.5, 37.5, 98.5, 159.5];
   function lensSlotOffset(lens, activeLens) {
     const i = REC_LENSES.findIndex(([k]) => k === lens);
@@ -1513,7 +1517,7 @@ if (typeof document !== 'undefined') {
     let rel = ((i - a) % REC_LENSES.length + REC_LENSES.length) %
       REC_LENSES.length;
     if (rel > 3) rel -= REC_LENSES.length; /* -2..3 */
-    return { '-2': -144, '-1': -86, '1': 86, '2': 144, '3': 0 }[rel] ?? 0;
+    return { '-2': -172, '-1': -86, '1': 86, '2': 172, '3': 258 }[rel] ?? 0;
   }
   function lensFromOffset(lens, anim) {
     if (!anim) return null;
@@ -1835,7 +1839,7 @@ if (typeof document !== 'undefined') {
     const focus = state.lensFocus;
     state.lensAnimDir = 0;
     state.lensFocus = 0;
-    /* Lens tabs (v3.3.9, Andrew correction): Journey is the
+    /* Lens tabs (v3.3.10, Andrew): Journey is the
        camera lens itself and stays FIXED in the center in
        centered mode (barrel + clear glass, always largest);
        Songs/Vibes/Genre/Name/Image are colored filters in an
@@ -1847,7 +1851,11 @@ if (typeof document !== 'undefined') {
        revealed filter screws it on. Swiping cycles the filters
        around the fixed center (wrapping forever) — the grid
        never slides; on change it refocuses blur->sharp (focus
-       pull) under a much more discrete tinted vignette. */
+       pull) under a discrete CIRCULAR tinted vignette. The
+       screwed filter is concentric with the Journey glass
+       (same icon box, grid-centered, measured delta 0), and
+       labels live in a FIXED row at the bottom — only the
+       icons swirl, labels never move. */
     const anim = state.lensScrewAnim;
     state.lensScrewAnim = null;
     const lensBtn = (k, label, cls, style, ariaExtra) =>
@@ -1855,7 +1863,7 @@ if (typeof document !== 'undefined') {
         aria-selected="${state.recLens === k}"
         aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
         aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${ariaExtra || ''}"
-        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`;
+        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span></button>`;
     let lensBarInner;
     if (state.lensRevealed) {
       lensBarInner = `<div class="lensTrack">${REC_LENSES.map(([k, label], i) => {
@@ -1878,9 +1886,10 @@ if (typeof document !== 'undefined') {
         .filter(([k]) => k !== state.recLens)
         .map(([k, label]) => {
           const slot = lensSlotOffset(k, state.recLens);
-          const dist = slot === 0 ? 3 : Math.abs(slot) > 100 ? 2 : 1;
+          const dist = Math.abs(slot) > 200 ? 3 :
+            Math.abs(slot) > 100 ? 2 : 1;
           let cls = 'filterLens sideFilter dist' + dist +
-            (slot === 0 ? ' behindLens' : '');
+            (dist === 3 ? ' offTrack' : '');
           let style = `--slotX:${slot}px`;
           if (anim) {
             const from = lensFromOffset(k, anim);
@@ -1921,6 +1930,10 @@ if (typeof document !== 'undefined') {
         <span class="newPill headPill">NEW</span></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
         ${lensBarInner}
+        <div class="lensLabels">${REC_LENSES.map(([k, label]) =>
+          `<button data-act="recLens" data-id="${k}" data-lens="${k}"
+            aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}"
+            class="lensFixedLabel${k === 'journey' ? ' journeyLabel' : ''}${state.recLens === k ? ' on' : ''}">${label}</button>`).join('')}</div>
       </div>
       <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
@@ -4578,7 +4591,7 @@ if (typeof document !== 'undefined') {
       ? (mode === 'lens'
         ? list[(i + dir + list.length) % list.length]
         : list[i + dir]) : null;
-    document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
+    document.querySelectorAll(mode === 'lens' ? '.lensPill,.lensFixedLabel' : '.pillTab')
       .forEach(b => {
       b.classList.toggle('swipeTarget',
         !!next && b.dataset.id === next[0]);
@@ -4596,7 +4609,7 @@ if (typeof document !== 'undefined') {
     bar.style.setProperty('--lensDrag',
       Math.round(dx * 100) / 100 + 'px');
     bar.style.setProperty('--lensDragDeg',
-      Math.round(dx * 0.45 * 100) / 100 + 'deg');
+      Math.round(dx * 0.15 * 100) / 100 + 'deg');
   }
   function clearLensDragX(spring) {
     const bar = document.querySelector('.lensBar');

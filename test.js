@@ -781,8 +781,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('setLensDragX') &&
      appSrc.includes('screwedFilter') &&
      appSrc.includes('centerLens') &&
-     appSrc.includes('(i + dir + list.length) % list.length'),
-    'v3.3.9: landing revealed, Journey fixed center, filters screw/unscrew infinite carousel, tap tabs area reveals again');
+     appSrc.includes('(i + dir + list.length) % list.length') &&
+     appSrc.includes('lensLabels') && appSrc.includes('lensFixedLabel'),
+    'v3.3.10: landing revealed, Journey fixed center, filters screw/unscrew infinite carousel, fixed label row, tap tabs area reveals again');
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
      appSrc.includes('lensFocusIn') &&
      !appSrc.includes('lensFlipIn') &&

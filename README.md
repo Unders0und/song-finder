@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.9 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.10 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -101,18 +101,22 @@ teal / rose / blue tinted glass in a knurled ring). Every scroll
 down to Recommendations lands with the tabs **side by side revealed
 in order** (Journey active), so the possibilities are visible.
 Switching enters centered mode: the **Journey camera lens stays
-fixed in the center**, and the colored filters live in an
-**infinite carousel on its sides** — the active filter **screws
-onto** the Journey lens (tinting its glass), the previous filter
-**unscrews** back to its side slot, and Journey active means no
-filter screwed on. Cycling wraps forever
+fixed in the center**, and the colored filters live on an
+**infinite LINEAR horizontal track** — "carousel" means infinite
+only, never orbiting the camera; filters slide in a straight line
+from one side of the screen to the other, passing the center lens.
+The active filter **screws onto** the Journey lens exactly
+concentric with its glass (measured center delta 0), the previous
+filter **unscrews** back along the track, and Journey active means
+no filter screwed on. Cycling wraps forever
 (Journey -> Songs -> Vibes -> Genre -> Name -> Image -> Journey).
-Tapping the tabs area reveals the tab list once again; tapping a
-revealed filter screws it on. Swiping sideways swipes through the
-**filters only** — Journey and the page/grid never slide; on tab
-change the grid refocuses blur->sharp (focus pull) under a much
-more discrete vignette in the filter's tint (Journey
-clear/neutral). Swipe down from ANY reference tab lands
+**Labels stay fixed in a row at the bottom** (active label lit);
+only the icons slide. Tapping the tabs area reveals the tab list
+once again; tapping a revealed filter screws it on. Swiping
+sideways swipes through the **filters only** — Journey and the
+page/grid never slide; on tab change the grid refocuses
+blur->sharp (focus pull) under a discrete **circular** vignette
+in the filter's tint (Journey clear/neutral). Swipe down from ANY reference tab lands
 on the **Journey camera lens** (everything stated combined — same
 pool/context as final New for you). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference

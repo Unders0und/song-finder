@@ -701,3 +701,30 @@ Andrew's on-phone verdict on feel still pending.
   screwing/screwed on center, Genre side carousel, revealed
   again, mid-drag tabs-only; zero overflow/errors. Tests logic
   1,515 + DOM 235.
+
+## 2026-12-30 v3.3.10 concentric filter + fixed labels + circular vignette (shipped)
+- Andrew: lens not neatly applied — center it nicely; labels
+  ("songs" etc) must not swirl with icons, stay fixed at bottom;
+  vignette more circular, not square. Clarification: "carousel"
+  = infinite only, NOT going around the camera — filters move
+  linearly side to side on a horizontal infinite track passing
+  the center Journey lens, no orbiting/swirling.
+- Root cause of off-center: bottom-aligned pills put the 54px
+  filter glass 3px below the 60px Journey center, and screw
+  rotation orbited the label-inclusive button box. Fix: icon-only
+  buttons in a fixed 68px zone, glass grid-centered; Journey and
+  screwed filter share the identical 84x68 box — measured glass
+  centers identical (deltaX 0, deltaY 0 at 412x915 and 390x844,
+  Vibes and Genre).
+- Labels: fixed row pinned to bar bottom, same order/widths,
+  active lit, tappable; measured positions identical landing vs
+  Vibes-centered (labelsFixed true both sizes). Icons slide above.
+- Linear track: uniform 86px slots +-86/+-172, opposite +-258
+  offscreen (no behind-lens tuck); screw/unscrew slide straight
+  with a gentle 90deg in-place turn (was 300deg swirl).
+- Vignette: true circle (165% square pseudo, 50% radius,
+  radial-gradient circle), discrete tint alpha .18-.19.
+- Evidence audit/phone-v3310: landing revealed, Vibes screwing/
+  screwed concentric, Genre linear track, revealed again,
+  mid-drag tabs-only; cycle wraps both ways, Vibes frozen,
+  zero overflow/errors. Tests logic 1,515 + DOM 236.

@@ -655,62 +655,67 @@ to{opacity:1;transform:none}}
 .tabPanel.tabIn,.seg.wide.unfolded.stripeOpen,
 .seg.wide.unfolded.stripeOpen button,.pillBar.stripeClose{animation:none}}
 
-/* ---- v3.3.9 lens tabs: Journey camera lens FIXED center,
+/* ---- v3.3.10 lens tabs: Journey camera lens FIXED center,
    colored filters screw/unscrew in an infinite side carousel;
-   landing/tap-area reveals all side by side; discrete vignette.
-   Andrew correction: "journey camera lens will be center, and
-   the filter lenses will screw and unscrew to it one by one,
-   and it will be an infinite carousel on the sides of the main
-   lens." Vignette way more discrete than v3.3.8. ---- */
+   landing/tap-area reveals all side by side. Andrew fixes:
+   screwed filter CONCENTRIC with the Journey glass (same icon
+   box, grid-centered — no bottom-alignment offset), labels in
+   a FIXED row at the bottom (only icons swirl), vignette
+   CIRCULAR and discrete. ---- */
 .recHead{margin-bottom:4px;flex:none;flex-wrap:nowrap}
 .recHead h3{min-width:0;white-space:nowrap;font-size:12.5px;letter-spacing:.1em}
 .lensBar{position:relative;overflow:hidden;cursor:pointer;
 -webkit-tap-highlight-color:transparent;margin:0 0 8px;flex:none;
-min-width:0;height:82px;--lensRevealScale:1;--lensDrag:0px;--lensDragDeg:0deg;
+min-width:0;height:90px;--lensRevealScale:1;--lensDrag:0px;--lensDragDeg:0deg;
 -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
 mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 @media (max-width:400px){.lensBar{--lensRevealScale:.95}}
 @media (max-width:372px){.lensBar{--lensRevealScale:.87}}
 /* Soft center glow behind the fixed Journey lens. */
-.lensBar.centered::before{content:"";position:absolute;left:50%;top:0;
-width:104px;height:68px;transform:translateX(-50%);border-radius:50%;
-background:radial-gradient(ellipse,rgba(183,156,255,.16),transparent 68%);
+.lensBar.centered::before{content:"";position:absolute;left:50%;top:34px;
+width:104px;height:104px;transform:translate(-50%,-50%);border-radius:50%;
+background:radial-gradient(circle,rgba(183,156,255,.16),transparent 68%);
 pointer-events:none}
 .lensBar.revealed{-webkit-mask-image:none;mask-image:none}
 /* Revealed: all tabs side by side in order (landing default). */
-.lensTrack{position:relative;left:50%;width:max-content;height:100%;
-display:flex;gap:3px;align-items:flex-end;
-transform:translateX(-188.5px) scale(var(--lensRevealScale,1))}
-.lensPill{flex:none;width:58px;min-height:76px;border:0;background:none;
-color:var(--muted);font-size:10.5px;font-weight:700;padding:2px 0 4px;
-white-space:nowrap;display:flex;flex-direction:column;align-items:center;
-justify-content:flex-end;gap:3px;letter-spacing:-.01em;cursor:pointer;
--webkit-tap-highlight-color:transparent;transition:opacity .3s ease}
-.lensPill.journeyLens{width:72px;font-size:12px}
+.lensTrack{position:absolute;left:50%;top:0;width:max-content;height:68px;
+display:flex;gap:3px;align-items:center;
+transform:translateX(-188.5px) scale(var(--lensRevealScale,1));
+transform-origin:50% 34px}
+/* Icon-only buttons in a fixed 68px icon zone; glass is
+   grid-centered so every icon shares the exact vertical
+   center (34px) and screw rotation orbits the glass center. */
+.lensPill{flex:none;width:58px;height:68px;border:0;background:none;
+color:var(--muted);padding:0;display:grid;place-items:center;
+cursor:pointer;-webkit-tap-highlight-color:transparent;
+transition:opacity .3s ease}
+.lensPill.journeyLens{width:72px}
 .lensBar.revealed .lensPill{opacity:1;
 transform:translateX(var(--lensDrag))}
 .lensBar.revealed .lensPill:not(.on):not(.journeyLens){opacity:.72}
 .lensBar.revealed .lensPill.revealMove{
 animation:lensRevealMove .52s cubic-bezier(.2,.9,.25,1.05)}
 @keyframes lensRevealMove{
-from{transform:translateX(calc(var(--lensDrag) + var(--fromDelta,0px))) scale(.9);opacity:.45}
-to{transform:translateX(var(--lensDrag)) scale(1)}}
-/* Centered carousel: Journey fixed center, filters on sides.
-   Side slots +-86/+-144px, opposite filter behind Journey. */
-.lensCarousel{position:absolute;inset:0}
-.lensCarousel .lensPill{position:absolute;bottom:0;left:50%}
+from{transform:translateX(calc(var(--lensDrag) + var(--fromDelta,0px)));opacity:.45}
+to{transform:translateX(var(--lensDrag))}}
+/* Centered mode: Journey fixed center; filters on a LINEAR
+   infinite horizontal track (uniform 86px slots +-86/+-172,
+   opposite +-258 offscreen) sliding side to side past the
+   center lens — never orbiting around the camera. */
+.lensCarousel{position:absolute;left:0;right:0;top:0;height:68px}
+.lensCarousel .lensPill{position:absolute;top:0;left:50%}
 .lensPill.sideFilter{width:58px;z-index:2;
 transform:translateX(calc(-50% + var(--slotX,0px) + var(--lensDrag)))}
 .lensPill.sideFilter.dist1{opacity:.82}
 .lensPill.sideFilter.dist2{opacity:.52}
-.lensPill.sideFilter.behindLens{z-index:0;opacity:.42;pointer-events:none;
-transform:translateX(calc(-50% + 36px + var(--lensDrag))) translateY(-16px)}
-.lensPill.sideFilter.behindLens .lensGlass{width:34px;height:34px}
-.lensPill.sideFilter.behindLens .lensLabel{opacity:0}
+.lensPill.sideFilter.dist3{opacity:0;pointer-events:none}
+/* Journey and the screwed-on filter share the IDENTICAL box
+   (84x68, left 50%, top 0) with grid-centered glass, so the
+   54px filter sits exactly concentric inside the 60px barrel:
+   center delta 0 on both axes, at rest and mid-screw. */
 .lensPill.centerLens{width:84px;z-index:3;
 transform:translateX(-50%)} /* Journey NEVER moves */
 .lensPill.centerLens.underFilter{opacity:1}
-.lensPill.centerLens.underFilter .lensLabel{visibility:hidden}
 .lensPill.screwedFilter{width:84px;z-index:4;
 transform:translateX(calc(-50% + var(--lensDrag)*.35))
  rotate(var(--lensDragDeg))}
@@ -723,23 +728,45 @@ transition:transform .26s cubic-bezier(.2,.9,.3,1.15),opacity .3s ease}
 animation:filterScrewIn .58s cubic-bezier(.2,.85,.25,1.08)}
 @keyframes filterScrewIn{
 0%{transform:translateX(calc(-50% + var(--fromDelta,0px)))
- scale(.68) rotate(calc(var(--screwDir,1)*-300deg));opacity:.35}
+ scale(.85) rotate(calc(var(--screwDir,1)*-90deg));opacity:.35}
 55%{opacity:1}
 100%{transform:translateX(-50%) scale(1) rotate(0deg);opacity:1}}
 .lensPill.sideFilter.unscrewOut{
 animation:filterUnscrewOut .58s cubic-bezier(.2,.85,.25,1.05)}
 @keyframes filterUnscrewOut{
 0%{transform:translateX(calc(-50% + var(--slotX,0px) +
- var(--fromDelta,0px))) scale(1.3)
- rotate(calc(var(--screwDir,1)*300deg));opacity:1}
+ var(--fromDelta,0px))) scale(1.18)
+ rotate(calc(var(--screwDir,1)*90deg));opacity:1}
 100%{transform:translateX(calc(-50% + var(--slotX,0px)))
  scale(1) rotate(0deg)}}
 .lensPill.sideFilter.carouselMove{
 animation:filterCarouselMove .52s cubic-bezier(.2,.9,.25,1.05)}
 @keyframes filterCarouselMove{
 from{transform:translateX(calc(-50% + var(--slotX,0px) +
- var(--fromDelta,0px))) scale(.88);opacity:.4}
+ var(--fromDelta,0px)));opacity:.4}
 to{transform:translateX(calc(-50% + var(--slotX,0px))) scale(1)}}
+/* FIXED label row pinned to the bottom of the bar (Andrew:
+   labels must not swirl with the icons). Same order/widths as
+   the revealed row, never transforms; active label lit. */
+.lensLabels{position:absolute;left:50%;bottom:2px;width:max-content;
+height:20px;display:flex;gap:3px;align-items:center;z-index:5;
+transform:translateX(-188.5px) scale(var(--lensRevealScale,1));
+transform-origin:50% 50%}
+.lensFixedLabel{flex:none;width:58px;height:20px;border:0;background:none;
+padding:0;color:var(--muted);font-size:10.5px;font-weight:700;
+letter-spacing:-.01em;text-align:center;cursor:pointer;opacity:.72;
+-webkit-tap-highlight-color:transparent;transition:opacity .25s ease,color .25s ease}
+.lensFixedLabel.journeyLabel{width:72px;font-size:12px;color:#d9ccff;opacity:.9}
+.lensFixedLabel[data-lens="song"]{--filter:#ffc37f}
+.lensFixedLabel[data-lens="vibes"]{--filter:#b79cff}
+.lensFixedLabel[data-lens="genre"]{--filter:#7fd4c1}
+.lensFixedLabel[data-lens="name"]{--filter:#ff9ec4}
+.lensFixedLabel[data-lens="image"]{--filter:#8fc7ff}
+.lensFixedLabel:not(.journeyLabel){color:var(--filter)}
+.lensFixedLabel.on{color:#fff;opacity:1;
+text-shadow:0 0 10px var(--filterSoft,rgba(183,156,255,.85))}
+.lensFixedLabel.journeyLabel.on{text-shadow:0 0 10px rgba(183,156,255,.85)}
+.lensFixedLabel.swipeTarget{color:#fff;opacity:1}
 /* Filter tints: Songs amber, Vibes violet, Genre teal, Name
    rose, Image blue. Journey clear/violet. */
 .lensPill{--filter:#b79cff;--filterSoft:rgba(183,156,255,.45)}
@@ -794,8 +821,6 @@ transition:transform .55s cubic-bezier(.2,.8,.25,1)}
 .lensGlass.cameraLens i::after{content:"";position:absolute;inset:33%;border-radius:50%;
 background:radial-gradient(circle at 38% 32%,#e6dcff,#6b52b8 55%,#0a0716 80%);
 box-shadow:0 0 7px rgba(183,156,255,.6)}
-.lensPill.journeyLens .lensLabel{color:#d9ccff}
-.lensPill.filterLens .lensLabel{color:var(--filter)}
 /* Active: Journey clear, or filter screwed over its glass —
    54px tinted ring inside the 60px barrel, glowing its tint. */
 .lensPill.on{color:#fff}
@@ -814,8 +839,6 @@ border-color:#e6dcff;
 box-shadow:inset 0 0 0 3px rgba(0,0,0,.8),inset 0 0 0 5px rgba(255,255,255,.14),
  inset 0 0 16px rgba(0,0,0,.85),0 0 28px rgba(183,156,255,.85),
  0 0 56px rgba(183,156,255,.38)}
-.lensPill.on .lensLabel{color:#fff;text-shadow:0 0 10px var(--filterSoft)}
-.lensPill.journeyLens.on .lensLabel{text-shadow:0 0 10px rgba(183,156,255,.85)}
 /* Swipe target preview: incoming filter lights up under finger.
    Only filters move during a lens swipe — Journey/grid still. */
 .lensPill.swipeTarget{color:var(--text);opacity:1}
@@ -824,20 +847,23 @@ border-color:var(--filter);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),
  0 0 18px var(--filterSoft)}
 .lensPill.swipeTarget .lensGlass i{transform:rotate(40deg)}
 .recLensBody{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
-/* Focus pull kept (blur->sharp). Vignette WAY more discrete
-   (v3.3.9, Andrew): just a whisper of the filter tint at the
-   very edges, no color wash over the cards. */
+/* Focus pull kept (blur->sharp). Vignette CIRCULAR + discrete
+   (v3.3.10, Andrew): a true circle (square pseudo, 50% radius,
+   radial-gradient circle) centered on the grid, whisper of
+   tint at its rim — never a square/ellipse wash. */
 .recLensBody{--tintVignette:rgba(0,0,0,.16);--tintGlow:transparent}
 .recLensBody.tint-song{--tintVignette:rgba(120,66,8,.18);--tintGlow:rgba(255,195,127,.05)}
 .recLensBody.tint-vibes{--tintVignette:rgba(58,32,120,.19);--tintGlow:rgba(183,156,255,.05)}
 .recLensBody.tint-genre{--tintVignette:rgba(8,74,62,.18);--tintGlow:rgba(127,212,193,.05)}
 .recLensBody.tint-name{--tintVignette:rgba(112,32,66,.18);--tintGlow:rgba(255,158,196,.05)}
 .recLensBody.tint-image{--tintVignette:rgba(24,58,116,.19);--tintGlow:rgba(143,199,255,.05)}
-.recLensBody::after{content:"";position:absolute;inset:0;z-index:3;
-pointer-events:none;border-radius:18px;
+.recLensBody{overflow:hidden;border-radius:18px}
+.recLensBody::after{content:"";position:absolute;z-index:3;
+pointer-events:none;left:50%;top:44%;width:165%;aspect-ratio:1;
+transform:translate(-50%,-50%);border-radius:50%;
 background:
- radial-gradient(ellipse at 50% 38%,var(--tintGlow),transparent 55%),
- radial-gradient(ellipse at 50% 42%,transparent 68%,var(--tintVignette) 100%);
+ radial-gradient(circle at 50% 50%,var(--tintGlow),transparent 42%),
+ radial-gradient(circle at 50% 50%,transparent 58%,var(--tintVignette) 82%,var(--tintVignette) 100%);
 transition:opacity .45s ease}
 .recLensBody.lensFocusIn .grid{animation:lensFocusIn .52s cubic-bezier(.25,.8,.3,1)}
 .recLensBody.lensFocusIn::after{
@@ -860,7 +886,7 @@ animation:lensVignette .52s cubic-bezier(.25,.8,.3,1)}
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.9 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.10 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2387,9 +2413,13 @@ if (typeof document !== 'undefined') {
      center glass); the previous filter unscrews back to its side
      slot. Journey active = no filter screwed on. Cycle order is
      Journey -> Songs -> Vibes -> Genre -> Name -> Image -> back
-     to Journey, wrapping forever. Side slots are circular
-     offsets from the active position: near +-86px, far +-144px,
-     and the opposite filter tucked behind the Journey lens. */
+     to Journey, wrapping forever. Andrew clarification:
+     "carousel" = infinite LINEAR track only, NOT going around
+     the camera — filters slide horizontally from one side of
+     the screen to the other, passing the center Journey lens,
+     no orbiting/swirling. Uniform 86px slots: near +-86, far
+     +-172, opposite +-258 (offscreen, wraps to the other end).
+     Labels stay fixed at the bottom; only icons slide. */
   const LENS_REVEALED_OFFSETS = [-152.5, -84.5, -23.5, 37.5, 98.5, 159.5];
   function lensSlotOffset(lens, activeLens) {
     const i = REC_LENSES.findIndex(([k]) => k === lens);
@@ -2398,7 +2428,7 @@ if (typeof document !== 'undefined') {
     let rel = ((i - a) % REC_LENSES.length + REC_LENSES.length) %
       REC_LENSES.length;
     if (rel > 3) rel -= REC_LENSES.length; /* -2..3 */
-    return { '-2': -144, '-1': -86, '1': 86, '2': 144, '3': 0 }[rel] ?? 0;
+    return { '-2': -172, '-1': -86, '1': 86, '2': 172, '3': 258 }[rel] ?? 0;
   }
   function lensFromOffset(lens, anim) {
     if (!anim) return null;
@@ -2720,7 +2750,7 @@ if (typeof document !== 'undefined') {
     const focus = state.lensFocus;
     state.lensAnimDir = 0;
     state.lensFocus = 0;
-    /* Lens tabs (v3.3.9, Andrew correction): Journey is the
+    /* Lens tabs (v3.3.10, Andrew): Journey is the
        camera lens itself and stays FIXED in the center in
        centered mode (barrel + clear glass, always largest);
        Songs/Vibes/Genre/Name/Image are colored filters in an
@@ -2732,7 +2762,11 @@ if (typeof document !== 'undefined') {
        revealed filter screws it on. Swiping cycles the filters
        around the fixed center (wrapping forever) — the grid
        never slides; on change it refocuses blur->sharp (focus
-       pull) under a much more discrete tinted vignette. */
+       pull) under a discrete CIRCULAR tinted vignette. The
+       screwed filter is concentric with the Journey glass
+       (same icon box, grid-centered, measured delta 0), and
+       labels live in a FIXED row at the bottom — only the
+       icons swirl, labels never move. */
     const anim = state.lensScrewAnim;
     state.lensScrewAnim = null;
     const lensBtn = (k, label, cls, style, ariaExtra) =>
@@ -2740,7 +2774,7 @@ if (typeof document !== 'undefined') {
         aria-selected="${state.recLens === k}"
         aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
         aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${ariaExtra || ''}"
-        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`;
+        class="lensPill ${cls}" data-lens="${k}"${style ? ` style="${style}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span></button>`;
     let lensBarInner;
     if (state.lensRevealed) {
       lensBarInner = `<div class="lensTrack">${REC_LENSES.map(([k, label], i) => {
@@ -2763,9 +2797,10 @@ if (typeof document !== 'undefined') {
         .filter(([k]) => k !== state.recLens)
         .map(([k, label]) => {
           const slot = lensSlotOffset(k, state.recLens);
-          const dist = slot === 0 ? 3 : Math.abs(slot) > 100 ? 2 : 1;
+          const dist = Math.abs(slot) > 200 ? 3 :
+            Math.abs(slot) > 100 ? 2 : 1;
           let cls = 'filterLens sideFilter dist' + dist +
-            (slot === 0 ? ' behindLens' : '');
+            (dist === 3 ? ' offTrack' : '');
           let style = `--slotX:${slot}px`;
           if (anim) {
             const from = lensFromOffset(k, anim);
@@ -2806,6 +2841,10 @@ if (typeof document !== 'undefined') {
         <span class="newPill headPill">NEW</span></div>
       <div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
         ${lensBarInner}
+        <div class="lensLabels">${REC_LENSES.map(([k, label]) =>
+          `<button data-act="recLens" data-id="${k}" data-lens="${k}"
+            aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}"
+            class="lensFixedLabel${k === 'journey' ? ' journeyLabel' : ''}${state.recLens === k ? ' on' : ''}">${label}</button>`).join('')}</div>
       </div>
       <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
@@ -5463,7 +5502,7 @@ if (typeof document !== 'undefined') {
       ? (mode === 'lens'
         ? list[(i + dir + list.length) % list.length]
         : list[i + dir]) : null;
-    document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
+    document.querySelectorAll(mode === 'lens' ? '.lensPill,.lensFixedLabel' : '.pillTab')
       .forEach(b => {
       b.classList.toggle('swipeTarget',
         !!next && b.dataset.id === next[0]);
@@ -5481,7 +5520,7 @@ if (typeof document !== 'undefined') {
     bar.style.setProperty('--lensDrag',
       Math.round(dx * 100) / 100 + 'px');
     bar.style.setProperty('--lensDragDeg',
-      Math.round(dx * 0.45 * 100) / 100 + 'deg');
+      Math.round(dx * 0.15 * 100) / 100 + 'deg');
   }
   function clearLensDragX(spring) {
     const bar = document.querySelector('.lensBar');
