@@ -1,7 +1,7 @@
 'use strict';
 /* Active Listening — 50% library, 50% navigation.
    Build-a-playlist is a 5-tab journey (Song/Vibes/Genre/Name/Image) over
-   one shared state; recommendations are viewed through lenses (Journey
+   one shared state; recommendations are viewed through magic camera lenses (Journey
    = full context, Songs/Vibes/Genre/Name/Image = strictly that tab),
    hard new/library fence. Pure logic exported for tests. */
 
@@ -1204,7 +1204,7 @@ if (typeof document !== 'undefined') {
     selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
-    stripeAnim: '', tabAnimDir: 0, lensAnimDir: 0,
+    stripeAnim: '', tabAnimDir: 0, lensAnimDir: 0, lensFocus: 0,
   };
 
   /* Panel pull state (v3.2.0): while a finger (or wheel) pull is
@@ -1497,6 +1497,7 @@ if (typeof document !== 'undefined') {
     const fromI = REC_LENSES.findIndex(([k]) => k === state.recLens);
     const toI = REC_LENSES.findIndex(([k]) => k === lens);
     state.lensAnimDir = toI > fromI ? 1 : toI < fromI ? -1 : 0;
+    if (lens !== state.recLens) state.lensFocus = 1;
     state.recLens = lens;
     state.selected = null;
     ensureDeals();
@@ -1779,9 +1780,12 @@ if (typeof document !== 'undefined') {
         from: 'rec', listIds: state.recIds })).join('');
     const anim = state.lensAnimDir;
     state.lensAnimDir = 0;
-    /* Lenses (v3.3.3): smaller ring-motif pills, visually distinct
-       from the solid reference pills above. Journey first + small:
-       the default landing lens, everything stated combined. */
+    const focus = state.lensFocus;
+    state.lensFocus = 0;
+    /* Magic camera lenses (v3.3.4, Andrew): circular glass/aperture
+       elements, not pills with the word lens. Journey is always the
+       largest, anchored first; the current lens is larger, brighter
+       and glowing (focused); the rest sit smaller and dimmer. */
     return `<section class="recs snapRecs" id="recSection" aria-label="Recommendations">
       <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} lens</h3>
         <span class="newPill headPill">NEW</span></div>
@@ -1789,9 +1793,9 @@ if (typeof document !== 'undefined') {
         ${REC_LENSES.map(([k, label]) => `<button role="tab" data-act="recLens"
           data-id="${k}" aria-selected="${state.recLens === k}"
           aria-label="${esc(label)} lens"
-          class="lensPill${k === 'journey' ? ' journeyLens' : ''}${state.recLens === k ? ' on' : ''}"><i aria-hidden="true"></i>${label}</button>`).join('')}
+          class="lensPill${k === 'journey' ? ' journeyLens' : ''}${state.recLens === k ? ' on' : ''}"><span class="lensGlass" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
       </div>
-      <div class="recLensBody${anim ? ' tabIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>
+      <div class="recLensBody${anim ? ' tabIn' : ''}${focus ? ' lensFocusIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
       </div>

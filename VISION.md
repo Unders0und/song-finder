@@ -606,3 +606,17 @@ Andrew's on-phone verdict on feel still pending.
   screenshots, lens swipe Vibes->Genre->Vibes frozen identical,
   Genre reference swipe-down lands Journey lens recTop=8, zero
   overflow/errors. Tests 1,513 logic + 226 DOM.
+
+## 2026-12-30 v3.3.4 magic camera lenses (shipped)
+- Andrew: saying "lens" is not enough — actual lens design, like
+  changing the lens of a magic camera and focusing only on what
+  matters now. Current lens visually more important than the others,
+  but Journey always more important than the smaller lenses.
+- Lens selector = circular glass/aperture elements (concentric
+  rings, iris blades, glass highlight), labels under glass.
+  Journey glass 60px always largest/anchored first with primary rim;
+  current specific lens 50px bright/glowing with iris rotated;
+  others 40px dimmed. Swipe target starts focusing under finger.
+- Lens change: iris rotates, recommendation grid refocuses
+  blur->sharp with vignette breath (reduced-motion respected).
+  Tap/swipe lenses, frozen sets, swipe-down lands Journey unchanged.

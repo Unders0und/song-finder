@@ -30,6 +30,9 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.4 (2026-12-30) on Andrew's phone: magic camera lens design
+  (Journey hierarchy, current-lens focus, refocus feel). Verdict
+  pending.
 - v3.3.3 (2026-12-30) on Andrew's phone: recommendation lenses
   (Journey landing from any reference tab, specific-lens purity,
   frozen per lens, lens swipe feel). Verdict pending.

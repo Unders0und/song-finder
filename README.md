@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.3 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.4 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -92,10 +92,12 @@ Reference panel with momentum; it never makes the panel taller.
   compass words, pick from fed art (suggested by journey-matching
   labels); labels feed recommendations and the cover.
 
-**Recommendations are viewed through lenses** — reference tabs are
-where Andrew states things, lenses are how he looks at the results.
-The Recommendations panel has its own smaller ring-motif pill row:
-**Journey / Songs / Vibes / Genre / Name / Image**. Swipe down from
+**Recommendations are viewed through magic camera lenses** — reference
+tabs are where Andrew states things, lenses are how he looks at the
+results, focusing only on what matters now. The Recommendations panel
+has circular glass/aperture lenses **Journey / Songs / Vibes / Genre /
+Name / Image**: Journey always the largest, current lens bright and
+glowing, others smaller and dimmed; changing lens refocuses the grid. Swipe down from
 ANY reference tab lands on the **Journey lens** (everything stated
 combined — same pool/context as final New for you). A specific lens
 is strictly that tab only. Each lens is frozen: switching lenses or

@@ -58,9 +58,13 @@ ok(css.includes('.pillBar{height:56px') &&
    css.includes('@keyframes stripeOpen') &&
    css.includes('.tabScroll{flex:1;min-height:0;overflow-y:auto'),
   'v3.3.2: pills/stripe same height, stripe colored+animated, tab interior scrolls');
-ok(css.includes('.lensBar{') && css.includes('.lensPill.journeyLens') &&
-   css.includes('.lensPill i{') && css.includes('.recLensBody{'),
-  'v3.3.3: lens pills smaller ring-motif, distinct from reference pills');
+ok(css.includes('.lensBar{') && css.includes('.lensGlass{') &&
+   css.includes('repeating-conic-gradient') &&
+   css.includes('.lensPill.journeyLens .lensGlass{width:60px') &&
+   css.includes('.lensPill.on .lensGlass{width:50px') &&
+   css.includes('@keyframes lensFocusIn') &&
+   css.includes('prefers-reduced-motion'),
+  'v3.3.4: magic camera glass/aperture lenses, Journey largest, refocus');
 ok(css.includes('body.journeyMode .snapLayer1 *:not(input)') &&
    css.includes('.pillTab.swipeTarget'),
   'v3.3.2: Reference claims gestures every tab; swipe target pill lights');
@@ -114,8 +118,10 @@ ok(text().includes('Recommendations · Journey lens') &&
    document.querySelectorAll('.lensBar .lensPill').length === 6 &&
    [...document.querySelectorAll('.lensPill')].map(e => e.textContent.trim()).join('/') ===
      'Journey/Songs/Vibes/Genre/Name/Image' &&
-   document.querySelector('.lensPill.on').dataset.id === 'journey',
-  'recommendation lenses: Journey first/default, distinct pill row');
+   document.querySelector('.lensPill.on').dataset.id === 'journey' &&
+   document.querySelectorAll('.lensBar .lensGlass').length === 6 &&
+   document.querySelectorAll('.lensBar .lensLabel').length === 6,
+  'recommendation lenses: Journey first/default, glass + labels');
 ok(text().includes('Deal more recommendations'), 'separate rec deal button');
 const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 click('[data-act="dealShelf"]');
@@ -684,7 +690,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.3 · 2026-12-30'), 'v3.3.3 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.4 · 2026-12-30'), 'v3.3.4 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
