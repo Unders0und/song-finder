@@ -761,6 +761,13 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(JSON.stringify(app.END_SECTIONS.map(x => [x.key, x.def])) ===
      JSON.stringify([['new', true], ['library', false], ['reference', false]]),
     'end cards: New all-selected default, Library/Reference unselected');
+  ok(appSrc.includes('syncReferenceSection') &&
+     appSrc.includes('sec.ids = [...new Set(J().referenceIds)]') &&
+     !appSrc.includes("dealEndIds('reference'") &&
+     !appSrc.includes('filled to 8 with closest') &&
+     appSrc.includes("if (key === 'reference') return;") &&
+     appSrc.includes("key === 'reference' ? '' :"),
+    'v3.3.17 Reference card exactly picked seeds: no filler deal, no replace/regenerate');
   ok(appSrc.includes('state.recByLens') &&
      appSrc.includes('function statementsChanged() { dealShelf(); save(); }'),
     'bottom recs frozen per lens; statements do not redeal');

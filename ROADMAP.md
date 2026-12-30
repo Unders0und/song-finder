@@ -96,7 +96,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - **Remove vs replace buttons** (Andrew, 2026-12-30) — revisit whether
   magic-card rows need both remove and replace buttons. Parked.
 
-- **v3.3.16 verdict pending** (Andrew, 2026-12-30): centered lens
+- **v3.3.17 verdict pending** (Andrew, 2026-12-30): Reference
+  card only picked seeds, no filler. Plus v3.3.16 (Andrew, 2026-12-30): centered lens
   travel restored (next approaches camera, current leaves,
   pass-through, endless wrap, no flicker); v3.3.15 portal return,
   ring graying, ALL == New, playlist body swipe, portal energy,

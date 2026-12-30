@@ -1106,7 +1106,10 @@ function portalCharge(counts) {
 }
 /* Final stacked magic cards (v3.3.0): section order + selection
    defaults. New for you front, ALL selected; More from your
-   library and Reference unselected candidates. 8 per card. */
+   library unselected candidates. 8 per card. Reference
+   (v3.3.17, Andrew: "only my picked references") shows exactly
+   the picked seeds, however many there are — never padded with
+   closest-candidate filler. Unselected by default. */
 const END_SECTIONS = [
   { key: 'new', name: 'New for you', short: 'New', def: true },
   { key: 'library', name: 'More from your library', short: 'Library', def: false },
@@ -1710,9 +1713,9 @@ if (typeof document !== 'undefined') {
   function statementsChanged() { dealShelf(); save(); }
   /* ---- final stacked magic cards (v3.3.0) ----
      New for you (full journey, 8, ALL selected by default) /
-     More from your library (8, unselected) / Reference (8,
-     unselected candidates). PLAYLIST = collected selected across
-     sections; J().finalIds is that playlist, order preserved. */
+     More from your library (8, unselected) / Reference (exactly
+     the picked seeds, unselected). PLAYLIST = collected selected
+     across sections; J().finalIds is that playlist, order kept. */
   function syncFinalFromSections() {
     if (!state.endSections) return;
     const selected = new Set();
@@ -1756,8 +1759,18 @@ if (typeof document !== 'undefined') {
     J().seenRec = [...new Set([...J().seenRec, ...ids])];
     return ids;
   }
+  /* Reference card = referenceIds, exactly (v3.3.17). Re-syncing
+     also drops any filler an older build dealt into the card. */
+  function syncReferenceSection() {
+    if (!state.endSections || !state.endSections.reference) return;
+    const sec = state.endSections.reference;
+    sec.ids = [...new Set(J().referenceIds)];
+    sec.selected = sec.selected.filter(id => sec.ids.includes(id));
+  }
   function ensureEndSections(fromSaved) {
-    if (state.endSections) { syncFinalFromSections(); return; }
+    if (state.endSections) {
+      syncReferenceSection(); syncFinalFromSections(); return;
+    }
     const finalSet = new Set(J().finalIds);
     const used = new Set();
     const sections = {};
@@ -1784,12 +1797,10 @@ if (typeof document !== 'undefined') {
     libIds.forEach(id => used.add(id));
     sections.library = { ids: libIds,
       selected: libIds.filter(id => finalSet.has(id)) };
-    /* Reference: the seeds themselves (all of them if more than 8),
-       filled to 8 with closest library candidates. Unselected. */
-    const refIds = [...J().referenceIds];
+    /* Reference: exactly the picked seeds (0..many), no filler.
+       Unselected unless already in the final playlist. */
+    const refIds = [...new Set(J().referenceIds)];
     refIds.forEach(id => used.add(id));
-    if (refIds.length < 8)
-      refIds.push(...dealEndIds('reference', 8 - refIds.length, [...used]));
     sections.reference = { ids: refIds,
       selected: refIds.filter(id => finalSet.has(id)) };
     state.endSections = sections;
@@ -1813,9 +1824,9 @@ if (typeof document !== 'undefined') {
       .flatMap(x => state.endSections[x.key].ids);
     let ids;
     if (key === 'reference') {
-      ids = [...J().referenceIds];
-      if (ids.length < 8) ids.push(...dealEndIds(key, 8 - ids.length,
-        [...others, ...ids]));
+      /* No regenerate for Reference (button hidden): the card is
+         his picks; resync exactly, back to unselected default. */
+      ids = [...new Set(J().referenceIds)];
     } else {
       ids = dealEndIds(key, 8, others);
     }
@@ -1825,6 +1836,8 @@ if (typeof document !== 'undefined') {
     save();
   }
   function replaceEndOne(key, id) {
+    /* Reference rows are his picks — never replaced with a deal. */
+    if (key === 'reference') return;
     ensureEndSections();
     const sec = state.endSections[key];
     const idx = sec.ids.indexOf(id);
@@ -2586,8 +2599,8 @@ if (typeof document !== 'undefined') {
         <button class="mact" data-act="playSelected"
           ${playerAttrs(t, { from: 'end-' + key, mode: 'final', listIds: sec.ids })}
           aria-label="Play ${esc(t.title)}">▶ Play</button>
-        <button class="mact" data-act="endReplace" data-id="${t.id}" data-section="${key}"
-          aria-label="Replace ${esc(t.title)}">↻ Replace</button>
+        ${key === 'reference' ? '' : `<button class="mact" data-act="endReplace" data-id="${t.id}" data-section="${key}"
+          aria-label="Replace ${esc(t.title)}">↻ Replace</button>`}
         <button class="mact" data-act="endRemove" data-id="${t.id}" data-section="${key}"
           aria-label="Remove ${esc(t.title)}">✕ Remove</button>
       </span>
@@ -2603,8 +2616,8 @@ if (typeof document !== 'undefined') {
         aria-label="${esc(def.name)}">
       <span class="mtab" aria-hidden="true">${esc(def.short)} · ${n}/${total}</span>
       <div class="mhead"><h3>${esc(def.name)} · ${n}/${total}</h3>
-        <button data-act="endSelectAll" data-section="${key}">${n === total && n ? 'Clear' : 'Select all'}</button>
-        <button data-act="endRegen" data-section="${key}" aria-label="Regenerate ${esc(def.name)}">↻</button>
+        <button data-act="endSelectAll" data-section="${key}" ${total ? '' : 'disabled'}>${n === total && n ? 'Clear' : 'Select all'}</button>
+        ${key === 'reference' ? '' : `<button data-act="endRegen" data-section="${key}" aria-label="Regenerate ${esc(def.name)}">↻</button>`}
       </div>
       <div class="mrows">${sec.ids.map(id => byId.get(id)).filter(Boolean)
         .map(t => endRow(t, key)).join('') || '<p class="muted">—</p>'}</div>
@@ -3288,10 +3301,9 @@ if (typeof document !== 'undefined') {
     if (on) {
       delete J().kicked[id];
       state.lastPickId = id;
-      if (state.endSections &&
-          !state.endSections.reference.ids.includes(id))
-        state.endSections.reference.ids.push(id);
     }
+    /* Card mirrors the seeds exactly, seed and unseed alike. */
+    syncReferenceSection();
     return on ? 'Reference ✓' : 'Reference —';
   }
   function kickSheet(id, from) {
@@ -3339,8 +3351,11 @@ if (typeof document !== 'undefined') {
     state.recIds = state.recByLens[state.recLens] || state.recIds;
     if (state.endSections) {
       END_SECTIONS.forEach(({ key }) => {
-        if (state.endSections[key].ids.includes(id)) replaceEndOne(key, id);
+        if (key !== 'reference' &&
+            state.endSections[key].ids.includes(id))
+          replaceEndOne(key, id);
       });
+      syncReferenceSection();
       syncFinalFromSections();
     }
     if (state.lastPickId === id) state.lastPickId = '';
@@ -4134,6 +4149,13 @@ if (typeof document !== 'undefined') {
       const sec = state.endSections[el.dataset.section];
       sec.ids = sec.ids.filter(x => x !== el.dataset.id);
       sec.selected = sec.selected.filter(x => x !== el.dataset.id);
+      /* Removing a Reference row unseeds it (and drops it from
+         the playlist selection with the row). */
+      if (el.dataset.section === 'reference') {
+        J().referenceIds = J().referenceIds
+          .filter(x => x !== el.dataset.id);
+        J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
+      }
       /* Removing from New removes from ALL too — one set. */
       if (el.dataset.section === 'new') {
         J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);

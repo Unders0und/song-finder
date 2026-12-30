@@ -572,6 +572,11 @@ ok(document.querySelectorAll('.mcard[data-s="library"] .mrow.sel').length === 0,
   'Library unselected by default');
 ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 0,
   'Reference unselected by default');
+ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 1 &&
+   document.querySelector('.mcard[data-s="reference"] .mhead h3')
+     .textContent.includes('0/1') &&
+   !document.querySelector('.mcard[data-s="reference"] [data-act="endRegen"]'),
+  'v3.3.17 Reference = only picked seed (1 row, no filler, no regenerate)');
 ok(document.querySelector('.mcard[data-pos="1"] .mtab') &&
    document.querySelector('.mcard[data-pos="2"] .mtab'),
   'behind cards show name tabs');
@@ -614,6 +619,20 @@ click('.mcard[data-s="new"] [data-act="endRegen"]');
 ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8 &&
    document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
   'regenerate resets New to 8 all selected');
+// Reference remove unseeds; empty card stays empty (no filler deal)
+click('.mcard[data-s="reference"] [data-act="endSelect"]');
+ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 1,
+  'reference individual select');
+click('.mcard[data-s="reference"] .mrow .trowMain');
+ok(document.querySelector('.mcard[data-s="reference"] .mrow.hl [data-act="endRemove"]') &&
+   !document.querySelector('.mcard[data-s="reference"] [data-act="endReplace"]'),
+  'reference row reveals Play/Remove only, no Replace');
+click('.mcard[data-s="reference"] [data-act="endRemove"]');
+ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 0 &&
+   document.querySelector('.mcard[data-s="reference"] .mhead h3')
+     .textContent.includes('0/0') &&
+   document.querySelector('.mcard[data-s="reference"] [data-act="endSelectAll"]').disabled,
+  'v3.3.17 reference remove unseeds, card empty 0/0, select-all disabled');
 // cycle via dots
 click('[data-act="endCycle"]');
 ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'library',
@@ -799,7 +818,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.16 · 2026-12-30'), 'v3.3.16 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.17 · 2026-12-30'), 'v3.3.17 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

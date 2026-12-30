@@ -880,3 +880,16 @@ Andrew's on-phone verdict on feel still pending.
   fixed 0; continue pass-through Name candidate; snap Name;
   -560px long hold all six lenses visible. Tests logic 1,523 +
   DOM 237, 0 failures.
+
+## v3.3.17 Reference = only picked seeds (Andrew, 2026-12-30, shipped)
+
+- Andrew noticed the Reference magic card prefilled with songs he
+  did not pick: it was padded to 8 with closest library
+  candidates. His call: "only my picked references."
+- Reference card now shows exactly referenceIds (0..many),
+  unselected by default; counts/charge/threads handle <8 (0/0
+  select-all disabled). No regenerate or Replace on Reference
+  (meaningless for his own picks); Remove unseeds and drops the
+  row from playlist selection. Seeding/unseeding/kicking re-syncs
+  the card exactly, dropping any older filler.
+- Evidence audit/phone-v3317: 2 picked references -> 2 rows.

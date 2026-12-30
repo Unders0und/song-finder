@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.16 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.17 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -157,12 +157,14 @@ vibe or genre / never / just deal another).
 **New for you** front (8, all selected by default, violet; same
 full-journey context as the ALL lens),
 **More from your library** behind (8, unselected, teal),
-**Reference** behind (8 candidates, unselected, amber) — name tabs
-exposed on the right, swipe (touch or mouse) cycles, interiors
-scroll, select all/clear, individual select, tap a row to
-reveal Play/Replace/Remove (small select indicator, titles get
-the room),
-regenerate resets a section to its defaults. One magic thread per
+**Reference** behind (exactly the picked reference seeds,
+however many, unselected, amber — never padded with filler
+candidates; no regenerate/replace there, Remove unseeds) — name
+tabs exposed on the right, swipe (touch or mouse) cycles,
+interiors scroll, select all/clear, individual select, tap a row
+to reveal Play/Replace/Remove (Reference: Play/Remove; small
+select indicator, titles get the room), regenerate resets
+New/Library to defaults. One magic thread per
 card in its color, front highlighted, behind dimmed by level,
 connected at the card's angle including mid-drag; magic dots
 top-right follow the front card. Swipe down (or interior overscroll)
