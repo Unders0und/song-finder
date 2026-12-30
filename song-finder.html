@@ -1036,14 +1036,27 @@ animation:portalSwirlRev 14s linear infinite}
 .portalEnergy,.portalEnergy::after{animation:none}}
 /* Endless lens track duplicates + snap without flicker: ghost
    copies one cycle to each side, animations hold their first
-   frame (fill both) and never dip opacity at snap. */
+   frame and never dip opacity at snap. v3.3.16 root-cause fix:
+   fill-mode BACKWARDS only, never both/forwards — a forwards
+   fill kept the snap keyframe transform applied forever, and
+   CSS animations override inline styles, so centered-mode
+   finger-follow transforms were silently ignored and swiping
+   only changed the highlight like rest mode (Andrew). While
+   dragging, snap animations are cancelled outright so the
+   next lens travels toward the camera and the current one
+   leaves to the other side under the finger. */
 .lensPill.lensGhost{pointer-events:none}
 .lensPill.screwedFilter{transform:translateX(calc(-50% + var(--slotX,0px) + var(--lensDrag)))}
 .lensPill.screwedFilter.screwIn,
 .lensPill.sideFilter.unscrewOut,
 .lensPill.sideFilter.carouselMove,
 .lensBar.revealed .lensPill.revealMove,
-.allTrackLabel.allLabelMove{animation-fill-mode:both;will-change:transform}
+.allTrackLabel.allLabelMove{animation-fill-mode:backwards;will-change:transform}
+.lensBar.lensDragging .lensPill.screwIn,
+.lensBar.lensDragging .lensPill.unscrewOut,
+.lensBar.lensDragging .lensPill.carouselMove,
+.lensBar.lensDragging .lensPill.revealMove,
+.lensBar.lensDragging .allTrackLabel.allLabelMove{animation:none}
 @keyframes filterScrewIn{
 0%{transform:translateX(calc(-50% + var(--fromDelta,0px)));opacity:1}
 100%{transform:translateX(-50%);opacity:1}}
@@ -1069,7 +1082,7 @@ to{transform:translateX(var(--lensDrag))}}
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.3.15 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.16 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>

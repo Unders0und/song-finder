@@ -799,7 +799,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.15 · 2026-12-30'), 'v3.3.15 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.16 · 2026-12-30'), 'v3.3.16 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

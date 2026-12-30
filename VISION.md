@@ -855,3 +855,28 @@ Andrew's on-phone verdict on feel still pending.
   center card copy fades after the fly-in.
 - Navigation: Discover song, Build a playlist, Discover and
   Label buttons removed.
+
+## v3.3.16 urgent lens-switching fix (Andrew, 2026-12-30, shipped)
+
+- Andrew: recommendations lens switching broke in v3.3.15 — it
+  only changed highlights like rest mode; next lens did not come
+  toward the camera and current did not leave to the other side.
+- Root cause: v3.3.15 snap animations used
+  `animation-fill-mode: both`. The forwards fill kept the final
+  snap keyframe transform applied after the animation ended, and
+  CSS animations override inline styles, so centered-mode
+  finger-follow transforms in setLensDragX were silently ignored.
+  Rest mode looked correct because highlight-only is its design.
+- Fix: fill-mode backwards only (first frame held, no forwards
+  lock), and snap animations cancel while dragging. Rest/revealed
+  swipe still highlights only and release locks in centered;
+  centered swipe travels continuously — next filter approaches
+  the camera from the front, current leaves the other side,
+  candidate passes through, release snaps nearest, endless ghost
+  cycle wraps, no flicker.
+- Evidence audit/phone-v3316 (412x915 + 390x844): rest hold
+  centers unmoved highlight Vibes; lock-in centered; centered
+  half-drag Vibes center -43 / Genre +43 front z15, Journey
+  fixed 0; continue pass-through Name candidate; snap Name;
+  -560px long hold all six lenses visible. Tests logic 1,523 +
+  DOM 237, 0 failures.

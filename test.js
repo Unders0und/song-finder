@@ -853,6 +853,15 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        !appSrc.includes("['label', 'Label'"),
       'v3.3.15 portal energy/transient art, return panel, endless ghosts, playlist overscroll, Navigation cleaned');
   }
+  {
+    const cssSrc = fs.readFileSync(__dirname + '/styles.css', 'utf8');
+    ok(!cssSrc.includes('animation-fill-mode:both') &&
+       !cssSrc.includes('animation-fill-mode:forwards') &&
+       cssSrc.includes('animation-fill-mode:backwards') &&
+       cssSrc.includes('.lensBar.lensDragging .lensPill.screwIn') &&
+       cssSrc.includes('.lensBar.lensDragging .lensPill.carouselMove'),
+      'v3.3.16 centered lens drag: no forwards fill overriding finger-follow transforms');
+  }
   ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
      appSrc.includes('peekHead') && !appSrc.includes('plThreads') &&
      !appSrc.includes('class="peek"') &&

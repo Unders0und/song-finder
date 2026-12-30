@@ -96,7 +96,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - **Remove vs replace buttons** (Andrew, 2026-12-30) — revisit whether
   magic-card rows need both remove and replace buttons. Parked.
 
-- **v3.3.15 verdict pending** (Andrew, 2026-12-30): portal return
-  panel, filter ring graying, ALL == New for you sync, endless
-  lens hold + snap feel, playlist body swipe-up, portal energy
-  flow, Navigation cleanup.
+- **v3.3.16 verdict pending** (Andrew, 2026-12-30): centered lens
+  travel restored (next approaches camera, current leaves,
+  pass-through, endless wrap, no flicker); v3.3.15 portal return,
+  ring graying, ALL == New, playlist body swipe, portal energy,
+  Navigation cleanup still to judge.
