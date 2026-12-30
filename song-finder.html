@@ -7,7 +7,7 @@
 <title>Active Listening</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20">
 <style>
-/* Active Listening v3.1.4 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.5 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -159,6 +159,11 @@ border-top:1px solid var(--border);padding:8px 12px calc(8px + env(safe-area-ins
 .mainNav button{flex:1;border:1px solid var(--border);background:var(--surface);
 border-radius:999px;min-height:52px;font-size:15px;min-width:0;font-weight:750;color:var(--muted)}
 .mainNav button.on{background:#f2f2f0;color:#111;border-color:#f2f2f0}
+.mainNav .navPortal{flex:0 0 68px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.mainNav .navPortal img{width:40px;height:40px;border-radius:50%;
+box-shadow:0 0 26px rgba(200,210,230,.28)}
+.mainNav .navPortal.on{background:var(--surface2);border-color:var(--text)}
+.mainNav .navPortal.on img{box-shadow:0 0 40px rgba(220,230,250,.6)}
 .sheetWrap{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:50;
 display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface2);border:1px solid var(--border2);border-radius:22px 22px 0 0;
@@ -259,40 +264,43 @@ box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .recSub{margin:2px 0 0}
 .portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
 display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
-.portalBtn[aria-pressed="true"] .portalLogo{box-shadow:0 0 44px rgba(220,230,250,.65)}
-.cleanHead{justify-content:center;min-height:52px}
-body.cleanMode .wrap{padding-top:8px}
-/* Snappy halves (v3.1.3). Before: snap existed only in clean mode,
-   proximity on html:has(...), and overflow-x:hidden on .wrap silently
-   made .wrap the snap areas' scroll container — a box that never
-   scrolls — so nothing ever snapped on the page. Now the page is the
-   scroll container, every journey tab (clean AND normal) has two
-   viewport-filling halves, and one swipe settles on the next half:
-   snap-stop:always so a fling can't skip past recommendations, and
-   proximity (not mandatory) so a tall top half — Song's 9 cards +
-   search/tabs, long Vibes/Genre chip lists, Liked/Playlists layers —
-   can still rest mid-way to reach its deal button instead of being
-   trapped between two snap points. scroll-padding keeps the snapped
-   half clear of the wrap padding. No bottom scroll-padding: it
-   shrinks the snapport, turning each half into a tall snap area with
-   a resting range past its start (flings landed 84px beyond the
-   recommendations). The rec half's own bottom padding + flex deal
-   button keep its deal button above the fixed bottom nav instead. */
-html.snapJourney{scroll-snap-type:y proximity;scroll-padding-top:16px}
-html.snapJourney.snapClean{scroll-padding-top:8px}
-body.journeyMode .snapTop,body.journeyMode .snapRecs{
+.portalBtn:active .portalLogo{box-shadow:0 0 44px rgba(220,230,250,.65)}
+/* Three snap layers (v3.1.5, Andrew): layer 0 reveals everything
+   (back, portal, tabs, search); layer 1 is the screenshot screen —
+   layers pill + 9 cards + deal comfortably in sight above the bottom
+   nav; layer 2 is recommendations. Scroll up to reveal, down layer
+   by layer; nothing is hidden, the portal just returns to the top.
+   Page is the scroll container (.wrap must not become one).
+   Mandatory + snap-stop:always: a fling settles exactly on the next
+   layer and cannot skip one; tall layer-1 content (Liked/Playlists
+   lists, Vibes/Genre chips) is a taller-than-viewport snap area,
+   so it can still rest mid-way while it fills the snapport. Layer height =
+   viewport minus bottom nav (69px + safe-area) minus the 8px
+   scroll-padding, so a snapped layer fits exactly above the nav.
+   No bottom scroll-padding (it shrinks the snapport). */
+html.snapJourney{scroll-snap-type:y mandatory;scroll-padding-top:8px}
+body.journeyMode .snapLayer,body.journeyMode .snapRecs{
 scroll-snap-align:start;scroll-snap-stop:always;
 display:flex;flex-direction:column}
-body.journeyMode .snapTop{min-height:calc(100dvh - 16px);padding-bottom:20px}
-body.cleanMode .snapTop{min-height:calc(100dvh - 8px);
-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-body.journeyMode .snapRecs{margin-top:0;min-height:calc(100dvh - 16px);
-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-body.cleanMode .snapRecs{min-height:calc(100dvh - 8px)}
-body.journeyMode .snapTop>.dealBtn,body.journeyMode .snapRecs>.dealBtn{
-margin-top:auto}
-body.journeyMode .snapTop .grid,body.journeyMode .snapRecs .grid{
-margin-bottom:12px}
+body.journeyMode .snapLayer0{padding-bottom:2px}
+body.journeyMode .snapLayer0 .muted{margin:8px 2px 0}
+body.journeyMode .snapLayer1,body.journeyMode .snapRecs{
+min-height:calc(100dvh - 77px - env(safe-area-inset-bottom))}
+body.journeyMode .snapLayer1 .seg.wide{margin:0 0 10px;flex:none}
+body.journeyMode .snapRecs{margin-top:0;border-top:0;padding-top:8px}
+body.journeyMode .snapLayer1>.dealBtn,body.journeyMode .snapRecs>.dealBtn{
+margin-top:auto;flex:none}
+/* 3x3 grid fills its layer exactly: rows share the leftover height,
+   art flexes instead of forcing square overflow on short screens. */
+.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr));
+margin-bottom:10px}
+.gridFit .cardWrap{min-height:0}
+.gridFit .cardArt{flex:1;min-height:0;aspect-ratio:auto}
+.gridFit .cardArt img{object-fit:contain}
+@media (min-height:800px){.gridFit .card{padding:8px;gap:4px}
+.gridFit .cardTitle{font-size:14.5px}.gridFit .cardArtist{font-size:13px}
+.gridFit .cardMeta{font-size:12px}}
+.cardMeta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* Final playlist area: bigger collapse headers, self-contained scrolls */
 .endSection{border:1px solid var(--border);border-radius:18px;background:var(--surface);
 padding:10px;margin:14px 0}
@@ -328,10 +336,12 @@ text-decoration:none;color:var(--text)}
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
   Journeys, saved playlists, fed art and listen-later live on this device — please don't clear site data.<br>
-  Active Listening v3.1.4 · 2026-12-29</p>
+  Active Listening v3.1.5 · 2026-12-29</p>
 </div>
 <nav class="mainNav" aria-label="Main">
-  <button data-main="library" aria-selected="true">Library</button>
+  <button data-main="library" aria-selected="false">Library</button>
+  <button data-main="build" class="navPortal" aria-selected="true"
+    aria-label="Build a playlist"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20" alt="" width="40" height="40"></button>
   <button data-main="navigation" aria-selected="false">Navigation</button>
 </nav>
 <script>
@@ -1258,10 +1268,13 @@ function spotifyEmbedUrl(id, autoplay) {
 }
 function spotifyTrackUri(id) { return 'spotify:track:' + id; }
 /* Card tap state machine (Andrew, exact, 2026-12-29):
-   tap unliked card = Like (no buttons);
-   tap already-liked card = show buttons;
-   tap card while buttons visible = undo Like (buttons hide). */
-function cardTapAction(liked, buttonsVisible) {
+   reference/library cards: tap unliked = Like (no buttons);
+   tap already-liked = show buttons;
+   tap while buttons visible = undo Like (buttons hide).
+   Recommendation cards never auto-like (v3.1.5): tap always opens
+   the buttons; tap again dismisses them without liking/unliking. */
+function cardTapAction(liked, buttonsVisible, isRecommendation) {
+  if (isRecommendation) return buttonsVisible ? 'dismiss' : 'showButtons';
   if (buttonsVisible) return 'unlike';
   return liked ? 'showButtons' : 'like';
 }
@@ -1350,7 +1363,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cardTapAction };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.4) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.5) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1398,13 +1411,13 @@ if (typeof document !== 'undefined') {
   const J = () => store.journey;
 
   const state = {
-    main: 'library', view: { kind: 'library' }, journeyOpen: false,
+    main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', layer: 'full', songLayer: 'filtered', query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recKey: '', endLib: [], endNew: [],
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     folderFilter: 'all', newFolder: '', newCollection: '',
-    selected: null, cardQuery: '', clean: false,
+    selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
     endOpen: { reference: false, new: true, library: true },
@@ -1588,8 +1601,8 @@ if (typeof document !== 'undefined') {
     const ctx = ctxFor(state.tab);
     const pool = recommendPool(tracks, ctx, 'new', J(), state.shelfIds)
       .filter(t => !store.neverIds.includes(t.id));
-    let dealt = dealRanked(pool, J().seenRec, 6);
-    if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 6); }
+    let dealt = dealRanked(pool, J().seenRec, 9);
+    if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 9); }
     state.recIds = dealt.map(t => t.id);
     state.recKey = key;
     J().seenRec = [...new Set([...J().seenRec, ...state.recIds])];
@@ -1774,7 +1787,8 @@ if (typeof document !== 'undefined') {
     return `<section class="recs snapRecs" id="recSection">
       <div class="recHead">
         <div><h3>Recommendations</h3>
-        <p class="muted small recSub">New for you — not in your liked songs or any of your playlists.</p></div>
+        <p class="muted small recSub">New for you — not in your liked songs or any of your playlists.
+        Tap a card for Like / Kick / Later / Play — nothing is added until you tap Like.</p></div>
         <div class="seg" role="tablist" aria-label="Recommendation layer">
           <button data-act="layer" data-id="full" aria-selected="${state.layer === 'full'}"
             class="${state.layer === 'full' ? 'on' : ''}">Full journey</button>
@@ -1782,7 +1796,7 @@ if (typeof document !== 'undefined') {
             class="${state.layer === 'tab' ? 'on' : ''}">This tab only</button>
         </div>
       </div>
-      <div class="grid">${cards || '<p class="muted">Nothing fresh to deal — try stating less, or deal again.</p>'}</div>
+      <div class="grid gridFit">${cards || '<p class="muted">Nothing fresh to deal — try stating less, or deal again.</p>'}</div>
       <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
     </section>`;
   }
@@ -2039,21 +2053,21 @@ if (typeof document !== 'undefined') {
     ['name', 'Name'], ['image', 'Image']];
   function journeyView() {
     ensureDeals();
-    const tabBody = { song: songTab, vibes: vibesTab, genre: genreTab,
+    const tabBody = { song: () => '', vibes: vibesTab, genre: genreTab,
       name: nameTab, image: imageTab }[state.tab]();
-    const portalBtn = `<button class="portalBtn" data-act="toggleClean"
-        aria-pressed="${state.clean}"
-        aria-label="${state.clean ? 'Show journey options' : 'Clean view — hide journey options'}">
+    const portalBtn = `<button class="portalBtn" data-act="portalTop"
+        aria-label="Portal — back to the top layer">
         <img class="portalLogo" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20" alt="" width="40" height="40"></button>`;
-    /* Head + tabs live INSIDE the top snap section (v3.1.3): the top
-       half's snap position is the page top, not a point below the
-       tabs, and the bottom half snaps cleanly under it. */
-    if (state.clean) {
-      return `<div id="journeyBody"><section class="snapTop">
-        <div class="journeyHead cleanHead">${portalBtn}</div>${tabBody}
-        </section>${recSection()}</div>`;
-    }
-    return `<div id="journeyBody"><section class="snapTop">
+    /* Three snap layers (v3.1.5, Andrew): layer 0 reveals everything
+       (back, portal, tabs, search), layer 1 is the screenshot screen
+       (layers pill + 9 cards + deal, comfortably in sight), layer 2
+       is recommendations. Scroll up to reveal, scroll down layer by
+       layer — nothing is hidden anymore, so the portal no longer
+       toggles a clean mode; it just returns to the top layer. */
+    const parts = state.tab === 'song' ? songTabParts()
+      : { head: '', main: tabBody };
+    return `<div id="journeyBody">
+      <section class="snapLayer snapLayer0" aria-label="Journey options">
       <div class="journeyHead">
         <button class="backBtn" data-act="closeJourney">‹ Navigation</button>
         ${portalBtn}
@@ -2063,9 +2077,11 @@ if (typeof document !== 'undefined') {
         ${TABS.map(([k, label]) => `<button role="tab" data-act="tab" data-id="${k}"
           aria-selected="${state.tab === k}" class="${state.tab === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      ${tabBody}</section>${recSection()}</div>`;
+      ${parts.head}</section>
+      <section class="snapLayer snapLayer1">${parts.main}</section>
+      ${recSection()}</div>`;
   }
-  function songTab() {
+  function songTabParts() {
     const q = norm(state.query);
     let top = '';
     if (q) {
@@ -2074,7 +2090,7 @@ if (typeof document !== 'undefined') {
         songCard(t, { index: i, from: 'search', listIds: results.map(x => x.id) })).join('')
         || '<p class="muted">No library songs match.</p>'}</div>`;
     } else if (state.songLayer === 'filtered') {
-      top = `<div class="grid">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
+      top = `<div class="grid gridFit">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
         .map((t, i) => songCard(t, { index: i, from: 'shelf', listIds: state.shelfIds })).join('')}</div>
         <button class="dealBtn" data-act="dealShelf">↻ Deal more from my library</button>`;
     } else if (state.songLayer === 'liked') {
@@ -2089,17 +2105,18 @@ if (typeof document !== 'undefined') {
       top = `<p class="muted">Your whole library — playlists, artists, genres, vibes, collections.</p>
         <button class="btnGhost full" data-act="goLibrary">Open Library</button>`;
     }
-    return `${state.clean ? '' : `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
-        value="${esc(state.query)}" aria-label="Search your library">`}
-      <div class="seg wide" role="tablist" aria-label="Library layers">
+    return {
+      head: `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
+        value="${esc(state.query)}" aria-label="Search your library">
+      <p class="muted small">${state.songLayer === 'filtered' && !q
+        ? 'Your library, filtered by the journey. Tap a card to Like it, tap again for Kick / Later / Play, tap once more to undo. Deal more, no repeats.'
+        : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`,
+      main: `<div class="seg wide" role="tablist" aria-label="Library layers">
         ${[['filtered', 'Filtered'], ['liked', 'Liked, all'], ['playlists', 'Playlists'], ['library', 'Library']]
           .map(([k, label]) => `<button data-act="songLayer" data-id="${k}"
             aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      ${state.clean ? '' : `<p class="muted small">${state.songLayer === 'filtered' && !q
-        ? 'Your library, filtered by the journey. Tap a card to Like it, tap again for Kick / Later / Play, tap once more to undo. Deal more, no repeats.'
-        : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`}
-      ${top}`;
+      ${top}` };
   }
   /* Song tab → Playlists → tap a playlist: its tracklist opens inside
      the journey (v3.1.1; before, the tap went to a Library view that
@@ -2157,8 +2174,8 @@ if (typeof document !== 'undefined') {
       return `<h3 class="sec">${esc(branch)}</h3><div class="chipRow">
         ${shown.map(g => chip(g, J().genres, 'genre')).join('')}</div>`;
     }).join('');
-    return `${state.clean ? '' : `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
-        value="${esc(state.genreQuery)}" aria-label="Search genres">`}
+    return `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
+        value="${esc(state.genreQuery)}" aria-label="Search genres">
       <p class="muted small">Tap for YES · hold for NO. Close genres gather around every tap.</p>
       ${closeBlocks}${branches}
       <h3 class="sec">Country</h3><div class="chipRow">
@@ -2344,18 +2361,16 @@ if (typeof document !== 'undefined') {
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet();
     renderPlayer();
     document.querySelectorAll('.mainNav button').forEach(b => {
-      const on = b.dataset.main === state.main && !state.journeyOpen;
+      const on = b.dataset.main === 'build' ? state.journeyOpen
+        : b.dataset.main === state.main && !state.journeyOpen;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on);
     });
-    document.body.classList.toggle('cleanMode', !!(state.clean && state.journeyOpen && state.view.kind !== 'end'));
-    /* Snap halves (v3.1.3): the page itself is the scroll container,
-       so snap classes go on <html>. Journey tabs with a top/bottom
-       half snap; the journey end and Library/Navigation never do. */
+    /* Three snap layers (v3.1.5): the page itself is the scroll
+       container, so the snap class goes on <html>. Journey tabs snap
+       layer by layer; the journey end and Library/Navigation never do. */
     const snapJourney = !!(state.journeyOpen && state.view.kind !== 'end');
     document.documentElement.classList.toggle('snapJourney', snapJourney);
-    document.documentElement.classList.toggle('snapClean',
-      snapJourney && !!state.clean);
     document.body.classList.toggle('journeyMode', snapJourney);
     document.body.dataset.journeyTab = snapJourney ? state.tab : '';
     hydrateArt();
@@ -2373,13 +2388,20 @@ if (typeof document !== 'undefined') {
     render(false);
     window.scrollTo(0, 0);
   }
+  function scrollToLayer1() {
+    const el = document.querySelector('.snapLayer1');
+    if (el) window.scrollTo(0,
+      el.getBoundingClientRect().top + window.scrollY - 8);
+  }
   function openJourney(tab) {
     state.journeyOpen = true;
     state.view = { kind: 'journey' };
     if (tab) state.tab = tab;
     ensureDeals();
     render(false);
-    window.scrollTo(0, 0);
+    /* Land on layer 1 (the screenshot screen); scroll up reveals
+       layer 0, scroll down snaps to recommendations. */
+    scrollToLayer1();
   }
   function askConfirm(title, body, label, fn) {
     state.confirm = { title, body, label, fn };
@@ -2945,20 +2967,26 @@ if (typeof document !== 'undefined') {
       p.panel = ''; save();
       if (!state.player) { notice(p.status); state.selected = null; }
       render(true); },
-    /* Exact tap cycle: tap = Like; tap already-liked = buttons;
-       tap while buttons visible = undo Like. */
+    /* Exact tap cycle (reference/library): tap = Like; tap
+       already-liked = buttons; tap while buttons visible = undo.
+       Recommendations (context 'rec') never auto-like: tap always
+       opens the buttons, tap again dismisses without liking. */
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
       const mode = el.dataset.mode;
       const buttonsVisible = !!(state.selected && state.selected.id === id &&
         state.selected.context === context);
-      const act = cardTapAction(isLikedId(id, mode), buttonsVisible);
+      const act = cardTapAction(isLikedId(id, mode), buttonsVisible,
+        context === 'rec');
       state.cardQuery = '';
       if (act === 'like') {
         const status = setLiked(id, mode, true);
         state.selected = null;
         save(); if (state.journeyOpen) dealRecs();
         notice(status + ' · tap again for Kick / Later / Play');
+        render(true);
+      } else if (act === 'dismiss') {
+        state.selected = null;
         render(true);
       } else if (act === 'unlike') {
         const status = setLiked(id, mode, false);
@@ -2977,7 +3005,8 @@ if (typeof document !== 'undefined') {
       openPlayer(el.dataset.id, el.dataset.context,
         el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)); },
     cardLike: () => { const p = state.selected; if (!p) return;
-      /* Buttons only show on a liked card, so Like here unlikes. */
+      /* Like button toggles: on reference cards buttons only show
+         when liked (so it unlikes); on recommendations it likes. */
       const status = setLiked(p.id, p.mode, !isLikedId(p.id, p.mode));
       save(); if (state.journeyOpen) dealRecs();
       notice(status); state.selected = null; render(true); },
@@ -2985,8 +3014,7 @@ if (typeof document !== 'undefined') {
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     cardLater: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
-    toggleClean: () => { state.clean = !state.clean; render(true);
-      if (state.clean) window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    portalTop: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
     endHeader: el => { const k = el.dataset.id;
       state.endOpen[k] = !state.endOpen[k]; render(true); },
     endToggle: el => { J().finalIds = toggleInList(J().finalIds, el.dataset.id);
@@ -3317,7 +3345,7 @@ if (typeof document !== 'undefined') {
       'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
       'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
-      'playerBackdrop', 'toggleClean', 'endToggle', 'endHeader',
+      'playerBackdrop', 'portalTop', 'endToggle', 'endHeader',
       'refreshEndOne', 'refreshEnd', 'playerRetryEmbed', 'dealSongPlaylist',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !ev.target.closest('.cardWrap, .rowWrap, .sheetWrap') &&
@@ -3327,6 +3355,7 @@ if (typeof document !== 'undefined') {
   });
   document.querySelectorAll('.mainNav button').forEach(b =>
     b.addEventListener('click', () => {
+      if (b.dataset.main === 'build') { openJourney('song'); return; }
       state.journeyOpen = false;
       go({ kind: b.dataset.main }, b.dataset.main);
     }));
@@ -3404,7 +3433,7 @@ if (typeof document !== 'undefined') {
   /* Swipe switches journey tabs. */
   let touchX = null, touchY = null;
   document.addEventListener('touchstart', ev => {
-    if (!state.journeyOpen || state.view.kind === 'end' || state.player || state.clean ||
+    if (!state.journeyOpen || state.view.kind === 'end' || state.player ||
         document.body.classList.contains('dragLock')) return;
     touchX = ev.touches[0].clientX; touchY = ev.touches[0].clientY;
   }, { passive: true });
@@ -3421,6 +3450,7 @@ if (typeof document !== 'undefined') {
   }, { passive: true });
 
   render(false);
+  scrollToLayer1();
 }
 
 </script>

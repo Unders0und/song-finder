@@ -1,4 +1,4 @@
-/* Active Listening v3.1.4 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.5 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -150,6 +150,11 @@ border-top:1px solid var(--border);padding:8px 12px calc(8px + env(safe-area-ins
 .mainNav button{flex:1;border:1px solid var(--border);background:var(--surface);
 border-radius:999px;min-height:52px;font-size:15px;min-width:0;font-weight:750;color:var(--muted)}
 .mainNav button.on{background:#f2f2f0;color:#111;border-color:#f2f2f0}
+.mainNav .navPortal{flex:0 0 68px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.mainNav .navPortal img{width:40px;height:40px;border-radius:50%;
+box-shadow:0 0 26px rgba(200,210,230,.28)}
+.mainNav .navPortal.on{background:var(--surface2);border-color:var(--text)}
+.mainNav .navPortal.on img{box-shadow:0 0 40px rgba(220,230,250,.6)}
 .sheetWrap{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:50;
 display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface2);border:1px solid var(--border2);border-radius:22px 22px 0 0;
@@ -250,40 +255,43 @@ box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .recSub{margin:2px 0 0}
 .portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
 display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
-.portalBtn[aria-pressed="true"] .portalLogo{box-shadow:0 0 44px rgba(220,230,250,.65)}
-.cleanHead{justify-content:center;min-height:52px}
-body.cleanMode .wrap{padding-top:8px}
-/* Snappy halves (v3.1.3). Before: snap existed only in clean mode,
-   proximity on html:has(...), and overflow-x:hidden on .wrap silently
-   made .wrap the snap areas' scroll container — a box that never
-   scrolls — so nothing ever snapped on the page. Now the page is the
-   scroll container, every journey tab (clean AND normal) has two
-   viewport-filling halves, and one swipe settles on the next half:
-   snap-stop:always so a fling can't skip past recommendations, and
-   proximity (not mandatory) so a tall top half — Song's 9 cards +
-   search/tabs, long Vibes/Genre chip lists, Liked/Playlists layers —
-   can still rest mid-way to reach its deal button instead of being
-   trapped between two snap points. scroll-padding keeps the snapped
-   half clear of the wrap padding. No bottom scroll-padding: it
-   shrinks the snapport, turning each half into a tall snap area with
-   a resting range past its start (flings landed 84px beyond the
-   recommendations). The rec half's own bottom padding + flex deal
-   button keep its deal button above the fixed bottom nav instead. */
-html.snapJourney{scroll-snap-type:y proximity;scroll-padding-top:16px}
-html.snapJourney.snapClean{scroll-padding-top:8px}
-body.journeyMode .snapTop,body.journeyMode .snapRecs{
+.portalBtn:active .portalLogo{box-shadow:0 0 44px rgba(220,230,250,.65)}
+/* Three snap layers (v3.1.5, Andrew): layer 0 reveals everything
+   (back, portal, tabs, search); layer 1 is the screenshot screen —
+   layers pill + 9 cards + deal comfortably in sight above the bottom
+   nav; layer 2 is recommendations. Scroll up to reveal, down layer
+   by layer; nothing is hidden, the portal just returns to the top.
+   Page is the scroll container (.wrap must not become one).
+   Mandatory + snap-stop:always: a fling settles exactly on the next
+   layer and cannot skip one; tall layer-1 content (Liked/Playlists
+   lists, Vibes/Genre chips) is a taller-than-viewport snap area,
+   so it can still rest mid-way while it fills the snapport. Layer height =
+   viewport minus bottom nav (69px + safe-area) minus the 8px
+   scroll-padding, so a snapped layer fits exactly above the nav.
+   No bottom scroll-padding (it shrinks the snapport). */
+html.snapJourney{scroll-snap-type:y mandatory;scroll-padding-top:8px}
+body.journeyMode .snapLayer,body.journeyMode .snapRecs{
 scroll-snap-align:start;scroll-snap-stop:always;
 display:flex;flex-direction:column}
-body.journeyMode .snapTop{min-height:calc(100dvh - 16px);padding-bottom:20px}
-body.cleanMode .snapTop{min-height:calc(100dvh - 8px);
-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-body.journeyMode .snapRecs{margin-top:0;min-height:calc(100dvh - 16px);
-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-body.cleanMode .snapRecs{min-height:calc(100dvh - 8px)}
-body.journeyMode .snapTop>.dealBtn,body.journeyMode .snapRecs>.dealBtn{
-margin-top:auto}
-body.journeyMode .snapTop .grid,body.journeyMode .snapRecs .grid{
-margin-bottom:12px}
+body.journeyMode .snapLayer0{padding-bottom:2px}
+body.journeyMode .snapLayer0 .muted{margin:8px 2px 0}
+body.journeyMode .snapLayer1,body.journeyMode .snapRecs{
+min-height:calc(100dvh - 77px - env(safe-area-inset-bottom))}
+body.journeyMode .snapLayer1 .seg.wide{margin:0 0 10px;flex:none}
+body.journeyMode .snapRecs{margin-top:0;border-top:0;padding-top:8px}
+body.journeyMode .snapLayer1>.dealBtn,body.journeyMode .snapRecs>.dealBtn{
+margin-top:auto;flex:none}
+/* 3x3 grid fills its layer exactly: rows share the leftover height,
+   art flexes instead of forcing square overflow on short screens. */
+.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr));
+margin-bottom:10px}
+.gridFit .cardWrap{min-height:0}
+.gridFit .cardArt{flex:1;min-height:0;aspect-ratio:auto}
+.gridFit .cardArt img{object-fit:contain}
+@media (min-height:800px){.gridFit .card{padding:8px;gap:4px}
+.gridFit .cardTitle{font-size:14.5px}.gridFit .cardArtist{font-size:13px}
+.gridFit .cardMeta{font-size:12px}}
+.cardMeta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* Final playlist area: bigger collapse headers, self-contained scrolls */
 .endSection{border:1px solid var(--border);border-radius:18px;background:var(--surface);
 padding:10px;margin:14px 0}

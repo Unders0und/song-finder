@@ -425,3 +425,12 @@ years in snapshot); real Spotify playlist creation (no auth route).
   apple-touch 180/favicon 16/32/ico) generated in `assets/` locally;
   connector snapshot push is UTF-8-only so binaries are not in the repo —
   served PWA icons are the SVGs.
+- v3.1.5 (2026-12-29): three snap layers — layer 0 reveals everything
+  (back, portal, tabs, search), layer 1 is the screenshot screen
+  (layers pill + 9 cards + deal comfortably in sight), layer 2
+  recommendations (9 dealt, same layout). Nothing hidden; portal
+  returns to top. Recommendation tap never auto-likes: tap always
+  opens Like/Kick/Later/Play, tap again dismisses; Like button likes.
+  Journey-end New list keeps tap-add/untap-remove. Bottom bar:
+  Library | portal logo (Build a playlist) | Navigation; Build is
+  the default view, landing on layer 1.

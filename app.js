@@ -917,10 +917,13 @@ function spotifyEmbedUrl(id, autoplay) {
 }
 function spotifyTrackUri(id) { return 'spotify:track:' + id; }
 /* Card tap state machine (Andrew, exact, 2026-12-29):
-   tap unliked card = Like (no buttons);
-   tap already-liked card = show buttons;
-   tap card while buttons visible = undo Like (buttons hide). */
-function cardTapAction(liked, buttonsVisible) {
+   reference/library cards: tap unliked = Like (no buttons);
+   tap already-liked = show buttons;
+   tap while buttons visible = undo Like (buttons hide).
+   Recommendation cards never auto-like (v3.1.5): tap always opens
+   the buttons; tap again dismisses them without liking/unliking. */
+function cardTapAction(liked, buttonsVisible, isRecommendation) {
+  if (isRecommendation) return buttonsVisible ? 'dismiss' : 'showButtons';
   if (buttonsVisible) return 'unlike';
   return liked ? 'showButtons' : 'like';
 }
@@ -1009,7 +1012,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cardTapAction };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.4) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.5) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1057,13 +1060,13 @@ if (typeof document !== 'undefined') {
   const J = () => store.journey;
 
   const state = {
-    main: 'library', view: { kind: 'library' }, journeyOpen: false,
+    main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', layer: 'full', songLayer: 'filtered', query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recKey: '', endLib: [], endNew: [],
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     folderFilter: 'all', newFolder: '', newCollection: '',
-    selected: null, cardQuery: '', clean: false,
+    selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
     endOpen: { reference: false, new: true, library: true },
@@ -1247,8 +1250,8 @@ if (typeof document !== 'undefined') {
     const ctx = ctxFor(state.tab);
     const pool = recommendPool(tracks, ctx, 'new', J(), state.shelfIds)
       .filter(t => !store.neverIds.includes(t.id));
-    let dealt = dealRanked(pool, J().seenRec, 6);
-    if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 6); }
+    let dealt = dealRanked(pool, J().seenRec, 9);
+    if (!dealt.length) { J().seenRec = []; dealt = dealRanked(pool, [], 9); }
     state.recIds = dealt.map(t => t.id);
     state.recKey = key;
     J().seenRec = [...new Set([...J().seenRec, ...state.recIds])];
@@ -1433,7 +1436,8 @@ if (typeof document !== 'undefined') {
     return `<section class="recs snapRecs" id="recSection">
       <div class="recHead">
         <div><h3>Recommendations</h3>
-        <p class="muted small recSub">New for you — not in your liked songs or any of your playlists.</p></div>
+        <p class="muted small recSub">New for you — not in your liked songs or any of your playlists.
+        Tap a card for Like / Kick / Later / Play — nothing is added until you tap Like.</p></div>
         <div class="seg" role="tablist" aria-label="Recommendation layer">
           <button data-act="layer" data-id="full" aria-selected="${state.layer === 'full'}"
             class="${state.layer === 'full' ? 'on' : ''}">Full journey</button>
@@ -1441,7 +1445,7 @@ if (typeof document !== 'undefined') {
             class="${state.layer === 'tab' ? 'on' : ''}">This tab only</button>
         </div>
       </div>
-      <div class="grid">${cards || '<p class="muted">Nothing fresh to deal — try stating less, or deal again.</p>'}</div>
+      <div class="grid gridFit">${cards || '<p class="muted">Nothing fresh to deal — try stating less, or deal again.</p>'}</div>
       <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
     </section>`;
   }
@@ -1698,21 +1702,21 @@ if (typeof document !== 'undefined') {
     ['name', 'Name'], ['image', 'Image']];
   function journeyView() {
     ensureDeals();
-    const tabBody = { song: songTab, vibes: vibesTab, genre: genreTab,
+    const tabBody = { song: () => '', vibes: vibesTab, genre: genreTab,
       name: nameTab, image: imageTab }[state.tab]();
-    const portalBtn = `<button class="portalBtn" data-act="toggleClean"
-        aria-pressed="${state.clean}"
-        aria-label="${state.clean ? 'Show journey options' : 'Clean view — hide journey options'}">
+    const portalBtn = `<button class="portalBtn" data-act="portalTop"
+        aria-label="Portal — back to the top layer">
         <img class="portalLogo" src="assets/logo-mark.svg" alt="" width="40" height="40"></button>`;
-    /* Head + tabs live INSIDE the top snap section (v3.1.3): the top
-       half's snap position is the page top, not a point below the
-       tabs, and the bottom half snaps cleanly under it. */
-    if (state.clean) {
-      return `<div id="journeyBody"><section class="snapTop">
-        <div class="journeyHead cleanHead">${portalBtn}</div>${tabBody}
-        </section>${recSection()}</div>`;
-    }
-    return `<div id="journeyBody"><section class="snapTop">
+    /* Three snap layers (v3.1.5, Andrew): layer 0 reveals everything
+       (back, portal, tabs, search), layer 1 is the screenshot screen
+       (layers pill + 9 cards + deal, comfortably in sight), layer 2
+       is recommendations. Scroll up to reveal, scroll down layer by
+       layer — nothing is hidden anymore, so the portal no longer
+       toggles a clean mode; it just returns to the top layer. */
+    const parts = state.tab === 'song' ? songTabParts()
+      : { head: '', main: tabBody };
+    return `<div id="journeyBody">
+      <section class="snapLayer snapLayer0" aria-label="Journey options">
       <div class="journeyHead">
         <button class="backBtn" data-act="closeJourney">‹ Navigation</button>
         ${portalBtn}
@@ -1722,9 +1726,11 @@ if (typeof document !== 'undefined') {
         ${TABS.map(([k, label]) => `<button role="tab" data-act="tab" data-id="${k}"
           aria-selected="${state.tab === k}" class="${state.tab === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      ${tabBody}</section>${recSection()}</div>`;
+      ${parts.head}</section>
+      <section class="snapLayer snapLayer1">${parts.main}</section>
+      ${recSection()}</div>`;
   }
-  function songTab() {
+  function songTabParts() {
     const q = norm(state.query);
     let top = '';
     if (q) {
@@ -1733,7 +1739,7 @@ if (typeof document !== 'undefined') {
         songCard(t, { index: i, from: 'search', listIds: results.map(x => x.id) })).join('')
         || '<p class="muted">No library songs match.</p>'}</div>`;
     } else if (state.songLayer === 'filtered') {
-      top = `<div class="grid">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
+      top = `<div class="grid gridFit">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
         .map((t, i) => songCard(t, { index: i, from: 'shelf', listIds: state.shelfIds })).join('')}</div>
         <button class="dealBtn" data-act="dealShelf">↻ Deal more from my library</button>`;
     } else if (state.songLayer === 'liked') {
@@ -1748,17 +1754,18 @@ if (typeof document !== 'undefined') {
       top = `<p class="muted">Your whole library — playlists, artists, genres, vibes, collections.</p>
         <button class="btnGhost full" data-act="goLibrary">Open Library</button>`;
     }
-    return `${state.clean ? '' : `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
-        value="${esc(state.query)}" aria-label="Search your library">`}
-      <div class="seg wide" role="tablist" aria-label="Library layers">
+    return {
+      head: `<input id="songSearch" class="search" type="search" placeholder="Search your library…"
+        value="${esc(state.query)}" aria-label="Search your library">
+      <p class="muted small">${state.songLayer === 'filtered' && !q
+        ? 'Your library, filtered by the journey. Tap a card to Like it, tap again for Kick / Later / Play, tap once more to undo. Deal more, no repeats.'
+        : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`,
+      main: `<div class="seg wide" role="tablist" aria-label="Library layers">
         ${[['filtered', 'Filtered'], ['liked', 'Liked, all'], ['playlists', 'Playlists'], ['library', 'Library']]
           .map(([k, label]) => `<button data-act="songLayer" data-id="${k}"
             aria-selected="${state.songLayer === k}" class="${state.songLayer === k ? 'on' : ''}">${label}</button>`).join('')}
       </div>
-      ${state.clean ? '' : `<p class="muted small">${state.songLayer === 'filtered' && !q
-        ? 'Your library, filtered by the journey. Tap a card to Like it, tap again for Kick / Later / Play, tap once more to undo. Deal more, no repeats.'
-        : 'Picked songs become Reference Songs.'} Reference: ${J().referenceIds.length}</p>`}
-      ${top}`;
+      ${top}` };
   }
   /* Song tab → Playlists → tap a playlist: its tracklist opens inside
      the journey (v3.1.1; before, the tap went to a Library view that
@@ -1816,8 +1823,8 @@ if (typeof document !== 'undefined') {
       return `<h3 class="sec">${esc(branch)}</h3><div class="chipRow">
         ${shown.map(g => chip(g, J().genres, 'genre')).join('')}</div>`;
     }).join('');
-    return `${state.clean ? '' : `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
-        value="${esc(state.genreQuery)}" aria-label="Search genres">`}
+    return `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
+        value="${esc(state.genreQuery)}" aria-label="Search genres">
       <p class="muted small">Tap for YES · hold for NO. Close genres gather around every tap.</p>
       ${closeBlocks}${branches}
       <h3 class="sec">Country</h3><div class="chipRow">
@@ -2003,18 +2010,16 @@ if (typeof document !== 'undefined') {
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet();
     renderPlayer();
     document.querySelectorAll('.mainNav button').forEach(b => {
-      const on = b.dataset.main === state.main && !state.journeyOpen;
+      const on = b.dataset.main === 'build' ? state.journeyOpen
+        : b.dataset.main === state.main && !state.journeyOpen;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on);
     });
-    document.body.classList.toggle('cleanMode', !!(state.clean && state.journeyOpen && state.view.kind !== 'end'));
-    /* Snap halves (v3.1.3): the page itself is the scroll container,
-       so snap classes go on <html>. Journey tabs with a top/bottom
-       half snap; the journey end and Library/Navigation never do. */
+    /* Three snap layers (v3.1.5): the page itself is the scroll
+       container, so the snap class goes on <html>. Journey tabs snap
+       layer by layer; the journey end and Library/Navigation never do. */
     const snapJourney = !!(state.journeyOpen && state.view.kind !== 'end');
     document.documentElement.classList.toggle('snapJourney', snapJourney);
-    document.documentElement.classList.toggle('snapClean',
-      snapJourney && !!state.clean);
     document.body.classList.toggle('journeyMode', snapJourney);
     document.body.dataset.journeyTab = snapJourney ? state.tab : '';
     hydrateArt();
@@ -2032,13 +2037,20 @@ if (typeof document !== 'undefined') {
     render(false);
     window.scrollTo(0, 0);
   }
+  function scrollToLayer1() {
+    const el = document.querySelector('.snapLayer1');
+    if (el) window.scrollTo(0,
+      el.getBoundingClientRect().top + window.scrollY - 8);
+  }
   function openJourney(tab) {
     state.journeyOpen = true;
     state.view = { kind: 'journey' };
     if (tab) state.tab = tab;
     ensureDeals();
     render(false);
-    window.scrollTo(0, 0);
+    /* Land on layer 1 (the screenshot screen); scroll up reveals
+       layer 0, scroll down snaps to recommendations. */
+    scrollToLayer1();
   }
   function askConfirm(title, body, label, fn) {
     state.confirm = { title, body, label, fn };
@@ -2604,20 +2616,26 @@ if (typeof document !== 'undefined') {
       p.panel = ''; save();
       if (!state.player) { notice(p.status); state.selected = null; }
       render(true); },
-    /* Exact tap cycle: tap = Like; tap already-liked = buttons;
-       tap while buttons visible = undo Like. */
+    /* Exact tap cycle (reference/library): tap = Like; tap
+       already-liked = buttons; tap while buttons visible = undo.
+       Recommendations (context 'rec') never auto-like: tap always
+       opens the buttons, tap again dismisses without liking. */
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
       const mode = el.dataset.mode;
       const buttonsVisible = !!(state.selected && state.selected.id === id &&
         state.selected.context === context);
-      const act = cardTapAction(isLikedId(id, mode), buttonsVisible);
+      const act = cardTapAction(isLikedId(id, mode), buttonsVisible,
+        context === 'rec');
       state.cardQuery = '';
       if (act === 'like') {
         const status = setLiked(id, mode, true);
         state.selected = null;
         save(); if (state.journeyOpen) dealRecs();
         notice(status + ' · tap again for Kick / Later / Play');
+        render(true);
+      } else if (act === 'dismiss') {
+        state.selected = null;
         render(true);
       } else if (act === 'unlike') {
         const status = setLiked(id, mode, false);
@@ -2636,7 +2654,8 @@ if (typeof document !== 'undefined') {
       openPlayer(el.dataset.id, el.dataset.context,
         el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)); },
     cardLike: () => { const p = state.selected; if (!p) return;
-      /* Buttons only show on a liked card, so Like here unlikes. */
+      /* Like button toggles: on reference cards buttons only show
+         when liked (so it unlikes); on recommendations it likes. */
       const status = setLiked(p.id, p.mode, !isLikedId(p.id, p.mode));
       save(); if (state.journeyOpen) dealRecs();
       notice(status); state.selected = null; render(true); },
@@ -2644,8 +2663,7 @@ if (typeof document !== 'undefined') {
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     cardLater: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
-    toggleClean: () => { state.clean = !state.clean; render(true);
-      if (state.clean) window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    portalTop: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
     endHeader: el => { const k = el.dataset.id;
       state.endOpen[k] = !state.endOpen[k]; render(true); },
     endToggle: el => { J().finalIds = toggleInList(J().finalIds, el.dataset.id);
@@ -2976,7 +2994,7 @@ if (typeof document !== 'undefined') {
       'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
       'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
-      'playerBackdrop', 'toggleClean', 'endToggle', 'endHeader',
+      'playerBackdrop', 'portalTop', 'endToggle', 'endHeader',
       'refreshEndOne', 'refreshEnd', 'playerRetryEmbed', 'dealSongPlaylist',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !ev.target.closest('.cardWrap, .rowWrap, .sheetWrap') &&
@@ -2986,6 +3004,7 @@ if (typeof document !== 'undefined') {
   });
   document.querySelectorAll('.mainNav button').forEach(b =>
     b.addEventListener('click', () => {
+      if (b.dataset.main === 'build') { openJourney('song'); return; }
       state.journeyOpen = false;
       go({ kind: b.dataset.main }, b.dataset.main);
     }));
@@ -3063,7 +3082,7 @@ if (typeof document !== 'undefined') {
   /* Swipe switches journey tabs. */
   let touchX = null, touchY = null;
   document.addEventListener('touchstart', ev => {
-    if (!state.journeyOpen || state.view.kind === 'end' || state.player || state.clean ||
+    if (!state.journeyOpen || state.view.kind === 'end' || state.player ||
         document.body.classList.contains('dragLock')) return;
     touchX = ev.touches[0].clientX; touchY = ev.touches[0].clientY;
   }, { passive: true });
@@ -3080,4 +3099,5 @@ if (typeof document !== 'undefined') {
   }, { passive: true });
 
   render(false);
+  scrollToLayer1();
 }

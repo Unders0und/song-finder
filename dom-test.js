@@ -43,25 +43,34 @@ ok(css.includes('env(safe-area-inset-bottom)'), 'safe-area bottom padding presen
 // viewport-filling halves, scroll-padding for wrap + bottom nav.
 ok(!/\.wrap\{[^}]*overflow-x:hidden/.test(css),
   'snap: .wrap does not become a phantom scroll container');
-ok(css.includes('html.snapJourney{scroll-snap-type:y proximity'),
-  'snap: journey halves snap on the page scroller');
+ok(css.includes('html.snapJourney{scroll-snap-type:y mandatory'),
+  'snap: journey layers snap mandatory on the page scroller');
 ok(css.includes('scroll-snap-stop:always') &&
    css.includes('scroll-snap-align:start'),
   'snap: halves align start, fling cannot skip recommendations');
-ok(css.includes('min-height:calc(100dvh - 16px)') &&
-   css.includes('padding-bottom:calc(84px + env(safe-area-inset-bottom))') &&
+ok(css.includes('min-height:calc(100dvh - 77px - env(safe-area-inset-bottom))') &&
    !/scroll-padding-bottom\s*:/.test(css),
-  'snap: halves fill viewport, deal clear of nav, no snapport shrink');
+  'snap: layers fit viewport above bottom nav, no snapport shrink');
+ok(css.includes('.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))'),
+  'snap: 3x3 grid fills its layer exactly');
 
-ok(text().includes('Active Listening'), 'library first, Active Listening');
+ok(document.querySelectorAll('.tabs button').length === 5 &&
+   text().includes('Deal more from my library'),
+  'default view: Build a playlist journey (Song tab)');
+ok(document.querySelectorAll('.mainNav button').length === 3 &&
+   document.querySelector('.mainNav button:nth-child(2)').dataset.main === 'build' &&
+   document.querySelector('.mainNav .navPortal img') &&
+   document.querySelector('.mainNav .navPortal').classList.contains('on'),
+  'bottom bar: Library | portal (Build a playlist, active) | Navigation');
+click('.mainNav [data-main="library"]');
+ok(text().includes('Active Listening'), 'library via bottom bar');
 ok(text().includes('Liked songs · 2163'), 'system line liked count');
-ok(text().includes('Playlists'), 'playlists first');
+ok(text().includes('Playlists'), 'playlists first in Library');
 // v3.1.2: Library must not burst oEmbed (was 201 concurrent on load)
 ok(window.__fetchCalls.length <= 2,
-  'art queue cap: <=2 oEmbed started on Library load, got ' + window.__fetchCalls.length);
+  'art queue cap: <=2 oEmbed started on load, got ' + window.__fetchCalls.length);
 ok(new Set(window.__fetchCalls).size === window.__fetchCalls.length,
   'art queue dedupes in-flight keys');
-ok(document.querySelectorAll('.mainNav button').length === 2, 'two bottom buttons');
 // playlist detail
 click('[data-act="openPlaylist"]');
 ok(text().includes('Rename in app'), 'playlist detail rename');
@@ -112,10 +121,18 @@ for (let i = 0; i < 3; i++) {
 }
 ok(document.documentElement.classList.contains('snapJourney'),
   'snap: html carries snapJourney in normal Song tab');
-ok(document.querySelector('.snapTop .tabs') &&
-   document.querySelector('.snapTop .journeyHead') &&
+ok(document.querySelector('.snapLayer0 .tabs') &&
+   document.querySelector('.snapLayer0 .journeyHead') &&
+   document.querySelector('.snapLayer0 #songSearch') &&
+   document.querySelector('.snapLayer1 .seg.wide') &&
+   document.querySelector('.snapLayer1 .gridFit .card') &&
    document.querySelector('#journeyBody > .snapRecs'),
-  'snap: head+tabs inside top half, recs are the bottom half');
+  'snap layers: 0=head+tabs+search, 1=layers+9 cards, 2=recommendations');
+ok(document.querySelectorAll('.snapLayer1 .gridFit .card').length === 9,
+  'snap layer 1: 9 cards dealt');
+ok(!document.querySelector('[data-act="toggleClean"]') &&
+   document.querySelector('[data-act="portalTop"]'),
+  'portal no longer hides anything; it returns to top layer');
 // exact tap cycle: tap = Like, tap liked = buttons, tap w/ buttons = undo
 ok(!document.querySelector('.card [data-act="playSelected"]'),
   'no play button inside unselected cards');
@@ -253,25 +270,50 @@ ok(document.querySelector('.cardWrap.sel'), 'buttons visible on liked card');
 document.querySelector('.recHead h3').dispatchEvent(
   new window.MouseEvent('click', { bubbles: true }));
 ok(!document.querySelector('.cardWrap.sel'), 'tap elsewhere dismisses buttons');
-// clean mode via shiny circle
-click('[data-act="toggleClean"]');
-ok(!document.querySelector('.tabs'), 'clean mode hides journey tabs');
-ok(!document.getElementById('songSearch'), 'clean mode hides search bar');
-ok(!document.querySelector('[data-act="closeJourney"]'), 'clean mode hides back button');
-ok(!document.querySelector('[data-act="openEnd"]'), 'clean mode hides playlist button');
-ok(document.querySelector('[data-act="toggleClean"]'), 'shiny circle remains to restore');
+// recommendation tap (v3.1.5): never auto-likes, tap always opens
+// buttons, tap again dismisses without liking; Like button likes.
+const refBeforeRec = text().match(/Reference: (\d+)/)[1];
+click('#recSection .card');
+ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]') &&
+   document.querySelector('#recSection .cardWrap.sel [data-act="cardKick"]') &&
+   document.querySelector('#recSection .cardWrap.sel [data-act="cardLater"]') &&
+   document.querySelector('#recSection .cardWrap.sel [data-act="playSelected"]'),
+  'rec tap opens Like/Kick/Later/Play buttons immediately');
+ok(text().match(/Reference: (\d+)/)[1] === refBeforeRec &&
+   !text().includes('Liked — reference song · tap again'),
+  'rec tap does not auto-like');
+click('#recSection .cardWrap.sel .card');
+ok(!document.querySelector('#recSection .cardWrap.sel'),
+  'rec tap again dismisses buttons');
+ok(text().match(/Reference: (\d+)/)[1] === refBeforeRec,
+  'rec dismiss does not like or unlike');
+click('#recSection .card');
+click('#recSection .cardWrap.sel [data-act="cardLike"]');
+ok(Number(text().match(/Reference: (\d+)/)[1]) === Number(refBeforeRec) + 1,
+  'rec Like button likes (reference +1)');
+ok(!document.querySelector('#recSection .cardWrap.sel'),
+  'rec Like action: card back to normal');
+assertRecsNew('after rec like');
+// three snap layers: nothing hidden, portal returns to top
+ok(document.querySelector('.tabs') && document.getElementById('songSearch') &&
+   document.querySelector('[data-act="closeJourney"]') &&
+   document.querySelector('[data-act="openEnd"]'),
+  'layer 0 reveals back, tabs, search, playlist');
 ok(text().includes('Filtered') && text().includes('Liked, all') &&
    text().includes('Playlists') && text().includes('Library'),
-  'clean mode keeps library layers');
-ok(document.querySelector('.grid .card'), 'clean mode keeps song cards');
-ok(text().includes('Deal more from my library'), 'clean mode keeps deal more');
-ok(text().includes('Deal more recommendations'), 'clean mode keeps rec deal button');
-assertRecsNew('clean mode');
-ok(document.documentElement.classList.contains('snapClean'),
-  'snap: clean mode carries snapClean');
-click('[data-act="toggleClean"]');
+  'layer 1 keeps library layers pill');
+ok(document.querySelector('.snapLayer1 .grid .card'),
+  'layer 1 keeps song cards');
+ok(text().includes('Deal more from my library'),
+  'layer 1 keeps deal more');
+ok(text().includes('Deal more recommendations'), 'layer 2 keeps rec deal button');
+assertRecsNew('snap layers');
+ok(!document.documentElement.classList.contains('snapClean') &&
+   !document.body.classList.contains('cleanMode'),
+  'snap: no clean mode anymore');
+click('[data-act="portalTop"]');
 ok(document.querySelector('.tabs') && document.getElementById('songSearch'),
-  'shiny circle restores hidden options');
+  'portal tap hides nothing');
 // vibes tab: tap YES
 click('[data-act="tab"][data-id="vibes"]');
 ok(text().includes('Tap for YES'), 'vibes mechanic stated');
@@ -415,7 +457,7 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.4 · 2026-12-29'), 'v3.1.4 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.5 · 2026-12-29'), 'v3.1.5 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

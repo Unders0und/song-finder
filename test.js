@@ -460,9 +460,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(!appSrc.includes('data-act="play"'),
     'clean unselected cards: no play buttons in source');
   ok(appSrc.includes('selectCard') && appSrc.includes('playSelected') &&
-     appSrc.includes('cardLike') && appSrc.includes('toggleClean') &&
+     appSrc.includes('cardLike') && appSrc.includes('portalTop') &&
      appSrc.includes('endHeader') && appSrc.includes('endToggle'),
-    'v3.1 card highlight / clean mode / end collapse actions present');
+    'v3.1 card highlight / portal / end collapse actions present');
   ok(app.spotifyEmbedUrl('abc', true).includes('autoplay=1'),
     'next/prev embed carries autoplay=1');
   ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
@@ -570,6 +570,15 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'tap already-liked = show buttons');
   ok(app.cardTapAction(true, true) === 'unlike',
     'tap with buttons visible = undo Like');
+  // v3.1.5 recommendations never auto-like: tap always opens buttons.
+  ok(app.cardTapAction(false, false, true) === 'showButtons',
+    'rec tap unliked = buttons, no auto-like');
+  ok(app.cardTapAction(true, false, true) === 'showButtons',
+    'rec tap liked = buttons');
+  ok(app.cardTapAction(false, true, true) === 'dismiss',
+    'rec tap with buttons = dismiss, no unlike');
+  ok(app.cardTapAction(true, true, true) === 'dismiss',
+    'rec tap with buttons liked = dismiss, stays liked');
   ok(app.spotifyTrackUri('abc') === 'spotify:track:abc', 'track URI for loadEntity');
   ok(appSrc.includes('embed/iframe-api/v1') && appSrc.includes('loadEntity') &&
      appSrc.includes('embedController.play()') &&
