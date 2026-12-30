@@ -171,12 +171,6 @@ transition:opacity .45s,transform .45s}
 .portalArt img{position:absolute;inset:0;width:100%!important;height:100%!important;
 object-fit:cover;opacity:1!important;transform:none!important}
 .navPortal.hasArt .portalArt{opacity:.92;transform:scale(1)}
-.ringSvg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-.ringSvg circle{fill:none;stroke-linecap:round}
-.ringTrack{stroke:#26262e;stroke-width:3}
-.ringSeg{stroke-width:3.4;opacity:0;
-transition:stroke-dasharray .45s ease,stroke-dashoffset .45s ease,opacity .3s;
-filter:drop-shadow(0 0 calc(2px + 6px*var(--power,.0)) currentColor)}
 .navPortal{box-shadow:0 0 calc(4px + 26px*var(--power,.0)) color-mix(in srgb,var(--hue,#b79cff) calc(12% + 55%*var(--power,.0)),transparent),
 inset 0 0 calc(6px + 18px*var(--power,.0)) color-mix(in srgb,var(--hue,#b79cff) calc(6% + 22%*var(--power,.0)),transparent)}
 .navPortal.bump{animation:portalBump .45s ease}
@@ -1006,3 +1000,57 @@ padding:0 16px;text-align:left;cursor:pointer}
 .peekHead h3{flex:1}
 @media (prefers-reduced-motion:reduce){
 .allTrackLabel.allLabelMove{animation:none}}
+
+/* ---- v3.3.15 ---- */
+/* Portal energy flow (Andrew): segmented ring lines replaced by
+   swirling mixed-color energy — conic mix of the colors already
+   in the mix, blurred and rotating like a portal, intensity by
+   charge. Center card copy is transient (fades after fly-in). */
+.portalEnergy{position:absolute;inset:1px;border-radius:50%;
+pointer-events:none;overflow:hidden;
+background:var(--portalMix,conic-gradient(from 0deg,#3a3f4a,#14161c,#3a3f4a));
+opacity:calc(.38 + .62*var(--power,0));
+filter:blur(2.5px) saturate(1.25);
+-webkit-mask-image:radial-gradient(circle closest-side,transparent 58%,#000 72%,#000 94%,transparent 100%);
+mask-image:radial-gradient(circle closest-side,transparent 58%,#000 72%,#000 94%,transparent 100%);
+animation:portalSwirl 9s linear infinite}
+.portalEnergy::after{content:"";position:absolute;inset:-22%;
+border-radius:50%;
+background:var(--portalMix,conic-gradient(from 0deg,#3a3f4a,#14161c,#3a3f4a));
+opacity:.55;filter:blur(7px);
+animation:portalSwirlRev 14s linear infinite}
+@keyframes portalSwirl{to{transform:rotate(360deg)}}
+@keyframes portalSwirlRev{to{transform:rotate(-360deg)}}
+.navPortal[data-energy="off"] .portalEnergy{animation-duration:22s}
+.portalArt{transition:opacity .6s ease,transform .6s ease}
+@media (prefers-reduced-motion:reduce){
+.portalEnergy,.portalEnergy::after{animation:none}}
+/* Endless lens track duplicates + snap without flicker: ghost
+   copies one cycle to each side, animations hold their first
+   frame (fill both) and never dip opacity at snap. */
+.lensPill.lensGhost{pointer-events:none}
+.lensPill.screwedFilter{transform:translateX(calc(-50% + var(--slotX,0px) + var(--lensDrag)))}
+.lensPill.screwedFilter.screwIn,
+.lensPill.sideFilter.unscrewOut,
+.lensPill.sideFilter.carouselMove,
+.lensBar.revealed .lensPill.revealMove,
+.allTrackLabel.allLabelMove{animation-fill-mode:both;will-change:transform}
+@keyframes filterScrewIn{
+0%{transform:translateX(calc(-50% + var(--fromDelta,0px)));opacity:1}
+100%{transform:translateX(-50%);opacity:1}}
+@keyframes filterGlassScrewIn{
+0%{transform:scale(1) rotate(calc(var(--screwDir,1)*-24deg))}
+100%{transform:scale(1) rotate(0deg)}}
+@keyframes filterGlassUnscrewOut{
+0%{transform:scale(1.32) rotate(calc(var(--screwDir,1)*24deg))}
+100%{transform:scale(1) rotate(0deg)}}
+@keyframes filterCarouselMove{
+from{transform:translateX(calc(-50% + var(--slotX,0px) +
+ var(--fromDelta,0px)))}
+to{transform:translateX(calc(-50% + var(--slotX,0px)))}}
+@keyframes lensRevealMove{
+from{transform:translateX(calc(var(--lensDrag) + var(--fromDelta,0px)))}
+to{transform:translateX(var(--lensDrag))}}
+/* Playlist rows: custom scroll so overscroll anywhere in the
+   playlist feeds the return-to-cards swipe (Andrew). */
+#finalRows{touch-action:none}

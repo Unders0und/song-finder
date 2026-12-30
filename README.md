@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.14 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.15 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -11,9 +11,13 @@ on Cloudflare — a static, dependency-free web app. English UI only.
 Bottom bar: **Library** and **Navigation** as plain text (no shapes),
 circular **portal** center. Outside a journey the portal enters one;
 inside, it opens the final playlist in one tap (tap again to return).
-No counter on it — it evolves per pick: violet/teal/amber arcs by
-source (New/Library/Reference), core brightens/opens, last picked art
-inside; deselecting reverses it, and picked art flies into it. Dark neutral
+No counter on it — a flow of energy mixing the colors already in
+the mix (violet New / teal Library / amber Reference, weighted by
+picks), swirling like a portal; picked art flies into its center
+and fades out after the fly-in instead of staying. Portal back
+from the final returns to the panel he left (Recommendations
+returns to Recommendations, list mode, applied filter
+highlighted). Dark neutral
 chrome; album/fed art carries the feeling. No sliders, no fixed "tonight".
 
 **Library** starts with playlists (cover + name), search across
@@ -26,10 +30,9 @@ playlists, artists, genres and vibes together. Saved app playlists sit
 at the top and reopen into the journey end. Honest gap: the snapshot has
 no album names, so Albums is parked until a refresh brings them.
 
-**Navigation** doors: Discover song, Build a playlist, Discover, Label,
-Genre compass, Vibe compass, Floating toward you (listen later).
-Label / Discover / Discover song interiors are **parked** by Andrew —
-the doors show an honest parked state, nothing invented. The compasses
+**Navigation** doors: Genre compass, Vibe compass, Floating toward
+you (listen later). (Discover song / Build a playlist / Discover /
+Label buttons removed 2026-12-30.) The compasses
 are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 `vocab/VIBE-COMPASS-v1.md` (both drafts).
 

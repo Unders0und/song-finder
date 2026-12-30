@@ -141,16 +141,17 @@ click('.mainNav [data-main="navigation"]');
 ok(document.documentElement.classList.contains('allowPullRefresh') &&
    document.body.classList.contains('allowPullRefresh'),
   'Navigation view allows pull-to-refresh (footer version check)');
-ok(text().includes('Build a playlist') && text().includes('Discover song'), 'doors present');
-ok(text().includes('parked'), 'parked doors labeled');
-click('[data-act="door"][data-id="label"]');
-ok(text().includes('Parked'), 'label interior parked, not invented');
-click('[data-act="back"]');
+ok(![...document.querySelectorAll('.doorLabel')].some(e =>
+     ['Discover song', 'Build a playlist', 'Discover', 'Label']
+       .includes(e.textContent.trim())) &&
+   text().includes('Genre compass') && text().includes('Vibe compass') &&
+   text().includes('Floating toward you'),
+  'v3.3.15 Navigation cleaned: no Discover song/Build/Discover/Label');
 click('[data-act="door"][data-id="genreCompass"]');
 ok(text().includes('Genre compass'), 'genre compass view');
 click('[data-act="back"]');
-// journey
-click('[data-act="door"][data-id="build"]');
+// journey via portal
+click('.mainNav [data-main="build"]');
 ok(!document.documentElement.classList.contains('allowPullRefresh'),
   'journey blocks pull-to-refresh');
 ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pills');
@@ -185,7 +186,7 @@ ok(!document.querySelector('.lensBar.revealed') &&
    document.querySelector('.lensBar.centered') &&
    document.querySelector('.lensPill.centerLens.on')?.dataset.id === 'journey' &&
    !document.querySelector('.screwedFilter') &&
-   document.querySelectorAll('.sideFilter').length === 5 &&
+   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 5 &&
    document.querySelector('.sideFilter.offTrack')?.dataset.id === 'genre' &&
    !document.querySelector('.behindLens'),
   'v3.3.9: tap active Journey -> fixed center, no filter, filters on sides');
@@ -422,8 +423,9 @@ assertRecsNew('snap layers');
 ok(!document.documentElement.classList.contains('snapClean') &&
    !document.body.classList.contains('cleanMode'),
   'snap: no clean mode anymore');
-ok(document.querySelector('.mainNav .navPortal .ringSeg'),
-  'portal ring arcs present, no counter');
+ok(document.querySelector('.mainNav .navPortal .portalEnergy') &&
+   !document.querySelector('.mainNav .navPortal .ringSeg'),
+  'v3.3.15 portal energy flow, no segmented lines/counter');
 // vibes tab: tap YES
 click('[data-act="tab"][data-id="vibes"]');
 ok(!text().includes('Tap for YES'), 'descriptive vibes text cleaned');
@@ -462,21 +464,22 @@ ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS
 ok(document.querySelector('.lensPill.on').dataset.id === 'vibes' &&
    document.querySelector('.screwedFilter.screwIn')?.dataset.id === 'vibes' &&
    document.querySelector('.lensPill.centerLens.underFilter')?.dataset.id === 'journey' &&
-   document.querySelectorAll('.sideFilter').length === 4 &&
-   [...document.querySelectorAll('.sideFilter')].map(e => e.dataset.id).join('/') ===
+   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 4 &&
+   document.querySelectorAll('.lensGhost').length >= 10 &&
+   [...document.querySelectorAll('.sideFilter:not(.lensGhost)')].map(e => e.dataset.id).join('/') ===
      'song/genre/name/image',
   'v3.3.9: Vibes filter screws onto fixed Journey center, rest on sides');
 ok(document.querySelector('.recLensBody.tint-vibes'),
   'v3.3.9: Vibes filter applies discrete violet vignette class');
 ok(document.querySelector('.screwedFilter .lensLabel').textContent.trim() === 'Vibes' &&
-   [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
+   [...document.querySelectorAll('.lensPill:not(.lensGhost)')].map(e => e.dataset.id).join('/') ===
      'song/genre/name/image/journey/vibes' &&
-   [...document.querySelectorAll('.lensPill')].every(e =>
+   [...document.querySelectorAll('.lensPill:not(.lensGhost)')].every(e =>
      e.querySelector(':scope > .lensLabel')?.textContent.trim()),
   'v3.3.12: label under each lens travels with it, Vibes active label lit');
-ok(document.querySelector('.allTrackLabel')?.textContent.trim() === 'ALL' &&
-   document.querySelector('.allTrackLabel').style.getPropertyValue('--slotX') === '-172px' &&
-   document.querySelector('.allTrackLabel.dist2'),
+ok(document.querySelector('.allTrackLabel:not(.lensGhost)')?.textContent.trim() === 'ALL' &&
+   document.querySelector('.allTrackLabel:not(.lensGhost)').style.getPropertyValue('--slotX') === '-172px' &&
+   document.querySelector('.allTrackLabel.dist2:not(.lensGhost)'),
   'v3.3.14: ALL label floats in track slot left of Songs while Vibes applied');
 click('[data-act="recLens"][data-id="vibes"]');
 ok(document.querySelector('.lensBar.revealed'),
@@ -548,8 +551,16 @@ ok([...document.querySelectorAll('#recSection .card')]
   'lens switch/reference switch does not redeal Genre lens');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS BASED ON',
   'rec header names current lens');
+// ALL == New for you: same set/selection both ways.
+click('[data-act="recLens"][data-id="journey"]');
+const allIdsBeforeFinal = [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id);
 // final via portal: stacked magic cards
 click('.mainNav [data-main="build"]');
+ok([...document.querySelectorAll('.mcard[data-s="new"] .mrow')]
+    .map(e => e.dataset.endRow).join(',') ===
+   allIdsBeforeFinal.slice(0, 8).join(','),
+  'v3.3.15 New for you is the ALL set (first 8, same order)');
 ok(document.querySelectorAll('.mcard').length === 3, 'three magic cards');
 ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'new',
   'New for you front');
@@ -788,7 +799,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.14 · 2026-12-30'), 'v3.3.14 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.15 · 2026-12-30'), 'v3.3.15 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

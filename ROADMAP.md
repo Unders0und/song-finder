@@ -95,3 +95,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Discover song door interior design.
 - **Remove vs replace buttons** (Andrew, 2026-12-30) — revisit whether
   magic-card rows need both remove and replace buttons. Parked.
+
+- **v3.3.15 verdict pending** (Andrew, 2026-12-30): portal return
+  panel, filter ring graying, ALL == New for you sync, endless
+  lens hold + snap feel, playlist body swipe-up, portal energy
+  flow, Navigation cleanup.

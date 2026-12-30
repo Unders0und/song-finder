@@ -834,6 +834,25 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('isRecContext') &&
      appSrc.includes('Later lives only here'),
     'Later only on recommendations');
+  {
+    const filtered = app.allRingGradient(
+      { song: 1, vibes: 1, genre: 2, name: 0, image: 0 }, 'vibes');
+    ok(filtered.includes('#b79cff 90deg 180deg') &&
+       filtered.includes('#4a4a52 0deg 90deg') &&
+       filtered.includes('#4a4a52 180deg 360deg') &&
+       !filtered.includes('#ffc37f') && !filtered.includes('#7fd4c1'),
+      'v3.3.15 filter on: ring only filtered color, others gray: ' + filtered);
+    ok(appSrc.includes('portalMixGradient') && appSrc.includes('portalMixGradient') &&
+       appSrc.includes('portalArtUntil') &&
+       appSrc.includes('journeyReturnPanel') &&
+       appSrc.includes('lensGhost') && appSrc.includes('-516, 0, 516') &&
+       appSrc.includes('finalRowsEl.scrollTop') &&
+       !appSrc.includes("['discoverSong',") &&
+       !appSrc.includes("['build', 'Build a playlist'") &&
+       !appSrc.includes("['discover', 'Discover'") &&
+       !appSrc.includes("['label', 'Label'"),
+      'v3.3.15 portal energy/transient art, return panel, endless ghosts, playlist overscroll, Navigation cleaned');
+  }
   ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
      appSrc.includes('peekHead') && !appSrc.includes('plThreads') &&
      !appSrc.includes('class="peek"') &&

@@ -862,9 +862,17 @@ function lensMaterial(journey, fedArt) {
     image: Math.max(imageLabels.length, j.imageId ? 1 : 0),
   };
 }
-function allRingGradient(material) {
+function allRingGradient(material, activeLens) {
   const keys = ['song', 'vibes', 'genre', 'name', 'image'];
   const total = keys.reduce((n, k) => n + (material[k] || 0), 0);
+  /* Filter on (v3.3.15, Andrew): the circle around the camera
+     only displays the filtered color — every other dimension's
+     proportional segment grays out. No material for the filter
+     yet: the whole ring takes its color so the filter reads. */
+  if (activeLens && activeLens !== 'journey' &&
+      (!total || !(material[activeLens] || 0)))
+    return 'conic-gradient(' + LENS_RING_COLORS[activeLens] +
+      ' 0deg 360deg)';
   if (!total) return 'conic-gradient(#f2f5f7 0deg 360deg)';
   let at = 0;
   const stops = [];
@@ -872,7 +880,9 @@ function allRingGradient(material) {
     const n = material[k] || 0;
     if (!n) return;
     const next = at + n / total * 360;
-    stops.push(LENS_RING_COLORS[k] + ' ' + (Math.round(at * 10) / 10) +
+    const color = (!activeLens || activeLens === 'journey' ||
+      k === activeLens) ? LENS_RING_COLORS[k] : '#4a4a52';
+    stops.push(color + ' ' + (Math.round(at * 10) / 10) +
       'deg ' + (Math.round(next * 10) / 10) + 'deg');
     at = next;
   });
@@ -1265,7 +1275,7 @@ if (typeof document !== 'undefined') {
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
     stripeAnim: '', tabAnimDir: 0, lensAnimDir: 0, lensFocus: 0,
-    lensRevealed: true, lensScrewAnim: null,
+    lensRevealed: true, lensScrewAnim: null, journeyReturnPanel: 1,
   };
 
   /* Panel pull state (v3.2.0): while a finger (or wheel) pull is
@@ -1431,32 +1441,60 @@ if (typeof document !== 'undefined') {
     if (sec) sec.reference.selected.forEach(id => amberIds.add(id));
     return [violet, teal, amberIds.size];
   }
+  /* Portal energy (v3.3.15, Andrew): no segmented lines — a flow
+     of energy mixing the colors already in the mix (violet New /
+     teal Library / amber Reference, weighted by picks), swirling
+     like a portal. The picked card copy in the center is neat
+     but transient: it fades out after the fly-in instead of
+     staying forever. */
+  let portalArtPickId = '', portalArtUntil = 0, portalArtTimer = null;
+  function portalMixGradient(counts) {
+    const total = counts.reduce((a, b) => a + Math.min(8, b || 0), 0);
+    if (!total)
+      return 'conic-gradient(from 0deg,#3a3f4a,#14161c,#3a3f4a)';
+    let at = 0; const stops = [];
+    counts.forEach((n, i) => {
+      const w = Math.min(8, n || 0);
+      if (!w) return;
+      const next = at + w / total * 360;
+      /* Soft blend into the next color: energy mixing, no hard
+         segment boundaries. */
+      stops.push(PORTAL_HUES[i] + ' ' + Math.round(at) + 'deg');
+      stops.push(PORTAL_HUES[i] + ' ' +
+        Math.round(at + (next - at) * 0.62) + 'deg');
+      at = next;
+    });
+    stops.push(stops[0].replace(/\d+deg$/, '360deg'));
+    return 'conic-gradient(from 0deg,' + stops.join(',') + ')';
+  }
   function updatePortal() {
     const portal = document.querySelector('.mainNav .navPortal');
     if (!portal) return;
-    const { fracs, power } = portalCharge(portalCounts());
+    const counts = portalCounts();
+    const { power } = portalCharge(counts);
     document.documentElement.style.setProperty('--power', power.toFixed(3));
     const frontKey = state.endOrder && state.endOrder[0];
     const hue = PORTAL_HUES[Math.max(0,
       END_SECTIONS.findIndex(x => x.key === frontKey))];
     document.documentElement.style.setProperty('--hue', hue);
-    const C = 2 * Math.PI * 29, third = C / 3, usable = third - 4;
-    portal.querySelectorAll('.ringSeg').forEach((seg, i) => {
-      const len = fracs[i] * usable;
-      seg.style.color = PORTAL_HUES[i];
-      seg.style.opacity = fracs[i] ? 1 : 0;
-      seg.setAttribute('stroke-dasharray',
-        len.toFixed(2) + ' ' + (C - len).toFixed(2));
-      seg.setAttribute('stroke-dashoffset', (-i * third).toFixed(2));
-    });
+    portal.style.setProperty('--portalMix', portalMixGradient(counts));
+    portal.dataset.energy = counts.some(n => n > 0) ? 'on' : 'off';
     const artEl = portal.querySelector('.portalArt');
     const t = state.lastPickId && byId.get(state.lastPickId);
-    portal.classList.toggle('hasArt', !!t);
-    if (t && artEl) {
+    if (t && portalArtPickId !== t.id) {
+      portalArtPickId = t.id;
+      portalArtUntil = Date.now() + 1900;
+      clearTimeout(portalArtTimer);
+      portalArtTimer = setTimeout(updatePortal, 1950);
+    }
+    if (!t) { portalArtPickId = ''; portalArtUntil = 0; }
+    const showArt = !!(t && Date.now() < portalArtUntil);
+    portal.classList.toggle('hasArt', showArt);
+    if (showArt && artEl) {
       const url = artCache['track:' + t.id];
       artEl.innerHTML = url ? '<img src="' + esc(url) + '" alt="">'
         : esc(initials(t.title));
-    }
+    } else if (artEl) artEl.innerHTML = '';
     portal.setAttribute('aria-label', state.journeyOpen
       ? (state.view.kind === 'end' ? 'Back to journey' : 'Final playlist')
       : 'Build a playlist');
@@ -1545,6 +1583,15 @@ if (typeof document !== 'undefined') {
     state.recByLens[l] = dealt.map(x => x.id);
     if (l === state.recLens) state.recIds = state.recByLens[l];
     J().seenRec = [...new Set([...J().seenRec, ...state.recByLens[l]])];
+    /* ALL == New for you (v3.3.15, Andrew): same pool, context,
+       seen and set all the time. Refreshing ALL redeals the New
+       card (its first 8); selection mirrors finalIds both ways. */
+    if (l === 'journey' && state.endSections) {
+      state.endSections.new.ids = state.recByLens.journey.slice(0, 8);
+      state.endSections.new.selected =
+        state.endSections.new.ids.filter(id => J().finalIds.includes(id));
+      syncFinalFromSections();
+    }
     save();
   }
   function ensureDeals() {
@@ -1605,6 +1652,28 @@ if (typeof document !== 'undefined') {
     }
     state.lensAnimDir = d;
     if (lens !== state.recLens) state.lensFocus = 1;
+    /* Snap without flicker (v3.3.15, Andrew): release positions
+       are normalized to the copy nearest each lens's target slot
+       (modulo the 516px cycle), so no tab traverses the track
+       or jumps to find its place when the right lens snaps in. */
+    if (animExtra && animExtra.fromPositions) {
+      const norm = {};
+      REC_LENSES.forEach(([k]) => {
+        const from = animExtra.fromPositions[k];
+        if (from === undefined) return;
+        const target = k === lens ? 0 : lensSlotOffset(k, lens);
+        let delta = ((from - target + 258) % 516 + 516) % 516 - 258;
+        norm[k] = target + delta;
+      });
+      animExtra = Object.assign({}, animExtra, { fromPositions: norm });
+      if (animExtra.fromAllLabelPos !== undefined &&
+          animExtra.fromAllLabelPos !== null) {
+        const target = lensSlotOffset('journey', lens);
+        let delta = ((animExtra.fromAllLabelPos - target + 258) %
+          516 + 516) % 516 - 258;
+        animExtra.fromAllLabelPos = target + delta;
+      }
+    }
     state.lensScrewAnim = Object.assign({ from: state.recLens, to: lens,
       fromRevealed: state.lensRevealed, dir: d || 1 }, animExtra || {});
     state.recLens = lens;
@@ -1651,7 +1720,13 @@ if (typeof document !== 'undefined') {
       const sec = state.endSections[key];
       if (sec) sec.selected.forEach(id => selected.add(id));
     });
-    const kept = J().finalIds.filter(id => selected.has(id));
+    const inSections = new Set(END_SECTIONS.flatMap(({ key }) =>
+      state.endSections[key] ? state.endSections[key].ids : []));
+    /* Playlist picks harvested outside the cards (a specific
+       filter lens) stay in the playlist; only deselecting a card
+       row removes its song. */
+    const kept = J().finalIds.filter(id =>
+      selected.has(id) || !inSections.has(id));
     END_SECTIONS.forEach(({ key }) => {
       const sec = state.endSections[key];
       if (!sec) return;
@@ -1686,13 +1761,14 @@ if (typeof document !== 'undefined') {
     const finalSet = new Set(J().finalIds);
     const used = new Set();
     const sections = {};
-    /* New for you: harvested recommendation picks first, then
-       full-journey new songs to 8. All selected by default
-       (saved playlists keep exactly their saved selection). */
-    const harvested = J().finalIds.filter(id => newIdSet.has(id));
-    harvested.forEach(id => used.add(id));
-    const newIds = [...harvested,
-      ...dealEndIds('new', Math.max(0, 8 - harvested.length), [...used])];
+    /* New for you IS the ALL lens (v3.3.15, Andrew): the exact
+       same dealt set (first 8 of the ALL grid), same seen pool.
+       All selected by default (saved playlists keep exactly
+       their saved selection); after that, harvesting in ALL and
+       selecting in New are the same selection, synced live. */
+    if (!state.recByLens.journey || !state.recByLens.journey.length)
+      dealRecs('journey');
+    const newIds = state.recByLens.journey.slice(0, 8);
     newIds.forEach(id => used.add(id));
     sections.new = { ids: newIds,
       selected: fromSaved ? newIds.filter(id => finalSet.has(id)) : [...newIds] };
@@ -1724,6 +1800,14 @@ if (typeof document !== 'undefined') {
   }
   function regenerateEndSection(key) {
     ensureEndSections();
+    if (key === 'new') {
+      /* Regenerating New refreshes ALL — they are one set. */
+      dealRecs('journey');
+      state.endSections.new.selected = [...state.endSections.new.ids];
+      syncFinalFromSections();
+      save();
+      return;
+    }
     const def = END_SECTIONS.find(x => x.key === key);
     const others = END_SECTIONS.filter(x => x.key !== key)
       .flatMap(x => state.endSections[x.key].ids);
@@ -1750,6 +1834,12 @@ if (typeof document !== 'undefined') {
     if (!next) { notice('—'); return; }
     const wasSelected = sec.selected.includes(id);
     sec.ids[idx] = next;
+    if (key === 'new' && state.recByLens.journey) {
+      const ai = state.recByLens.journey.indexOf(id);
+      if (ai >= 0) state.recByLens.journey[ai] = next;
+      if (state.recLens === 'journey')
+        state.recIds = state.recByLens.journey;
+    }
     sec.selected = sec.selected.filter(x => x !== id);
     if (wasSelected) {
       sec.selected.push(next);
@@ -1899,7 +1989,8 @@ if (typeof document !== 'undefined') {
     const lensLabel = (REC_LENSES.find(([k]) => k === state.recLens) ||
       ['', 'ALL'])[1];
     const material = lensMaterial(J(), store.fedArt);
-    const ringStyle = '--allRing:' + allRingGradient(material);
+    const ringStyle = '--allRing:' +
+      allRingGradient(material, state.recLens);
     const cards = state.recIds.map(id => byId.get(id)).filter(Boolean)
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
@@ -1927,15 +2018,16 @@ if (typeof document !== 'undefined') {
        never spin during screw/unscrew. */
     const anim = state.lensScrewAnim;
     state.lensScrewAnim = null;
-    const lensBtn = (k, label, cls, style, ariaExtra) => {
+    const lensBtn = (k, label, cls, style, ariaExtra, slot, ghost) => {
       const empty = k !== 'journey' && !material[k];
       const fullStyle = [k === 'journey' ? ringStyle : '', style || '']
         .filter(Boolean).join(';');
       return `<button role="tab" data-act="recLens" data-id="${k}"
         aria-selected="${state.recLens === k}"
         aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
-        aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${empty ? ', no reference material yet' : ''}${ariaExtra || ''}"
-        class="lensPill ${cls}${empty ? ' noMaterial' : ''}" data-lens="${k}"${fullStyle ? ` style="${fullStyle}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
+        ${ghost ? 'aria-hidden="true" tabindex="-1"' :
+          `aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${empty ? ', no reference material yet' : ''}${ariaExtra || ''}"`}
+        class="lensPill ${cls}${empty ? ' noMaterial' : ''}${ghost ? ' lensGhost' : ''}" data-lens="${k}"${slot !== undefined && slot !== null ? ` data-slot="${slot}"` : ''}${fullStyle ? ` style="${fullStyle}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
     };
     let lensBarInner;
     if (state.lensRevealed) {
@@ -1957,25 +2049,33 @@ if (typeof document !== 'undefined') {
           state.recLens === k ? ', active, tap to collapse' : '');
       }).join('')}</div>`;
     } else {
+      /* Endless track (v3.3.15, Andrew): every filter also renders
+         duplicate copies one full cycle (516px) to each side, so
+         holding a long swipe never reaches nothingness — lenses
+         that disappear through the left reappear through the
+         right, forever. Ghosts are aria-hidden, untappable. */
       const sideFilters = REC_LENSES.slice(1)
         .filter(([k]) => k !== state.recLens)
-        .map(([k, label]) => {
-          const slot = lensSlotOffset(k, state.recLens);
-          const dist = Math.abs(slot) > 200 ? 3 :
-            Math.abs(slot) > 100 ? 2 : 1;
-          let cls = 'filterLens sideFilter dist' + dist +
-            (dist === 3 ? ' offTrack' : '');
-          let style = `--slotX:${slot}px`;
-          if (anim) {
-            const from = lensFromOffset(k, anim);
-            if (from !== null) {
-              cls += (k === anim.from && anim.from !== anim.to)
-                ? ' unscrewOut' : ' carouselMove';
-              style += `;--fromDelta:${Math.round((from - slot) * 10) / 10}px` +
-                `;--screwDir:${anim.dir || 1}`;
+        .flatMap(([k, label]) => {
+          const baseSlot = lensSlotOffset(k, state.recLens);
+          return [-516, 0, 516].map(copy => {
+            const slot = baseSlot + copy;
+            const dist = Math.abs(slot) > 200 ? 3 :
+              Math.abs(slot) > 100 ? 2 : 1;
+            let cls = 'filterLens sideFilter dist' + dist +
+              (dist === 3 && !copy ? ' offTrack' : '');
+            let style = `--slotX:${slot}px`;
+            if (anim && !copy) {
+              const from = lensFromOffset(k, anim);
+              if (from !== null) {
+                cls += (k === anim.from && anim.from !== anim.to)
+                  ? ' unscrewOut' : ' carouselMove';
+                style += `;--fromDelta:${Math.round((from - slot) * 10) / 10}px` +
+                  `;--screwDir:${anim.dir || 1}`;
+              }
             }
-          }
-          return lensBtn(k, label, cls, style, '');
+            return lensBtn(k, label, cls, style, '', slot, !!copy);
+          });
         }).join('');
       const journeyBtn = lensBtn('journey', 'ALL',
         'journeyLens centerLens' +
@@ -2003,7 +2103,9 @@ if (typeof document !== 'undefined') {
         allCls += ' allLabelMove';
         allStyle += `;--fromDelta:${Math.round((fromAll - allSlot) * 10) / 10}px`;
       }
-      const allLabel = `<span class="${allCls}" style="${allStyle}" aria-hidden="true">ALL</span>`;
+      const allLabel = [-516, 0, 516].map(copy => copy
+        ? `<span class="allTrackLabel lensGhost dist3" data-slot="${allSlot + copy}" style="--slotX:${allSlot + copy}px" aria-hidden="true">ALL</span>`
+        : `<span class="${allCls}" data-slot="${allSlot}" style="${allStyle}" aria-hidden="true">ALL</span>`).join('');
       let screwed = '';
       if (state.recLens !== 'journey') {
         let cls = 'filterLens on screwedFilter';
@@ -2017,7 +2119,10 @@ if (typeof document !== 'undefined') {
           }
         }
         screwed = lensBtn(state.recLens, lensLabel, cls, style,
-          ', active, screwed onto ALL camera lens, tap to reveal all filters');
+          ', active, screwed onto ALL camera lens, tap to reveal all filters', 0) +
+          [-516, 516].map(copy => lensBtn(state.recLens, lensLabel,
+            'filterLens on screwedFilter dist3',
+            `--slotX:${copy}px`, '', copy, true)).join('');
       }
       lensBarInner = `<div class="lensCarousel" data-active="${state.recLens}">` +
         sideFilters + journeyBtn + allLabel + screwed + '</div>';
@@ -2217,10 +2322,6 @@ if (typeof document !== 'undefined') {
   /* ---- Navigation ---- */
   function navigationView() {
     const doors = [
-      ['discoverSong', 'Discover song', '', true],
-      ['build', 'Build a playlist', '', false],
-      ['discover', 'Discover', '', true],
-      ['label', 'Label', '', true],
       ['genreCompass', 'Genre compass', '', false],
       ['vibeCompass', 'Vibe compass', '', false],
       ['floating', 'Floating toward you', String(store.listenLater.length), false],
@@ -2705,8 +2806,9 @@ if (typeof document !== 'undefined') {
     render(false);
     window.scrollTo(0, 0);
   }
-  function scrollToPanel(index) {
-    if (index === 2 && resetRecLensForLanding()) render(true);
+  function scrollToPanel(index, opts) {
+    if (index === 2 && !(opts && opts.preserveLens) &&
+        resetRecLensForLanding()) render(true);
     const pending = pendingRender;
     cancelPanelMotion();
     if (pending) render(pending.keepScroll);
@@ -2745,6 +2847,14 @@ if (typeof document !== 'undefined') {
   }
   /* ---- final magic stack mechanics ---- */
   function openEnd() {
+    /* Remember where he was (v3.3.15, Andrew): portal back
+       returns to that panel — Recommendations returns to
+       Recommendations, not Reference. */
+    try {
+      const panel = gesturePanel(panelOffsets());
+      if (panel !== null && panel !== undefined)
+        state.journeyReturnPanel = panel;
+    } catch (e) { /* keep previous */ }
     cancelPanelMotion();
     state.view = { kind: 'end' };
     state.selected = null;
@@ -3146,6 +3256,20 @@ if (typeof document !== 'undefined') {
       J().finalIds = on ? addIdOnce(J().finalIds, id)
         : J().finalIds.filter(x => x !== id);
       if (state.endSections) {
+        /* Harvesting an ALL song that sits past New's first 8
+           swaps it into the New card (last unselected slot), so
+           ALL selection and New selection never diverge. */
+        const newSec = state.endSections.new;
+        if (on && state.recByLens.journey &&
+            state.recByLens.journey.includes(id) &&
+            !newSec.ids.includes(id)) {
+          let slot = -1;
+          for (let i = newSec.ids.length - 1; i >= 0; i--)
+            if (!newSec.selected.includes(newSec.ids[i]) &&
+                !J().finalIds.includes(newSec.ids[i])) { slot = i; break; }
+          if (slot >= 0) newSec.ids[slot] = id;
+          else if (newSec.ids.length < 8) newSec.ids.push(id);
+        }
         END_SECTIONS.forEach(({ key }) => {
           const sec = state.endSections[key];
           if (sec.ids.includes(id))
@@ -4010,6 +4134,15 @@ if (typeof document !== 'undefined') {
       const sec = state.endSections[el.dataset.section];
       sec.ids = sec.ids.filter(x => x !== el.dataset.id);
       sec.selected = sec.selected.filter(x => x !== el.dataset.id);
+      /* Removing from New removes from ALL too — one set. */
+      if (el.dataset.section === 'new') {
+        J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
+        if (state.recByLens.journey)
+          state.recByLens.journey = state.recByLens.journey
+            .filter(x => x !== el.dataset.id);
+        if (state.recLens === 'journey')
+          state.recIds = state.recByLens.journey || state.recIds;
+      }
       if (state.lastPickId === el.dataset.id) state.lastPickId = '';
       state.endHighlight = '';
       syncFinalFromSections(); save(); render(true);
@@ -4089,7 +4222,14 @@ if (typeof document !== 'undefined') {
     },
     openEnd: () => { openEnd(); },
     backToJourney: () => { state.view = { kind: 'journey' };
-      state.endPanel = 0; render(false); scrollToReference(); },
+      state.endPanel = 0;
+      const panel = state.journeyReturnPanel;
+      /* Back to Recommendations: list/rest mode with the applied
+         filter highlighted (not centered, not reset to ALL). */
+      if (panel === 2) state.lensRevealed = true;
+      render(false);
+      scrollToPanel(panel === 0 || panel === 2 ? panel : 1,
+        { preserveLens: true }); },
     listenFinal: () => {
       if (J().finalIds.length)
         openPlayer(J().finalIds[0], 'final', 'final', [...J().finalIds]);
@@ -4540,7 +4680,8 @@ if (typeof document !== 'undefined') {
     const front = stack && stack.querySelector('[data-pos="0"]');
     const rowsEl = ev.target.closest('.mrows');
     const inPlaylist = !!ev.target.closest('#playlistPanel');
-    const inFinalRows = !!ev.target.closest('#finalRows');
+    const finalRowsEl = ev.target.closest('#finalRows');
+    const inFinalRows = !!finalRowsEl;
     const x0 = ev.clientX, y0 = ev.clientY;
     let axis = null, lastDy = 0, over = 0;
     let pts = [{ x: x0, y: y0, t: performance.now() }];
@@ -4573,7 +4714,7 @@ if (typeof document !== 'undefined') {
           axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
       }
       if (!axis) return;
-      if (inPlaylist && inFinalRows && axis === 'y') return; /* native */
+      if (drag && drag.lifted) return; /* reorder owns it */
       e2.preventDefault();
       if (axis === 'x' && !inPlaylist && front) {
         front.classList.add('cardDragging');
@@ -4588,6 +4729,18 @@ if (typeof document !== 'undefined') {
         over += delta - used;
         if (Math.abs(over) > 2) panelVisual(over);
         else if (state.endPanel === 0) panelVisual(0);
+      } else if (axis === 'y' && inPlaylist && inFinalRows) {
+        /* Playlist body (v3.3.15, Andrew): interior scroll still
+           works, but overscroll at the top from ANYWHERE in the
+           tracklist feeds the swipe back up to the cards — not
+           only touching the very top. */
+        const delta = dy - lastDy;
+        const before = finalRowsEl.scrollTop;
+        finalRowsEl.scrollTop = before - delta;
+        const used = before - finalRowsEl.scrollTop;
+        over += delta - used;
+        if (over > 2) panelVisual(over);
+        else if (state.endPanel === 1) panelVisual(0);
       } else if (axis === 'y') {
         panelVisual(dy);
       }
@@ -4621,7 +4774,15 @@ if (typeof document !== 'undefined') {
         layoutThreads();
         return;
       }
-      if (axis === 'y' && !(inPlaylist && inFinalRows) && flick(dy, vy)) {
+      if (axis === 'y' && inPlaylist && inFinalRows) {
+        if (over > 36 && flick(over, vy)) setEndPanel(0);
+        else setEndPanel(state.endPanel);
+        layoutThreads();
+        return;
+      }
+      if (axis === 'y' && flick(dy, vy) &&
+          ((state.endPanel === 0 && dy < 0) ||
+           (state.endPanel === 1 && dy > 0))) {
         setEndPanel(state.endPanel === 0 ? 1 : 0);
         return;
       }
@@ -4767,37 +4928,41 @@ if (typeof document !== 'undefined') {
     if (sw && !sw.lensLayout) {
       const barR = bar.getBoundingClientRect();
       const cx = barR.left + barR.width / 2;
-      sw.lensLayout = {};
+      sw.lensLayout = new Map();
       bar.querySelectorAll('.lensPill').forEach(b => {
         const r = b.getBoundingClientRect();
         const g = b.querySelector('.lensGlass');
         const m = new DOMMatrixReadOnly(
           getComputedStyle(b).transform);
-        sw.lensLayout[b.dataset.id] = {
+        sw.lensLayout.set(b, {
           center: (r.left + r.width / 2) - cx,
           tx: m.e,
-          glass: g ? g.offsetWidth : 40 };
+          glass: g ? g.offsetWidth : 40 });
       });
     }
     bar.style.setProperty('--lensDrag',
       Math.round(dx * 100) / 100 + 'px');
     /* ALL placeholder label rides the track (between Image and
        Songs) while the camera itself stays fixed center. */
-    const allLab = bar.querySelector('.allTrackLabel');
     const allPos = lensSlotOffset('journey', info.active) + dx;
-    if (allLab) {
+    bar.querySelectorAll('.allTrackLabel').forEach(allLab => {
+      const pos = Number(allLab.dataset.slot || 0) + dx;
       allLab.style.transform = 'translateX(calc(-50% + ' +
-        Math.round(allPos * 100) / 100 + 'px))';
+        Math.round(pos * 100) / 100 + 'px))';
       allLab.classList.toggle('swipeTarget', cand === 'journey');
       allLab.style.opacity = String(Math.round(
-        Math.max(.25, 1 - Math.abs(allPos) / 300) * 100) / 100);
-    }
+        Math.max(0, Math.min(1, 1.15 - Math.abs(pos) / 300)) * 100) / 100);
+    });
     if (sw) sw.lensAllLabelPos = allPos;
     bar.querySelectorAll('.lensPill').forEach(b => {
       const k = b.dataset.id;
-      const pos = info.positions[k];
+      /* Duplicate copies ride their own slot (+-516px cycle), so
+         a long hold-drag cycles endlessly instead of emptying. */
+      const pos = k === 'journey' ? 0
+        : (b.dataset.slot !== undefined
+          ? Number(b.dataset.slot) + dx : info.positions[k]);
       if (pos === undefined) return;
-      const layout = sw && sw.lensLayout && sw.lensLayout[k];
+      const layout = sw && sw.lensLayout && sw.lensLayout.get(b);
       const base = layout ? layout.center : 0;
       const tx = layout ? layout.tx : 0;
       b.style.transform = 'translateX(' +
@@ -4828,9 +4993,10 @@ if (typeof document !== 'undefined') {
     if (spring) bar.classList.add('lensSpring');
     bar.classList.remove('lensDragging','candidateFilter',
       'candidateAll','restCycling');
-    const allLab = bar.querySelector('.allTrackLabel');
-    if (allLab) { allLab.style.transform = ''; allLab.style.opacity = '';
-      allLab.classList.remove('swipeTarget'); }
+    bar.querySelectorAll('.allTrackLabel').forEach(allLab => {
+      allLab.style.transform = ''; allLab.style.opacity = '';
+      allLab.classList.remove('swipeTarget');
+    });
     bar.style.setProperty('--lensDrag', '0px');
     bar.style.setProperty('--lensDragDeg', '0deg');
     bar.querySelectorAll('.lensPill').forEach(b => {

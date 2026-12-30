@@ -830,3 +830,28 @@ Andrew's on-phone verdict on feel still pending.
   stack->playlist mid-swipe hold, playlist 8 rows visible, back
   to stack; gap 0, single header, zero overflow/errors. Tests
   logic 1,520 + DOM 238.
+
+
+## v3.3.15 fixes bundle (Andrew, 2026-12-30, shipped)
+
+- Portal to final and back returns to where he was: Reference
+  stays Reference; Recommendations returns to Recommendations in
+  list/rest mode with the applied filter highlighted.
+- Filter on: the colored circle around the camera only displays
+  the filtered color; other proportional segments gray out.
+- **New for you IS ALL**: same pool/context/seen/set (New = first
+  8 of the ALL grid) and same selection both ways — harvesting in
+  ALL selects in New, selecting in New picks in ALL; refreshing
+  or regenerating either refreshes both; replace/remove mirror.
+- Lens snap flicker fixed (release positions normalized to the
+  nearest cycle copy; animations hold first frame, no opacity
+  dip); holding a swipe cycles endlessly — duplicate ghost copies
+  one 516px cycle to each side reappear through the other side.
+- Playlist: swipe back up to the cards from anywhere in the
+  playlist body (interior scroll first, overscroll feeds return),
+  not only the very top of the tracklist.
+- Portal button: segmented lines replaced by a flow of energy
+  mixing the colors already in the mix, swirling like a portal;
+  center card copy fades after the fly-in.
+- Navigation: Discover song, Build a playlist, Discover and
+  Label buttons removed.
