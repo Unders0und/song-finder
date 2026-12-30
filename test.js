@@ -619,5 +619,51 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc316.includes('data-act="endJourney"') &&
      appSrc316.includes('End this journey?'),
     'end journey button + exact-scope confirm in source');
+
+  // v3.1.7 mood picking bug: compass flavor defs were malformed
+  // (genres became a number), vibeMatch threw mid-redeal, tap looked
+  // dead and poisoned every later tap. Every compass word must score.
+  {
+    const probe = { title: 'Probe', artist: 'Probe', genres: ['Post-punk'],
+      vibe: [60, 90, 15, 45], situations: ['Night drive'] };
+    let allScore = true;
+    for (const w of app.COMPASS_WORDS) {
+      try {
+        const v = app.vibeMatch(probe, app.vibeWordKey(w));
+        if (!Number.isFinite(v)) allScore = false;
+      } catch (e) { allScore = false; }
+    }
+    ok(allScore, 'every compass word vibeMatch scores without throwing');
+    ok(app.vibeMatch(probe, 'Spooky') > 90,
+      'spooky flavor def: target/genres/situations shape correct');
+    // Multiple YES/NO everywhere: moods, flavors, dimensions, genres.
+    let vm = {};
+    for (const w of ['Dark', 'Bright', 'spooky', 'melancholy', 'Calm', 'Warm'])
+      vm = app.toggleExclusive(vm, w, 'tap');
+    ok(app.statedWords(vm, 'yes').length === 6,
+      'multiple mood/flavor/dimension YES all persist');
+    vm = app.toggleExclusive(vm, 'lonely', 'hold');
+    vm = app.toggleExclusive(vm, 'Cold', 'hold');
+    ok(app.statedWords(vm, 'yes').length === 6 &&
+       app.statedWords(vm, 'no').length === 2,
+      'YES and NO mix persists');
+    let gm = {};
+    for (const g of ['Alternative rock', 'Dream pop', 'Jazz'])
+      gm = app.toggleExclusive(gm, g, 'tap');
+    gm = app.toggleExclusive(gm, 'Metal', 'hold');
+    ok(app.statedWords(gm, 'yes').length === 3 &&
+       app.statedWords(gm, 'no').length === 1,
+      'multiple genre YES + NO persist');
+    // Recommendations react to ALL stated words, flavors included.
+    const j = app.newJourney();
+    j.vibes = { Dark: 'yes', spooky: 'yes', melancholy: 'yes', lonely: 'no' };
+    const ctx = app.journeyContext(j, 'vibes', new Map(), []);
+    ok(ctx.yesVibes.includes('Dark') && ctx.yesVibes.includes('Spooky') &&
+       ctx.yesVibes.includes('Melancholy') && ctx.noVibes.includes('Lonely'),
+      'journey context carries every stated mood word');
+    const pool = app.recommendPool(DATA.tracks, ctx, 'new', j, []);
+    ok(pool.length > 0 && pool.every(t => Number.isFinite(app.journeyScore(t, ctx))),
+      'recommendations score with flavor moods stated');
+  }
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

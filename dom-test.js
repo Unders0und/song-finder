@@ -322,11 +322,36 @@ const dark = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
 dark.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(document.querySelector('[data-hold="vibe"][data-word="Dark"]').classList.contains('yes'),
   'tap fills YES chip');
+// v3.1.7: multiple moods — parents, flavors, other dimensions all stick
+// (flavor defs used to throw mid-redeal and poison later taps).
+const recsBeforeMoods = [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id).join(',');
+for (const w of ['Bright', 'spooky', 'melancholy', 'Calm', 'Warm']) {
+  const el = document.querySelector('[data-hold="vibe"][data-word="' + w + '"]');
+  el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+}
+const yesWords = [...document.querySelectorAll('[data-hold="vibe"].yes')]
+  .map(e => e.dataset.word);
+ok(['Dark', 'Bright', 'spooky', 'melancholy', 'Calm', 'Warm']
+    .every(w => yesWords.includes(w)),
+  'multiple mood YES persist: ' + yesWords.join(','));
+assertRecsNew('vibes multiple moods');
+ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') !== recsBeforeMoods,
+  'recommendations react to stated moods');
 // genre tab: close neighbors around tap
 click('[data-act="tab"][data-id="genre"]');
 const alt = document.querySelector('[data-hold="genre"][data-word="Alternative rock"]');
 alt.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(text().includes('close to Alternative rock'), 'close neighbors appear around tap');
+for (const g of ['Dream pop', 'Jazz']) {
+  const el = document.querySelector('[data-hold="genre"][data-word="' + g + '"]');
+  if (el) el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+}
+const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
+  .map(e => e.dataset.word);
+ok(['Alternative rock', 'Dream pop', 'Jazz'].every(g => yesGenres.includes(g)),
+  'multiple genre YES persist: ' + yesGenres.join(','));
 ok(text().includes('Country') && text().includes('Era'), 'country + era filters');
 assertRecsNew('genre tab');
 // name tab
@@ -510,7 +535,7 @@ setTimeout(() => {
 }
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.6 · 2026-12-29'), 'v3.1.6 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.7 · 2026-12-29'), 'v3.1.7 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

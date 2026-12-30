@@ -184,10 +184,12 @@ function vibeDist(a, b) {
 }
 function vibeMatch(track, vibeName) {
   const def = VIBE_BY_NAME[vibeName]; if (!def) return 0;
-  let score = 100 - vibeDist(track.vibe || [50,50,50,50], def.target) / 2;
+  const target = Array.isArray(def.target) && def.target.length === 4
+    ? def.target : [50, 50, 50, 50];
+  let score = 100 - vibeDist(track.vibe || [50,50,50,50], target) / 2;
   const gs = track._genres || expandGenres(track);
-  if (def.genres.some(g => gs.includes(g))) score += 12;
-  if (def.situations.some(s => (track.situations || []).includes(s))) score += 6;
+  if ((def.genres || []).some(g => gs.includes(g))) score += 12;
+  if ((def.situations || []).some(s => (track.situations || []).includes(s))) score += 6;
   return Math.max(0, Math.min(118, score));
 }
 function vibeScore(track, vibes) {
@@ -625,25 +627,31 @@ const VIBE_COMPASS = [
   ['Situations', [['shower', []], ['night', []], ['midnight', []], ['rainy', []], ['hot days', []]]],
 ];
 /* Scoring targets for compass words the v2 vibe list didn't have.
-   Same shape as VIBE_DEFS: [dreamy, dark, bright, energy], genres, situations. */
+   Same shape as VIBE_DEFS entries minus the name:
+   [[dreamy, dark, bright, energy], genres, situations]. (v3.1.7:
+   these were flat [d,d,b,e,genres,situations], so normalization made
+   genres a number and vibeMatch threw on flavor words like spooky —
+   the throw happened mid-redeal before render, so the tap looked
+   dead and every later tap crashed on the poisoned state. Andrew:
+   "I can only pick one mood.") */
 Object.assign(VIBE_BY_NAME, {
-  'Spooky':    [60, 90, 15, 45, ['Post-punk', 'Goth', 'Trip-hop'], ['Night drive']],
-  'Goth':      [55, 95, 12, 55, ['Goth', 'Post-punk', 'New wave'], ['Night drive']],
-  'Silly':     [45, 15, 92, 78, ['Vocaloid', 'J-pop', 'Funk'], ['Shower']],
-  'Relaxing':  [82, 25, 60, 22, ['Ambient', 'Lo-fi', 'Bossa nova'], ['Zoning out']],
-  'Mellow':    [78, 30, 58, 28, ['Soul', 'Jazz', 'Lo-fi'], ['Zoning out']],
-  'Sleepy':    [88, 45, 35, 12, ['Ambient', 'Dream pop', 'Lo-fi'], ['Zoning out']],
-  'Laid-back': [72, 25, 65, 32, ['Reggae', 'Bossa nova', 'Soul'], ['Shower']],
-  'Upbeat':    [40, 18, 90, 85, ['Pop', 'Funk', 'Disco'], ['Shower']],
-  'Soft':      [88, 35, 55, 25, ['Dream pop', 'Ambient', 'Folk'], ['Zoning out']],
-  'Cool':      [62, 55, 45, 48, ['City pop', 'Jazz', 'New wave'], ['Night drive']],
-  'Distant':   [68, 72, 28, 30, ['Ambient', 'Post-punk', 'Electronic'], ['Night drive']],
-  'Cyberpunk': [45, 82, 35, 78, ['Electronic', 'Synthwave', 'Trip-hop'], ['Night drive']],
-  'Oneiric':   [96, 55, 45, 28, ['Dream pop', 'Ambient', 'Shoegaze'], ['Zoning out']],
-  'Zef':       [35, 55, 70, 88, ['Hip-hop', 'Electronic'], ['Shower']],
-  'Shower':    [55, 25, 85, 72, ['Pop', 'Funk', 'City pop'], ['Shower']],
-  'Midnight':  [78, 85, 22, 42, ['Trip-hop', 'Jazz', 'Synthwave'], ['Night drive']],
-  'Hot days':  [45, 12, 95, 72, ['Samba', 'Reggae', 'Surf rock'], ['Shower']],
+  'Spooky':    [[60, 90, 15, 45], ['Post-punk', 'Goth', 'Trip-hop'], ['Night drive']],
+  'Goth':      [[55, 95, 12, 55], ['Goth', 'Post-punk', 'New wave'], ['Night drive']],
+  'Silly':     [[45, 15, 92, 78], ['Vocaloid', 'J-pop', 'Funk'], ['Shower']],
+  'Relaxing':  [[82, 25, 60, 22], ['Ambient', 'Lo-fi', 'Bossa nova'], ['Zoning out']],
+  'Mellow':    [[78, 30, 58, 28], ['Soul', 'Jazz', 'Lo-fi'], ['Zoning out']],
+  'Sleepy':    [[88, 45, 35, 12], ['Ambient', 'Dream pop', 'Lo-fi'], ['Zoning out']],
+  'Laid-back': [[72, 25, 65, 32], ['Reggae', 'Bossa nova', 'Soul'], ['Shower']],
+  'Upbeat':    [[40, 18, 90, 85], ['Pop', 'Funk', 'Disco'], ['Shower']],
+  'Soft':      [[88, 35, 55, 25], ['Dream pop', 'Ambient', 'Folk'], ['Zoning out']],
+  'Cool':      [[62, 55, 45, 48], ['City pop', 'Jazz', 'New wave'], ['Night drive']],
+  'Distant':   [[68, 72, 28, 30], ['Ambient', 'Post-punk', 'Electronic'], ['Night drive']],
+  'Cyberpunk': [[45, 82, 35, 78], ['Electronic', 'Synthwave', 'Trip-hop'], ['Night drive']],
+  'Oneiric':   [[96, 55, 45, 28], ['Dream pop', 'Ambient', 'Shoegaze'], ['Zoning out']],
+  'Zef':       [[35, 55, 70, 88], ['Hip-hop', 'Electronic'], ['Shower']],
+  'Shower':    [[55, 25, 85, 72], ['Pop', 'Funk', 'City pop'], ['Shower']],
+  'Midnight':  [[78, 85, 22, 42], ['Trip-hop', 'Jazz', 'Synthwave'], ['Night drive']],
+  'Hot days':  [[45, 12, 95, 72], ['Samba', 'Reggae', 'Surf rock'], ['Shower']],
 });
 /* Normalize the added defs to the {target, genres, situations} shape. */
 for (const k of Object.keys(VIBE_BY_NAME)) {
@@ -1047,7 +1055,7 @@ if (typeof module !== 'undefined' && module.exports) {
     panelSwitchThreshold, panelSwitchDecision };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.6) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.7) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px

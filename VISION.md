@@ -445,3 +445,11 @@ years in snapshot); real Spotify playlist creation (no auth route).
   deliberately harder (strong damping, long deliberate pull, casual
   flick cannot reach it), other switches satisfying; native scroll
   untouched for tall/internal content, tab swipe, hold, drag.
+- v3.1.7 (2026-12-29): mood picking bug fixed. Compass flavor defs
+  (spooky, silly, relaxing, …) were malformed — normalization made
+  `genres` a number, `vibeMatch` threw mid-redeal before render, so
+  the tap looked dead and the poisoned state crashed every later
+  tap ("I can only pick one mood"). Defs fixed to
+  [[target], genres, situations], vibeMatch hardened, regression
+  tests: every compass word scores, multiple YES/NO across moods/
+  flavors/dimensions/genres persist, recommendations react to all.
