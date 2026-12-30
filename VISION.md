@@ -415,3 +415,13 @@ years in snapshot); real Spotify playlist creation (no auth route).
   buttons clear the bottom nav. Verified headless 360/390/412:
   programmatic snap offsets exact, touch flings land on the half,
   screenshots audit/phone-v313/.
+
+- v3.1.4 (2026-12-29): logo chosen by Andrew — **Portal rings** (glowing
+  white ring, concentric sound rings, near-black) over ear-spiral and
+  bars+portal. Installed as vector `assets/logo.svg` (maskable-safe) +
+  `assets/logo-mark.svg` (tight crop): favicon, manifest icons, library
+  header, and the shiny-circle clean-mode toggle is now the logo button
+  (52px target, glow when pressed). PNG derivatives (192/512/maskable/
+  apple-touch 180/favicon 16/32/ico) generated in `assets/` locally;
+  connector snapshot push is UTF-8-only so binaries are not in the repo —
+  served PWA icons are the SVGs.

@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.1.3 · 2026-12-29.**
+Andrew's personal music library + playlist-building app. **v3.1.4 · 2026-12-29.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -142,6 +142,12 @@ sub-48 targets in measurements).
 
 - `index.html`, `styles.css`, `app.js`, `data.js`, `manifest.webmanifest`
   — the app as separate files (GitHub Pages serves these)
+- `assets/` — Portal rings logo (Andrew's pick, 2026-12-29): `logo.svg`
+  (full, maskable-safe) + `logo-mark.svg` (tight crop, favicon/header/
+  shiny-circle toggle), PNG derivatives `logo.png`, `icon-192/512.png`,
+  `icon-maskable-512.png`, `apple-touch-icon.png` (180), `favicon-16/32.png`,
+  `favicon.ico`. Note: the GitHub connector snapshot push is UTF-8-only, so
+  PNG/ICO binaries live locally; the served app uses the SVG logo/icons.
 - `song-finder.html` — single-file build
 - `build.js`, `test.js`, `dom-test.js`
 - `VISION.md`, `ROADMAP.md`, `vocab/` — design vision, parked items,

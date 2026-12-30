@@ -415,7 +415,7 @@ click('[data-act="closeJourney"]');
 click('[data-act="door"][data-id="floating"]');
 ok(text().includes('Floating toward you'), 'floating view');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.3 · 2026-12-29'), 'v3.1.3 footer');
+ok(document.body.textContent.includes('Active Listening v3.1.4 · 2026-12-29'), 'v3.1.4 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

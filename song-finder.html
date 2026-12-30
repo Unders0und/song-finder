@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070708">
 <title>Active Listening</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20">
 <style>
-/* Active Listening v3.1.3 — dark neutral chrome, art carries the feeling.
+/* Active Listening v3.1.4 — dark neutral chrome, art carries the feeling.
    Fixed layouts, 48px targets, safe-area above Android bottom nav. */
 *{box-sizing:border-box}
 :root{--bg:#070708;--surface:#101013;--surface2:#17171c;--text:#f2f2f0;
@@ -26,6 +27,10 @@ button:active{transform:scale(.985)}
 button:disabled{opacity:.35;cursor:default;transform:none}
 :focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .head{margin:2px 0 12px}
+.headLogo{display:flex;align-items:center;gap:12px}
+.logoImg{width:44px;height:44px;border-radius:12px;flex:none}
+.portalLogo{width:40px;height:40px;border-radius:50%;flex:none;
+box-shadow:0 0 34px rgba(200,210,230,.28)}
 .head p{margin:4px 0 0}
 .notice{display:none;border:1px solid var(--border2);background:var(--surface2);
 border-radius:12px;padding:10px 12px;font-weight:600;line-height:1.45;margin:0 0 12px}
@@ -254,7 +259,7 @@ box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .recSub{margin:2px 0 0}
 .portalBtn{border:0;background:transparent;min-width:52px;min-height:52px;border-radius:50%;
 display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
-.portalBtn[aria-pressed="true"] .portal{box-shadow:0 0 44px rgba(220,230,250,.55)}
+.portalBtn[aria-pressed="true"] .portalLogo{box-shadow:0 0 44px rgba(220,230,250,.65)}
 .cleanHead{justify-content:center;min-height:52px}
 body.cleanMode .wrap{padding-top:8px}
 /* Snappy halves (v3.1.3). Before: snap existed only in clean mode,
@@ -323,7 +328,7 @@ text-decoration:none;color:var(--text)}
   <div id="app"></div>
   <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
   Journeys, saved playlists, fed art and listen-later live on this device — please don't clear site data.<br>
-  Active Listening v3.1.3 · 2026-12-29</p>
+  Active Listening v3.1.4 · 2026-12-29</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="true">Library</button>
@@ -1345,7 +1350,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cardTapAction };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.3) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.4) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1851,8 +1856,9 @@ if (typeof document !== 'undefined') {
             <span>${label}</span><span class="muted">${n}</span></button>`).join('')}
       </div>`;
     }
-    return `<header class="head"><h1>Active Listening</h1>
-      <p class="muted small">Your library, organized your way.</p></header>
+    return `<header class="head headLogo"><img class="logoImg" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20" alt="" width="44" height="44">
+      <div><h1>Active Listening</h1>
+      <p class="muted small">Your library, organized your way.</p></div></header>
       <input id="libSearch" class="search" type="search" placeholder="Search playlists, artists, songs…"
         value="${esc(state.libQuery)}" aria-label="Search your library">
       <div class="systemLine">
@@ -2038,7 +2044,7 @@ if (typeof document !== 'undefined') {
     const portalBtn = `<button class="portalBtn" data-act="toggleClean"
         aria-pressed="${state.clean}"
         aria-label="${state.clean ? 'Show journey options' : 'Clean view — hide journey options'}">
-        <span class="portal" aria-hidden="true"></span></button>`;
+        <img class="portalLogo" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20" alt="" width="40" height="40"></button>`;
     /* Head + tabs live INSIDE the top snap section (v3.1.3): the top
        half's snap position is the page top, not a point below the
        tabs, and the bottom half snaps cleanly under it. */

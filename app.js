@@ -1009,7 +1009,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cardTapAction };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.3) ----------------
+/* ---------------- Browser UI (Active Listening v3.1.4) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1515,8 +1515,9 @@ if (typeof document !== 'undefined') {
             <span>${label}</span><span class="muted">${n}</span></button>`).join('')}
       </div>`;
     }
-    return `<header class="head"><h1>Active Listening</h1>
-      <p class="muted small">Your library, organized your way.</p></header>
+    return `<header class="head headLogo"><img class="logoImg" src="assets/logo-mark.svg" alt="" width="44" height="44">
+      <div><h1>Active Listening</h1>
+      <p class="muted small">Your library, organized your way.</p></div></header>
       <input id="libSearch" class="search" type="search" placeholder="Search playlists, artists, songs…"
         value="${esc(state.libQuery)}" aria-label="Search your library">
       <div class="systemLine">
@@ -1702,7 +1703,7 @@ if (typeof document !== 'undefined') {
     const portalBtn = `<button class="portalBtn" data-act="toggleClean"
         aria-pressed="${state.clean}"
         aria-label="${state.clean ? 'Show journey options' : 'Clean view — hide journey options'}">
-        <span class="portal" aria-hidden="true"></span></button>`;
+        <img class="portalLogo" src="assets/logo-mark.svg" alt="" width="40" height="40"></button>`;
     /* Head + tabs live INSIDE the top snap section (v3.1.3): the top
        half's snap position is the page top, not a point below the
        tabs, and the bottom half snaps cleanly under it. */
