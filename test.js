@@ -597,8 +597,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(app.journeyHasProgress(prog2), 'stated vibe = progress');
   ok(app.panelSwitchThreshold(1, 0, 844) > app.panelSwitchThreshold(1, 2, 844) * 2,
     'panels: Reference->Setup threshold much harder than Reference->Recommendations');
-  ok(app.panelResistance(1, 0) > app.panelResistance(1, 2),
-    'panels: Setup reveal follows finger progressively (hard commit, visible reveal)');
+  ok(app.panelResistance(1, 0) === 0.72 &&
+     app.panelResistance(1, 2) === 0.92 &&
+     app.panelResistance(0, 1) === 0.92 &&
+     app.panelResistance(2, 1) === 0.92,
+    'panels: pull glued to finger (Setup 0.72x hard, others 0.92x)');
   ok(JSON.stringify(app.PANEL_NAMES) ===
      JSON.stringify(['Setup', 'Reference', 'Recommendations']),
     'panels: names Setup / Reference / Recommendations');
@@ -634,6 +637,44 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc316.includes('aria-label="Setup"') &&
      appSrc316.includes('aria-label="Reference"'),
     'panels: single settle owner + Setup/Reference names in UI');
+  // v3.2.0 transform pull: hold-and-pull fought the finger (scrollY
+  // written at 0.42-0.5x finger speed, native takeover, dvh resize).
+  // Release decision is position+velocity only; reversing back
+  // toward the origin un-commits; tall-next can never commit.
+  ok(app.panelReleaseTarget(1, 90 * 0.72, 0.1, 844, false) === 1,
+    'release: short Setup pull springs back to Reference');
+  ok(app.panelReleaseTarget(1, 280 * 0.72, 0.1, 844, false) === 0,
+    'release: long deliberate pull commits Setup');
+  ok(app.panelReleaseTarget(1, 120 * 0.72, 1.1, 844, false) === 0,
+    'release: fast long flick commits Setup');
+  ok(app.panelReleaseTarget(1, 60 * 0.72, 1.4, 844, false) === 1,
+    'release: casual flick cannot reveal Setup');
+  ok(app.panelReleaseTarget(1, -90 * 0.92, -0.1, 844, false) === 2,
+    'release: normal pull commits Recommendations');
+  ok(app.panelReleaseTarget(1, -30 * 0.92, -0.1, 844, false) === 1,
+    'release: tiny pull springs back');
+  ok(app.panelReleaseTarget(1, -50 * 0.92, -0.8, 844, false) === 2,
+    'release: fast flick commits Recommendations');
+  ok(app.panelReleaseTarget(0, -90 * 0.92, -0.1, 844, false) === 1,
+    'release: Setup closes to Reference');
+  ok(app.panelReleaseTarget(2, 90 * 0.92, 0.1, 844, false) === 1,
+    'release: Recommendations back to Reference');
+  ok(app.panelReleaseTarget(1, -200 * 0.92, -1, 844, true) === 1,
+    'release: reversed pull never commits through tall content');
+  ok(app.panelReleaseTarget(1, 10 * 0.72, 0, 844, false) === 1 &&
+     app.panelReleaseTarget(2, -200, -1, 844, false) === 2 &&
+     app.panelReleaseTarget(0, 200, 1, 844, false) === 0,
+    'release: reversed-to-origin / no-panel directions stay');
+  ok(appSrc316.includes("translate3d(0,'") &&
+     appSrc316.includes('panelPullActive') &&
+     appSrc316.includes('pendingRender') &&
+     appSrc316.includes('flushDeferredPanelWork') &&
+     !appSrc316.includes('animateScrollToY'),
+    'pull: transform-only motion, deferred render, no scroll animation');
+  ok(css319.includes('100svh') &&
+     css319.includes('body.panelPulling button:active{transform:none}') &&
+     css319.includes('touch-action:none'),
+    'pull: stable svh panels, no button shrink, gesture claimed');
 
   // v3.1.7 mood picking bug: compass flavor defs were malformed
   // (genres became a number), vibeMatch threw mid-redeal, tap looked

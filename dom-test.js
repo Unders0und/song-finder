@@ -48,9 +48,12 @@ ok(!css.includes('scroll-snap-type:y mandatory') &&
   'panels: no CSS snap on journey (JS magnetic settle is sole owner)');
 ok(!css.includes('scroll-snap-stop:always'),
   'panels: no snap-stop fighting the settle (bounce root cause)');
-ok(css.includes('min-height:calc(100dvh - 77px - env(safe-area-inset-bottom))') &&
+ok(css.includes('min-height:calc(100svh - 77px - env(safe-area-inset-bottom))') &&
    !/scroll-padding-bottom\s*:/.test(css),
-  'snap: layers fit viewport above bottom nav, no snapport shrink');
+  'snap: layers fit viewport above bottom nav, stable svh height');
+ok(css.includes('body.panelPulling #journeyBody{will-change:transform}') &&
+   css.includes('body.panelPulling button:active{transform:none}'),
+  'pull: transform-only, nothing shrinks under the finger');
 ok(css.includes('.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))'),
   'snap: 3x3 grid fills its layer exactly');
 
@@ -532,6 +535,10 @@ setTimeout(() => {
      dom2.window.__magnetic.panelSwitchThreshold(1, 0, 844) >
      dom2.window.__magnetic.panelSwitchThreshold(1, 2, 844),
     'magnetic surface: Setup pull harder than Recommendations pull');
+  ok(dom2.window.__magnetic.transform() === 0 &&
+     dom2.window.__magnetic.pulling() === false &&
+     dom2.window.__magnetic.panelReleaseTarget(1, 280 * 0.72, 0, 844, false) === 0,
+    'magnetic surface: transform pull state + release decision');
 }
 // v3.1.8: touch tap with drift registers once (touchend dispatch,
 // synthetic click eaten by one-shot token, no double toggle).
@@ -576,7 +583,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.1.9 · 2026-12-30'), 'v3.1.9 footer');
+ok(document.body.textContent.includes('Active Listening v3.2.0 · 2026-12-30'), 'v3.2.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

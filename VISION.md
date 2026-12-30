@@ -488,3 +488,31 @@ years in snapshot); real Spotify playlist creation (no auth route).
   native momentum to nearest panel once (mid tall-content exempt).
   Tab switches keep the panel you are on (Setup stays open while
   setting up, else Reference).
+
+- v3.2.0 (2026-12-30): panel gesture feel reworked. Andrew: "it
+  fights my finger in a weird way... if I try to hold and pull, the
+  page keeps rerendering under my finger, repositioning what I'm
+  trying to move down" — all four directions, only short swipes
+  worked. Root causes: touchmove wrote scrollY at 0.42-0.5x finger
+  speed, native scroll could take over before the 12px activation
+  threshold then get yanked back, dvh panel heights resized with
+  Android's toolbar mid-pull, art/notice/render could land under
+  the finger, button :active shrink moved the grabbed card. Fix:
+  pull = CSS transform on #journeyBody only, glued to the finger
+  (Reference->Setup 0.72x hard reveal, others 0.92x), activation
+  at 6px before native takeover, adjacent panels touch-action:none,
+  panel height in svh (stable), zero scrollY writes and zero
+  re-renders/art/notice mid-pull (deferred, flushed after settle),
+  hold-still stays indefinitely, reversal follows back and
+  un-commits, release decides by position + velocity, one settle
+  animation then a single scroll sync in the frame the transform
+  clears. Grabbing mid-settle freezes the transform into the
+  finger. Tall content keeps native scroll and can rest mid-way;
+  tab swipe works across journey chips. Headless evidence
+  (390x844 + 412x915, audit/phone-v320): slow hold-pulls with
+  700ms pauses + reversals all four directions — transform exactly
+  resistance x finger travel, hold variance 0, scroll writes 0 and
+  DOM mutations 0 during every pull, release settles exact with
+  exactly 1 scroll write; vibe taps 100/100 both widths, hold NO,
+  swipe Song<->Vibes, tall Liked native scroll rests mid-list,
+  hold-drag reorder, zero overflow/errors.

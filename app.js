@@ -754,13 +754,18 @@ function journeyHasProgress(j) {
    archived chats / Instagram pull-to-refresh): Reference is the
    resting top, pulling down reveals Setup progressively, and the
    reveal is deliberately HARDER to commit — a long deliberate
-   pull, so it never opens by accident — but the finger-follow is
-   close enough to see it coming. Other switches are satisfying
-   but easy. travel = finger px, velocity = px/ms. */
+   pull, so it never opens by accident. v3.2.0 (Andrew: hold-and-
+   pull fought his finger, page repositioning under it): the pull
+   moves the journey by CSS transform only — content stays glued
+   to the finger (hard reveal 0.72x, other switches near 1:1 at
+   0.92x), zero scrollY writes and zero re-renders mid-pull, hold
+   still and it stays, reverse and it follows back; the decision
+   is made only on release, from position + velocity.
+   travel = finger px, velocity = px/ms. */
 const PANEL_NAMES = ['Setup', 'Reference', 'Recommendations'];
 function panelResistance(from, to) {
-  if (from === 1 && to === 0) return 0.5; /* progressive reveal */
-  return 0.42;
+  if (from === 1 && to === 0) return 0.72; /* hard reveal, still glued */
+  return 0.92; /* near 1:1, slight damping */
 }
 function panelSwitchThreshold(from, to, viewportH) {
   const vh = viewportH || 800;
@@ -785,6 +790,23 @@ function panelSwitchDecision(from, to, travel, velocity, viewportH) {
      still demands real distance, never a casual flick. */
   return hard ? (velocity >= 0.95 && travel >= 115)
               : (velocity >= 0.55 && travel >= 36);
+}
+/* Release decision for a transform pull (v3.2.0): transformPx is
+   the signed content offset at release (+ = pulled down, revealing
+   the panel above; - = pulled up, revealing the panel below),
+   velocityY is signed finger velocity (px/ms, + = moving down).
+   Position is converted back to finger-equivalent travel through
+   the resistance, so reversing back toward the origin un-commits
+   the switch — only where the finger lets go matters. nextTall =
+   the panel below is far away through tall content (native scroll
+   territory), so a reversed pull can never commit to it. */
+function panelReleaseTarget(from, transformPx, velocityY, viewportH, nextTall) {
+  if (!Number.isFinite(transformPx) || Math.abs(transformPx) < 2) return from;
+  const to = transformPx > 0 ? from - 1 : from + 1;
+  if (to < 0 || to > 2 || (to > from && nextTall)) return from;
+  const travel = Math.abs(transformPx) / panelResistance(from, to);
+  const vel = transformPx > 0 ? velocityY : -velocityY;
+  return panelSwitchDecision(from, to, travel, vel, viewportH) ? to : from;
 }
 /* The statement context recommendations score against. tab=null is the
    full journey; a tab name is that tab only (the second layer). */
@@ -1068,10 +1090,11 @@ if (typeof module !== 'undefined' && module.exports) {
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction, journeyHasProgress, PANEL_NAMES, panelResistance,
-    panelSwitchThreshold, panelSwitchDecision, tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
+    panelSwitchThreshold, panelSwitchDecision, panelReleaseTarget,
+    tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
 }
 
-/* ---------------- Browser UI (Active Listening v3.1.9) ----------------
+/* ---------------- Browser UI (Active Listening v3.2.0) ----------------
    Dark neutral chrome, art carries the feeling. Library | Navigation
    bottom buttons; build-a-playlist is a 5-tab journey (Song, Vibes,
    Genre, Name, Image) over one shared state. Fixed layouts, 48px
@@ -1141,6 +1164,15 @@ if (typeof document !== 'undefined') {
     endOpen: { reference: false, new: true, library: true },
   };
 
+  /* Panel pull state (v3.2.0): while a finger (or wheel) pull is
+     active, NOTHING may re-render, paint art, or show a notice —
+     the page under the finger must stay exactly as grabbed.
+     Deferred work flushes once, after the settle lands. */
+  let panelPullActive = false, panelSettleActive = false;
+  let panelTransform = 0; /* current translateY on #journeyBody */
+  let pendingRender = null, pendingArtPaints = [], pendingNotice = null;
+  let suppressSwipeUntil = 0;
+
   /* ---- album art (Spotify oEmbed, visible-only queue, cached) ----
      v3.1.1 after Andrew hit "429 Too Many": Library rendered 201
      playlist rows and hydrateArt fired 201 concurrent oEmbed fetches;
@@ -1185,6 +1217,10 @@ if (typeof document !== 'undefined') {
       (url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '') + '</span>';
   }
   function paintArt(key, url) {
+    /* No DOM changes under a pulling finger (v3.2.0). */
+    if (panelPullActive || panelSettleActive) {
+      pendingArtPaints.push([key, url]); return;
+    }
     document.querySelectorAll('[data-art="' + key + '"]').forEach(el => {
       if (!el.querySelector('img')) {
         const img = document.createElement('img');
@@ -1272,6 +1308,10 @@ if (typeof document !== 'undefined') {
 
   function notice(msg) {
     state.notice = msg;
+    /* No status updates mid-pull (v3.2.0); flush after settle. */
+    if (panelPullActive || panelSettleActive) {
+      pendingNotice = msg || null; return;
+    }
     const el = document.getElementById('notice');
     if (el) { el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
     if (msg) setTimeout(() => { if (state.notice === msg) notice(''); }, 4200);
@@ -2073,12 +2113,26 @@ if (typeof document !== 'undefined') {
     }
   }
   function render(keepScroll) {
+    /* Zero re-renders under a pulling finger (v3.2.0): defer and
+       flush once after the settle lands. A render that arrives
+       during the settle animation (a tap, a timer) cancels the
+       animation and keeps the visual position instead of jumping
+       back to the origin panel. */
+    if (panelPullActive) {
+      pendingRender = { keepScroll: pendingRender
+        ? (pendingRender.keepScroll && keepScroll) : keepScroll };
+      return;
+    }
+    let y = window.scrollY;
+    if (panelSettleActive) {
+      y = Math.max(0, Math.round(window.scrollY - panelTransform));
+      cancelPanelMotion();
+    }
     const app = document.getElementById('app');
     const active = document.activeElement;
     const focusId = active && active.id ? active.id : '';
     const sel = focusId && typeof active.selectionStart === 'number'
       ? active.selectionStart : null;
-    const y = window.scrollY;
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet();
     renderPlayer();
     document.querySelectorAll('.mainNav button').forEach(b => {
@@ -2091,11 +2145,14 @@ if (typeof document !== 'undefined') {
        itself is the scroll container. JS magnetic panels are the
        ONLY owner of panel motion (v3.1.9) — no CSS scroll-snap on
        the journey, which used to re-engage after the JS settle and
-       fight it (bounce oscillation). The class only scopes layout. */
+       fight it (bounce oscillation). Pulls move #journeyBody by
+       transform only (v3.2.0); scrollY syncs once at settle end.
+       The classes only scope layout. */
     const snapJourney = !!(state.journeyOpen && state.view.kind !== 'end');
     document.documentElement.classList.toggle('snapJourney', snapJourney);
     document.body.classList.toggle('journeyMode', snapJourney);
     document.body.dataset.journeyTab = snapJourney ? state.tab : '';
+    document.body.dataset.songLayer = snapJourney ? state.songLayer : '';
     hydrateArt();
     if (keepScroll) window.scrollTo(0, y);
     if (focusId) {
@@ -2105,6 +2162,8 @@ if (typeof document !== 'undefined') {
     }
   }
   function go(view, main) {
+    /* Programmatic navigation wins over any panel motion. */
+    cancelPanelMotion();
     state.view = view;
     if (main) state.main = main;
     state.showCount = 80;
@@ -2112,6 +2171,9 @@ if (typeof document !== 'undefined') {
     window.scrollTo(0, 0);
   }
   function scrollToPanel(index) {
+    const pending = pendingRender;
+    cancelPanelMotion();
+    if (pending) render(pending.keepScroll);
     const el = document.querySelector(
       ['.snapLayer0', '.snapLayer1', '.snapRecs'][index]);
     if (el) window.scrollTo(0, Math.max(0,
@@ -2122,9 +2184,9 @@ if (typeof document !== 'undefined') {
   /* Tab switches keep the panel you are on: Setup stays open if you
      are setting up, otherwise you land back on Reference. */
   function switchTabKeepingPanel(tab) {
-    const ref = document.querySelector('.snapLayer1');
-    const setupOpen = ref && window.scrollY <
-      ref.getBoundingClientRect().top + window.scrollY - 48;
+    const refY = panelOffsets()[1];
+    const effectiveY = window.scrollY - panelTransform;
+    const setupOpen = refY !== null && effectiveY < refY - 48;
     state.tab = tab; ensureDeals(); render(false);
     scrollToPanel(setupOpen ? 0 : 1);
   }
@@ -2527,167 +2589,298 @@ if (typeof document !== 'undefined') {
   /* ---- actions ---- */
 
   /* ---- Magnetic panels: Setup / Reference / Recommendations ----
-     (v3.1.6 magnetic; v3.1.9 pull-to-reveal Setup, Andrew.)
-     Reference is the resting top position. Setup lives hidden in
-     the overscroll area above it — pull down and it reveals
-     progressively with resistance, like Telegram's archived chats;
-     release past the (deliberately hard) threshold and it settles
-     open exactly, release short and it springs back to Reference
-     ONCE. Recommendations below Reference switch the same magnetic
-     way; Setup -> Reference closes magnetically.
-     Oscillation root cause killed: CSS mandatory scroll-snap used
-     to re-engage the moment the JS settle finished and fight it —
-     with Android Chrome's toolbar resizing dvh mid-scroll, snap
-     targets moved under the animation, so a short pull bounced
-     back and forth while the two systems disagreed. Now JS is the
-     ONLY owner of panel motion: no CSS snap on the journey, one
-     settle animation at a time (pulls during a settle are ignored,
-     taps are not), offsets recomputed fresh at release, and a
-     scroll-end guard settles native momentum to the nearest panel
-     exactly once. Native scrolling is untouched for tall content
-     (Liked/Playlists lists, Vibes/Genre chips), internal lists,
-     horizontal tab swipe, hold chips, hold-and-drag. */
+     (v3.1.6 magnetic; v3.1.9 pull-to-reveal Setup; v3.2.0
+     transform pull, Andrew: hold-and-pull fought his finger, the
+     page kept repositioning under it, only short swipes worked.)
+     Root causes of the fight: every touchmove wrote scrollY at
+     0.42-0.5x finger speed (content lagging the finger), native
+     scroll could take over before the 12px activation threshold
+     and then be yanked back by scrollTo, Android's toolbar
+     resizing dvh changed panel heights mid-pull, and art/notice/
+     render work could land under the finger.
+     Now: a pull moves #journeyBody by CSS transform ONLY, glued
+     to the finger (Reference->Setup 0.72x, others 0.92x), with
+     ZERO scrollY writes and ZERO re-renders/art/notice updates
+     while the finger is down (deferred work flushes after the
+     settle). Hold still mid-pull: it stays exactly there. Reverse
+     mid-gesture: it follows back. Release decides by position +
+     velocity (panelReleaseTarget), one settle animation moves
+     the transform to the target panel, then scrollY syncs ONCE
+     in the same frame the transform clears — no visible jump.
+     Grabbing mid-settle freezes the transform where it is and
+     hands it to the finger. Native scrolling is untouched for
+     tall content (Liked/Playlists lists, Vibes/Genre chips),
+     internal lists, horizontal tab swipe, hold chips, and
+     hold-and-drag reorder. No CSS scroll-snap on the journey. */
   function snapModeOn() {
     return !!(state.journeyOpen && state.view.kind !== 'end' &&
       !state.player && !state.confirm && !state.sheet &&
       !document.body.classList.contains('dragLock'));
   }
   function panelOffsets() {
+    /* Layout offsets, corrected for the live transform so geometry
+       stays stable while content is translated. */
     return ['.snapLayer0', '.snapLayer1', '.snapRecs'].map(sel => {
       const el = document.querySelector(sel);
       return el ? Math.max(0, Math.round(
-        el.getBoundingClientRect().top + window.scrollY - 8)) : null;
+        el.getBoundingClientRect().top + window.scrollY -
+        panelTransform - 8)) : null;
     });
   }
   function currentPanel(offsets) {
+    const effectiveY = window.scrollY - panelTransform;
     let best = null, bestD = 7;
     offsets.forEach((y, i) => {
       if (y === null) return;
-      const d = Math.abs(window.scrollY - y);
+      const d = Math.abs(effectiveY - y);
       if (d < bestD) { bestD = d; best = i; }
     });
     return best;
   }
-  /* One settle at a time. panelSettle locks panel pulls (not taps)
-     until the animation lands exactly on its panel; nothing else
-     may move the page meanwhile, so the settle is monotonic. */
+  function setPanelTransform(t) {
+    panelTransform = t;
+    const el = document.getElementById('journeyBody');
+    if (el) el.style.transform = t
+      ? 'translate3d(0,' + Math.round(t * 100) / 100 + 'px,0)' : '';
+  }
+  function flushDeferredPanelWork() {
+    if (pendingRender) {
+      const p = pendingRender; pendingRender = null;
+      render(p.keepScroll);
+    }
+    if (pendingArtPaints.length) {
+      const paints = pendingArtPaints; pendingArtPaints = [];
+      paints.forEach(([key, url]) => paintArt(key, url));
+    }
+    if (pendingNotice) {
+      const msg = pendingNotice; pendingNotice = null;
+      notice(msg);
+    }
+  }
   let panelAnim = null, panelSettle = null;
-  function animateScrollToY(target, dur, done) {
+  let mag = null, touchDown = false;
+  let wheelState = null, wheelTimer = null, wheelLockUntil = 0;
+  /* Programmatic navigation / render wins over panel motion:
+     stop everything, clear the transform, drop deferred renders
+     (the caller renders current state itself). */
+  function cancelPanelMotion() {
+    cancelAnimationFrame(panelAnim); panelAnim = null;
+    clearTimeout(wheelTimer); wheelTimer = null; wheelState = null;
+    mag = null; panelSettle = null;
+    panelPullActive = false; panelSettleActive = false;
+    pendingRender = null;
+    setPanelTransform(0);
+    document.body.classList.remove('panelPulling');
+    if (pendingArtPaints.length || pendingNotice)
+      flushDeferredPanelWork();
+  }
+  /* One settle at a time: animate the transform to the target
+     panel, then sync scrollY once as the transform clears. */
+  function animatePanelTransform(opts) {
+    const { fromPanel, targetPanel, originScroll, fromT, done } = opts;
+    const offsets = panelOffsets();
+    if (offsets[targetPanel] === null ||
+        offsets[targetPanel] === undefined) {
+      cancelPanelMotion(); if (done) done(); return;
+    }
+    const targetT = originScroll - offsets[targetPanel];
+    const dur = opts.dur || Math.min(300, Math.max(180,
+      Math.abs(targetT - fromT) * 0.45));
     cancelAnimationFrame(panelAnim);
-    const from = window.scrollY, dist = target - from;
-    if (Math.abs(dist) < 1) { window.scrollTo(0, target);
-      panelSettle = null; if (done) done(); return; }
-    panelSettle = { target, until: performance.now() + dur + 80 };
+    panelSettle = { fromPanel, targetPanel, originScroll, targetT,
+      until: performance.now() + dur + 80 };
+    panelSettleActive = true;
+    document.body.classList.add('panelPulling');
     const t0 = performance.now();
+    const finish = () => {
+      const targetOffset = panelOffsets()[targetPanel];
+      if (targetOffset !== null && targetOffset !== undefined)
+        window.scrollTo(0, targetOffset); /* the one sync write */
+      setPanelTransform(0);
+      panelAnim = null; panelSettle = null; panelSettleActive = false;
+      document.body.classList.remove('panelPulling');
+      flushDeferredPanelWork();
+      if (done) done();
+    };
+    if (Math.abs(targetT - fromT) < 0.5) {
+      setPanelTransform(targetT); finish(); return;
+    }
     const step = now => {
       const k = Math.min(1, (now - t0) / dur);
       const ease = 1 - Math.pow(1 - k, 3); /* fast out, magnetic catch */
-      window.scrollTo(0, Math.round(from + dist * ease));
+      setPanelTransform(fromT + (targetT - fromT) * ease);
       if (k < 1) { panelAnim = requestAnimationFrame(step); return; }
-      window.scrollTo(0, target);
-      panelAnim = null; panelSettle = null;
-      if (done) done();
+      finish();
     };
     panelAnim = requestAnimationFrame(step);
   }
   function animatePanelTo(index, done) {
-    const target = panelOffsets()[index];
-    if (target === null || target === undefined) return;
-    const dur = Math.min(300, Math.max(180,
-      Math.abs(target - window.scrollY) * 0.45));
-    animateScrollToY(target, dur, done);
+    const offsets = panelOffsets();
+    if (offsets[index] === null || offsets[index] === undefined) return;
+    let fromPanel = currentPanel(offsets);
+    if (fromPanel === null) {
+      const effectiveY = window.scrollY - panelTransform;
+      fromPanel = offsets.reduce((best, y, i) =>
+        y !== null && Math.abs(effectiveY - y) <
+          Math.abs(effectiveY - offsets[best]) ? i : best, 1);
+    }
+    mag = null; panelPullActive = false;
+    animatePanelTransform({ fromPanel, targetPanel: index,
+      originScroll: window.scrollY, fromT: panelTransform, done });
   }
-  let mag = null, touchDown = false;
+  function pullBounds(m) {
+    const maxT = m.panel > 0
+      ? m.originScroll - m.offsets[m.panel - 1] : 72;
+    let minT = m.panel < 2
+      ? m.originScroll - m.offsets[m.panel + 1] : -72;
+    /* Reversing into tall-content territory rubber-bands instead
+       of committing through it; native scroll owns that direction
+       on the next gesture. */
+    if (m.nextTall) minT = Math.max(minT, Math.min(m.baseT, -96));
+    return [minT, maxT];
+  }
+  function pullResistance(m, delta) {
+    const sign = m.T !== 0 ? Math.sign(m.T) : Math.sign(delta);
+    const to = sign > 0 ? m.panel - 1 : m.panel + 1;
+    if (to < 0 || to > 2 || (to > m.panel && m.nextTall)) return 0.28;
+    return panelResistance(m.panel, to);
+  }
+  function applyPullDelta(m, delta) {
+    if (!delta) return;
+    const [minT, maxT] = pullBounds(m);
+    m.T = Math.max(minT, Math.min(maxT,
+      m.T + delta * pullResistance(m, delta)));
+    setPanelTransform(m.T);
+  }
+  function pullVelocity(m, now) {
+    const recent = m.samples.filter(s => s.t >= now - 120);
+    if (recent.length < 2) return 0;
+    const first = recent[0], last = recent[recent.length - 1];
+    return last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+  }
+  function endPull(cancelled) {
+    if (!mag) { schedulePanelSettle(); return; }
+    const m = mag; mag = null;
+    if (!m.active) {
+      if (m.interruptedTarget !== null &&
+          m.interruptedTarget !== undefined) {
+        animatePanelTransform({ fromPanel: m.panel,
+          targetPanel: m.interruptedTarget,
+          originScroll: m.originScroll, fromT: m.T });
+      } else schedulePanelSettle();
+      return;
+    }
+    panelPullActive = false;
+    if (m.maxTravel > 10) suppressClickUntil = Date.now() + 400;
+    if (m.maxTravel > 26) suppressSwipeUntil = Date.now() + 400;
+    const target = cancelled ? m.panel
+      : panelReleaseTarget(m.panel, m.T,
+          pullVelocity(m, performance.now()),
+          window.innerHeight, m.nextTall);
+    animatePanelTransform({ fromPanel: m.panel, targetPanel: target,
+      originScroll: m.originScroll, fromT: m.T,
+      dur: target !== m.panel ? 240 : 280 });
+  }
   document.addEventListener('touchstart', ev => {
     touchDown = true;
+    if (mag && mag.active && ev.touches.length > 1) {
+      endPull(true); return; /* second finger: spring back, no fight */
+    }
     mag = null;
     if (!snapModeOn() || ev.touches.length !== 1) return;
     if (ev.target.closest('input, select, textarea, .mainNav, .sheetWrap,' +
         ' .endList, .playerPlList, [data-no-drag]')) return;
-    /* A tap landing during a settle must not yank the page; the
-       settle finishes (<=300ms) and the tap still registers. */
     const offsets = panelOffsets();
+    /* Grabbing mid-settle: freeze the transform exactly where it
+       is and hand it to the finger; a plain tap resumes the
+       settle on release. */
+    let panel, originScroll, baseT = 0, interruptedTarget = null;
+    if (panelSettle) {
+      cancelAnimationFrame(panelAnim); panelAnim = null;
+      panel = panelSettle.fromPanel;
+      originScroll = panelSettle.originScroll;
+      interruptedTarget = panelSettle.targetPanel;
+      baseT = panelTransform;
+      panelSettle = null; panelSettleActive = false;
+    } else {
+      panel = currentPanel(offsets);
+      originScroll = window.scrollY;
+    }
     mag = { x0: ev.touches[0].clientX, y0: ev.touches[0].clientY,
-      t0: performance.now(), offsets, panel: currentPanel(offsets),
-      active: false, cancelled: false, to: null, travel: 0,
-      lastY: ev.touches[0].clientY, lastT: performance.now(), vel: 0 };
+      lastX: ev.touches[0].clientX, lastY: ev.touches[0].clientY,
+      t0: performance.now(), offsets, panel, originScroll, baseT,
+      T: baseT, interruptedTarget, active: false, cancelled: false,
+      maxTravel: 0,
+      nextTall: panel !== null && panel < 2 &&
+        offsets[panel + 1] !== null &&
+        offsets[panel + 1] - offsets[panel] > window.innerHeight * 1.2,
+      samples: [{ t: performance.now(), y: ev.touches[0].clientY }] };
   }, { passive: true });
   document.addEventListener('touchmove', ev => {
-    if (!mag || mag.cancelled || ev.touches.length !== 1) return;
-    const x = ev.touches[0].clientX, y = ev.touches[0].clientY;
-    const dx = x - mag.x0, dy = y - mag.y0;
-    if (panelSettle) { /* settle owns the page; ignore pulls, not taps */
-      if (Math.abs(dy) > 12) { mag.cancelled = true; ev.preventDefault(); }
+    if (!mag || mag.cancelled) return;
+    if (ev.touches.length !== 1) {
+      if (mag.active) endPull(true);
       return;
     }
+    const x = ev.touches[0].clientX, y = ev.touches[0].clientY;
+    const dx = x - mag.x0, dy = y - mag.y0;
+    mag.samples.push({ t: performance.now(), y });
+    if (mag.samples.length > 24) mag.samples.shift();
     if (!mag.active) {
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) {
-        mag.cancelled = true; return; /* horizontal tab swipe */
-      }
-      if (Math.abs(dy) < 12) return;
-      if (mag.panel === null) { mag.cancelled = true; return; }
-      const to = mag.panel + (dy < 0 ? 1 : -1);
-      if (to < 0 || to > 2 || mag.offsets[to] === null) {
+      /* Decide before native scroll takes over (~slop): horizontal
+         intent is tab swipe / chip-row scroll, tall or no-panel
+         direction is native scroll, everything else is a pull. */
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
         mag.cancelled = true; return;
       }
-      /* Tall content between panels (Liked list, chips): native
-         scroll through it; magnetic only when panels are adjacent.
-         Setup <-> Reference is always adjacent (overscroll reveal). */
-      if (to > mag.panel &&
-          mag.offsets[to] - mag.offsets[mag.panel] > window.innerHeight * 1.2) {
+      if (Math.abs(dy) < 6) return;
+      if (mag.panel === null ||
+          document.body.classList.contains('dragLock')) {
         mag.cancelled = true; return;
       }
-      mag.active = true; mag.to = to;
-      clearTimeout(holdTimer); /* a panel pull is not a chip hold */
+      if (mag.baseT === 0) {
+        const to = mag.panel + (dy < 0 ? 1 : -1);
+        if (to < 0 || to > 2 || mag.offsets[to] === null ||
+            (to > mag.panel && mag.nextTall)) {
+          mag.cancelled = true; return; /* native scroll owns it */
+        }
+      }
+      mag.active = true;
+      panelPullActive = true;
+      document.body.classList.add('panelPulling');
+      clearTimeout(holdTimer); holdStart = null; /* not a chip hold */
+      if (drag && !drag.lifted) { /* not a reorder lift either */
+        clearTimeout(drag.timer); drag = null;
+      }
+      applyPullDelta(mag, dy); /* include travel since touchstart */
+    } else {
+      applyPullDelta(mag, y - mag.lastY);
     }
-    ev.preventDefault();
-    const now = performance.now();
-    if (now > mag.lastT) {
-      const v = Math.abs(y - mag.lastY) / (now - mag.lastT);
-      mag.vel = mag.vel * 0.6 + v * 0.4;
-    }
-    mag.lastY = y; mag.lastT = now;
-    const dir = mag.to > mag.panel ? 1 : -1;
-    mag.travel = Math.max(0, dir > 0 ? -dy : dy);
-    const fromY = mag.offsets[mag.panel], toY = mag.offsets[mag.to];
-    const damped = mag.travel * panelResistance(mag.panel, mag.to);
-    const pos = dir > 0
-      ? Math.min(toY, fromY + damped)
-      : Math.max(toY, fromY - damped);
-    window.scrollTo(0, Math.round(pos));
+    mag.maxTravel = Math.max(mag.maxTravel, Math.abs(dy));
+    mag.lastX = x; mag.lastY = y;
+    ev.preventDefault(); /* transform only; native scroll stays out */
   }, { passive: false });
-  const magEnd = () => {
-    touchDown = false;
-    if (!mag) { schedulePanelSettle(); return; }
-    const m = mag; mag = null;
-    if (!m.active) { schedulePanelSettle(); return; }
-    if (m.travel > 10) suppressClickUntil = Date.now() + 400;
-    /* Fresh offsets at release: layout/dvh may have shifted during
-       the pull; settling to a stale target was half the bounce. */
-    const offsets = panelOffsets();
-    const go = panelSwitchDecision(m.panel, m.to, m.travel, m.vel,
-      window.innerHeight);
-    const target = offsets[go ? m.to : m.panel];
-    if (target !== null && target !== undefined)
-      animateScrollToY(target, go ? 240 : 280);
-  };
-  document.addEventListener('touchend', magEnd, { passive: true });
-  document.addEventListener('touchcancel', magEnd, { passive: true });
+  document.addEventListener('touchend', () => {
+    touchDown = false; endPull(false);
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => {
+    touchDown = false; endPull(true);
+  }, { passive: true });
   /* Scroll-end guard: native momentum (a fling that started in tall
-     content, a wheel burst, layout shift) must not rest between
-     panels. Once scrolling stops, settle to the nearest panel
-     exactly once — unless resting mid tall-content, which is a
-     legitimate place to read chips/lists. */
+     content, layout shift) must not rest between panels. Once
+     scrolling stops, settle to the nearest panel exactly once —
+     unless resting mid tall-content, a legitimate reading place.
+     The settle is transform-based like every panel motion. */
   let settleTimer = null;
   function schedulePanelSettle() {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
-      if (!snapModeOn() || touchDown || panelSettle ||
-          (mag && mag.active)) return;
+      if (!snapModeOn() || touchDown || panelSettleActive ||
+          panelPullActive) return;
       const offsets = panelOffsets();
       if (offsets.some(y => y === null)) return;
-      const y = window.scrollY;
-      if (offsets.some(o => Math.abs(y - o) <= 2)) return; /* on a panel */
+      const y = window.scrollY - panelTransform;
+      if (offsets.some(o => Math.abs(y - o) <= 2)) return;
       let seg = -1;
       for (let i = 0; i < 2; i++)
         if (y > offsets[i] && y < offsets[i + 1]) seg = i;
@@ -2696,56 +2889,60 @@ if (typeof document !== 'undefined') {
       const nearest = (y - offsets[seg] <= offsets[seg + 1] - y)
         ? seg : seg + 1;
       const dist = Math.abs(y - offsets[nearest]);
-      if (gap > window.innerHeight * 1.25 &&
-          dist > window.innerHeight * 0.3) return; /* mid tall content */
-      animateScrollToY(offsets[nearest], 260);
+      if (gap > window.innerHeight * 1.25 && dist > 64)
+        return; /* mid tall content: resting there is legitimate */
+      animatePanelTransform({
+        fromPanel: nearest === seg ? seg + 1 : seg,
+        targetPanel: nearest, originScroll: window.scrollY,
+        fromT: panelTransform, dur: 260 });
     }, 140);
   }
   document.addEventListener('scroll', () => {
-    if (!panelSettle && !(mag && mag.active)) schedulePanelSettle();
+    if (!panelSettleActive && !panelPullActive) schedulePanelSettle();
   }, { passive: true });
-  /* Wheel/trackpad: accumulate against the same thresholds (scaled:
-     wheel deltas are not finger px), damped visual pull, spring back
-     if the accumulation stops short. */
-  let wheelAcc = 0, wheelTimer = null, wheelLockUntil = 0, wheelPanel = null;
+  /* Wheel/trackpad: same transform pull, accumulated; release
+     (accumulation stops) decides by position like a finger. */
   document.addEventListener('wheel', ev => {
     if (!snapModeOn() || ev.ctrlKey || Date.now() < wheelLockUntil ||
-        panelSettle) return;
+        panelSettleActive || touchDown) return;
     if (ev.target.closest('input, select, textarea, .endList, .playerPlList')) return;
-    const offsets = panelOffsets();
-    const panel = wheelPanel !== null ? wheelPanel : currentPanel(offsets);
-    if (panel === null) return;
-    const to = panel + (ev.deltaY > 0 ? 1 : -1);
-    if (to < 0 || to > 2 || offsets[to] === null) return;
-    if (to > panel && offsets[to] - offsets[panel] > window.innerHeight * 1.2)
-      return; /* tall content: native */
+    const delta = ev.deltaY * (ev.deltaMode === 1 ? 33
+      : ev.deltaMode === 2 ? window.innerHeight : 1);
+    if (!delta) return;
+    if (!wheelState) {
+      const offsets = panelOffsets();
+      const panel = currentPanel(offsets);
+      if (panel === null) return;
+      const to = panel + (delta > 0 ? 1 : -1);
+      const nextTall = panel < 2 && offsets[panel + 1] !== null &&
+        offsets[panel + 1] - offsets[panel] > window.innerHeight * 1.2;
+      if (to < 0 || to > 2 || offsets[to] === null ||
+          (to > panel && nextTall)) return; /* native scroll */
+      wheelState = { panel, offsets, originScroll: window.scrollY,
+        baseT: 0, T: 0, nextTall };
+      panelPullActive = true;
+      document.body.classList.add('panelPulling');
+    }
     ev.preventDefault();
-    wheelPanel = panel;
-    wheelAcc += ev.deltaY;
-    const dir = to > panel ? 1 : -1;
-    if (Math.sign(wheelAcc) !== dir) wheelAcc = ev.deltaY;
-    const damped = Math.abs(wheelAcc) * 0.35 *
-      panelResistance(panel, to) / 0.42;
-    const pos = dir > 0
-      ? Math.min(offsets[to], offsets[panel] + damped)
-      : Math.max(offsets[to], offsets[panel] - damped);
-    window.scrollTo(0, Math.round(pos));
+    applyPullDelta(wheelState, -delta);
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(() => {
-      const need = panelSwitchThreshold(panel, to, window.innerHeight) * 1.5;
-      const go = Math.abs(wheelAcc) >= need;
-      wheelAcc = 0; wheelPanel = null;
+      const m = wheelState; wheelState = null; wheelTimer = null;
+      panelPullActive = false;
       wheelLockUntil = Date.now() + 420;
-      const fresh = panelOffsets();
-      const target = fresh[go ? to : panel];
-      if (target !== null && target !== undefined)
-        animateScrollToY(target, go ? 240 : 280);
+      const target = panelReleaseTarget(m.panel, m.T, 0,
+        window.innerHeight, m.nextTall);
+      animatePanelTransform({ fromPanel: m.panel, targetPanel: target,
+        originScroll: m.originScroll, fromT: m.T,
+        dur: target !== m.panel ? 240 : 280 });
     }, 130);
   }, { passive: false });
-  /* Test/inspection surface (no UI): panel geometry + thresholds. */
+  /* Test/inspection surface (no UI): panel geometry + pull state. */
   window.__magnetic = { panelOffsets, panelSwitchDecision,
-    panelSwitchThreshold, panelResistance, PANEL_NAMES,
-    settling: () => !!panelSettle };
+    panelSwitchThreshold, panelResistance, panelReleaseTarget,
+    PANEL_NAMES, transform: () => panelTransform,
+    pulling: () => panelPullActive,
+    settling: () => panelSettleActive };
 
   const actions = {
     back: el => {
@@ -3497,8 +3694,12 @@ if (typeof document !== 'undefined') {
     const dx = ev.changedTouches[0].clientX - touchX;
     const dy = ev.changedTouches[0].clientY - touchY;
     touchX = null;
+    /* A vertical panel pull never doubles as a tab swipe. */
+    if (Date.now() < suppressSwipeUntil) return;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-    if (ev.target.closest('input, select, textarea, .chipRow, .seg')) return;
+    /* Journey chips wrap (no horizontal scroll), so swiping across
+       them still switches tabs; only inputs/segmented controls opt out. */
+    if (ev.target.closest('input, select, textarea, .seg')) return;
     const i = TABS.findIndex(([k]) => k === state.tab);
     const next = TABS[i + (dx < 0 ? 1 : -1)];
     if (next) switchTabKeepingPanel(next[0]);
