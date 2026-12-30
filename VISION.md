@@ -663,3 +663,19 @@ Andrew's on-phone verdict on feel still pending.
   kept: Journey camera lens, colored filter tabs, active centered
   carousel, tap-active reveal-all, swipe through tabs only with
   the page/grid still during the drag.
+
+## 2026-12-30 v3.3.8 lens tabs landing revealed + tinted vignette (shipped)
+- Andrew: every scroll down to Recommendations shows the tabs side
+  by side by default (user knows the possibilities); switching tabs
+  does the cool thing with the main filter centered — Journey
+  centered, cycling lenses like a carousel with adjusting
+  animation; tapping the tabs area reveals the tab list once again;
+  filter change applies a vignette in the filter's tint.
+- Landing reset now Journey + revealed ordered row (was Journey
+  centered). First switch (tap revealed tab or swipe) centers the
+  carousel; swipe cycles centered. Tap tabs area (active lens or
+  bar gaps) toggles reveal/centered; tapping elsewhere no longer
+  collapses. Frozen per lens, Journey camera lens biggest,
+  colored filters, focus pull kept; tinted vignette persists per
+  filter (amber/violet/teal/rose/blue, Journey neutral) and
+  breathes stronger during the focus pull.

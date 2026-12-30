@@ -1205,7 +1205,7 @@ if (typeof document !== 'undefined') {
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
     songPlaylistListScrollY: 0, plShowCount: 80, libPlaylistQuery: '',
     stripeAnim: '', tabAnimDir: 0, lensAnimDir: 0, lensFocus: 0,
-    lensRevealed: false, lensTrackFrom: null,
+    lensRevealed: true, lensTrackFrom: null,
   };
 
   /* Panel pull state (v3.2.0): while a finger (or wheel) pull is
@@ -1493,10 +1493,12 @@ if (typeof document !== 'undefined') {
     if (!cur || !cur.length || cur.some(id => !newIdSet.has(id))) dealRecs();
     else state.recIds = cur;
   }
-  /* Lens carousel geometry (v3.3.5, Andrew): the active lens stays
-     CENTERED after switching; tap it to reveal all filters in
-     order, tap it again (or anywhere else) to collapse back to
-     the centered carousel. Item widths/gap MUST match styles.css
+  /* Lens carousel geometry (v3.3.5, Andrew; v3.3.8 landing):
+     every landing on Recommendations shows the tabs side by side
+     revealed in order, so the possibilities are visible; the
+     first switch centers the main filter and cycling lenses is
+     a centered carousel with an adjusting animation. Tapping
+     the tabs area reveals the list once again. Item widths/gap MUST match styles.css
      (.lensPill 58px, .journeyLens 72px, track gap 3px; total
      377px, center 188.5px). Journey glass stays the largest. */
   const LENS_CENTERS = [36, 104, 165, 226, 287, 348];
@@ -1523,28 +1525,24 @@ if (typeof document !== 'undefined') {
     state.selected = null;
     ensureDeals();
   }
-  /* Tap the active lens: reveal all filters in order / collapse. */
+  /* Tap the tabs area (active lens or bar gaps): reveal all
+     filters in order once again / collapse to centered. */
   function toggleLensReveal() {
     state.lensTrackFrom =
       lensTrackTransform(state.recLens, state.lensRevealed);
     state.lensRevealed = !state.lensRevealed;
   }
-  function collapseLensReveal() {
-    if (!state.lensRevealed) return false;
-    state.lensTrackFrom = lensTrackTransform(state.recLens, true);
-    state.lensRevealed = false;
-    return true;
-  }
-  /* Landing rule: swipe down from ANY reference tab lands on the
-     Journey lens, centered. Reset before the pull reveals
+  /* Landing rule (v3.3.8, Andrew): EVERY scroll down to
+     Recommendations lands on Journey with the tabs side by side
+     revealed in order. Reset before the pull reveals
      Recommendations (startPull/wheel), settle-finish backstop. */
   function resetRecLensForLanding() {
-    if (state.recLens === 'journey' && !state.lensRevealed)
+    if (state.recLens === 'journey' && state.lensRevealed)
       return false;
     state.lensTrackFrom =
       lensTrackTransform(state.recLens, state.lensRevealed);
     state.recLens = 'journey';
-    state.lensRevealed = false;
+    state.lensRevealed = true;
     state.lensAnimDir = 0;
     state.selected = null;
     ensureDeals();
@@ -1825,8 +1823,11 @@ if (typeof document !== 'undefined') {
        a knurled ring). Centered carousel (v3.3.5): active tab
        stays centered, tap it to reveal all in order. Swiping
        swipes through the TABS only — the grid never slides; on
-       tab change it refocuses blur->sharp (focus pull + vignette
-       breath, v3.3.4/v3.3.5; Andrew rejected the v3.3.6 flip).
+       tab change it refocuses blur->sharp (focus pull, v3.3.7;
+       Andrew rejected the v3.3.6 flip) and a vignette in the
+       filter's tint stays applied to the recommendations
+       (v3.3.8; Journey clear/neutral). Landing shows the tabs
+       revealed side by side; switching centers the carousel.
        Track starts at
        lensTrackFrom and render() animates it to the final
        transform, so recentering is smooth across re-render. */
@@ -1839,7 +1840,7 @@ if (typeof document !== 'undefined') {
     return `<section class="recs snapRecs" id="recSection" aria-label="Recommendations">
       <div class="recHead"><h3>Recommendations · ${esc(lensLabel)} ${lensKind}</h3>
         <span class="newPill headPill">NEW</span></div>
-      <div class="lensBar${state.lensRevealed ? ' revealed' : ''}" role="tablist" aria-label="Recommendation lenses">
+      <div class="lensBar${state.lensRevealed ? ' revealed' : ''}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}">
         <div class="lensTrack"${lensStart ? ` style="transform:${lensStart}"` : ''}${lensFrom ? ` data-lens-final="${esc(lensFinal)}"` : ''}>
         ${REC_LENSES.map(([k, label], i) => `<button role="tab" data-act="recLens"
           data-id="${k}" aria-selected="${state.recLens === k}"
@@ -1848,7 +1849,7 @@ if (typeof document !== 'undefined') {
           class="lensPill${k === 'journey' ? ' journeyLens' : ' filterLens'}${state.recLens === k ? ' on' : ''} dist${Math.min(3, Math.abs(i - activeI))}" data-lens="${k}"><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel">${label}</span></button>`).join('')}
         </div>
       </div>
-      <div class="recLensBody${focus ? ' lensFocusIn' : ''}">
+      <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ Deal more recommendations</button>
       </div>
@@ -3191,7 +3192,7 @@ if (typeof document !== 'undefined') {
       document.body.classList.remove('panelPulling');
       flushDeferredPanelWork();
       /* Landing backstop: arriving at Recommendations from another
-         panel always shows the Journey lens. */
+         panel always shows Journey, tabs revealed side by side. */
       if (targetPanel === 2 && fromPanel !== 2 &&
           resetRecLensForLanding()) render(true);
       if (done) done();
@@ -3335,8 +3336,8 @@ if (typeof document !== 'undefined') {
         'input, select, textarea, .mainNav, .sheetWrap,' +
         ' .endList, .playerPlList, [data-no-drag]')) return;
     let offsets = panelOffsets();
-    /* Any grab outside Recommendations resets the lens to Journey
-       before a pull can reveal it (landing rule, v3.3.3). */
+    /* Any grab outside Recommendations resets to Journey +
+       revealed tabs before a pull can reveal it (v3.3.8). */
     if (!panelSettle && gesturePanel(offsets) !== 2 &&
         resetRecLensForLanding()) {
       render(true);
@@ -3787,7 +3788,7 @@ if (typeof document !== 'undefined') {
         Object.assign(state, { journeyOpen: true, view: { kind: 'journey' },
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
-          recByLens: {}, lensRevealed: false, lensTrackFrom: null,
+          recByLens: {}, lensRevealed: true, lensTrackFrom: null,
           endLib: [], endNew: [], endSections: null,
           endOrder: ['new', 'library', 'reference'], endPanel: 0,
           endHighlight: '', songLayersOpen: false,
@@ -3890,6 +3891,9 @@ if (typeof document !== 'undefined') {
       else switchRecLens(el.dataset.id);
       render(true);
     },
+    /* Tap the tabs area gaps: reveal the tab list once again
+       (or collapse back to the centered carousel). */
+    lensBar: () => { toggleLensReveal(); render(true); },
     country: el => {
       J().country = J().country === el.dataset.id ? '' : el.dataset.id;
       statementsChanged(); render(true);
@@ -3936,6 +3940,7 @@ if (typeof document !== 'undefined') {
         vibes: { ...p.vibes }, genres: { ...p.genres }, country: p.country || '',
         era: p.era || '', imageId: p.imageId || '', imageLabels: [...(p.imageLabels || [])] });
       state.shelfIds = []; state.recIds = []; state.recLens = 'journey';
+      state.lensRevealed = true; state.lensTrackFrom = null;
       state.recByLens = {};
       state.endSections = null; state.endPanel = 0;
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
@@ -4196,9 +4201,9 @@ if (typeof document !== 'undefined') {
     if (state.selected && !(ev.target.closest &&
         ev.target.closest('.cardWrap, .rowWrap, .sheetWrap')) &&
         !(el && keepSel.includes(el.dataset.act))) state.selected = null;
-    /* Tap anywhere else collapses the revealed lens row back to
-       the centered carousel (the tap itself still counts). */
-    if (!(el && el.dataset.act === 'recLens')) collapseLensReveal();
+    /* v3.3.8: revealed tabs stay revealed until a switch centers
+       the carousel or the tabs area is tapped again — tapping
+       elsewhere (cards, Deal more) does not collapse them. */
     if (el && actions[el.dataset.act]) actions[el.dataset.act](el, ev);
     else if (state.selected === null) render(true);
   }

@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.7 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.8 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -97,13 +97,17 @@ where Andrew states things, lens tabs are how he looks at the results,
 focusing only on what matters now. **Journey is the camera lens**
 (barrel, focus ring, clear glass, always largest); **Songs / Vibes /
 Genre / Name / Image are colored lens filters** (amber / violet /
-teal / rose / blue tinted glass in a knurled ring). They sit in a
-centered carousel: the active tab stays centered after switching,
-current tab bright and glowing in its color, others dimmed by
-distance. Tap the active tab to reveal all filters in order; tap it
-again or anywhere else to collapse. Swiping sideways swipes through
+teal / rose / blue tinted glass in a knurled ring). Every scroll
+down to Recommendations lands with the tabs **side by side revealed
+in order** (Journey active), so the possibilities are visible.
+Switching tabs centers the main filter in a carousel — cycling
+lenses adjusts/recenters smoothly, current tab bright and glowing
+in its color, others dimmed by distance. Tapping the tabs area
+reveals the tab list once again. Swiping sideways swipes through
 the **tabs only** — the page/grid never slides; on tab change the
-grid refocuses blur->sharp with a vignette breath (focus pull). Swipe down from ANY reference tab lands
+grid refocuses blur->sharp (focus pull) and a vignette in the
+filter's tint stays applied to the recommendations (Journey
+clear/neutral). Swipe down from ANY reference tab lands
 on the **Journey camera lens** (everything stated combined — same
 pool/context as final New for you). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference

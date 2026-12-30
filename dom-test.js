@@ -65,10 +65,15 @@ ok(css.includes('.lensBar{') && css.includes('.lensGlass.cameraLens{') &&
    css.includes('.lensPill.on .lensGlass{width:50px') &&
    css.includes('@keyframes lensFocusIn') &&
    css.includes('@keyframes lensVignette') &&
+   css.includes('.recLensBody.tint-vibes{--tintVignette:') &&
+   css.includes('.recLensBody.tint-song{--tintVignette:') &&
+   css.includes('.recLensBody.tint-genre{--tintVignette:') &&
+   css.includes('.recLensBody.tint-name{--tintVignette:') &&
+   css.includes('.recLensBody.tint-image{--tintVignette:') &&
    css.includes('blur(14px)') &&
    !css.includes('lensFlipIn') &&
    css.includes('prefers-reduced-motion'),
-  'v3.3.7: Journey camera lens + colored filters, focus pull (no flip)');
+  'v3.3.8: Journey camera lens + colored filters, tinted vignette, focus pull (no flip)');
 ok(['song','vibes','genre','name','image'].every(k =>
      css.includes('.lensPill[data-lens="' + k + '"]{--filter:')),
   'v3.3.6: filter tints amber/violet/teal/rose/blue');
@@ -139,22 +144,23 @@ ok(text().includes('Recommendations · Journey camera lens') &&
    document.querySelector('.lensPill.on .cameraLens') &&
    document.querySelectorAll('.lensBar .lensLabel').length === 6,
   'recommendation lenses: Journey first/default, glass + labels');
-ok(document.querySelector('.lensTrack') &&
-   document.querySelector('.lensTrack').style.transform ===
-     'translateX(-36px)' &&
-   !document.querySelector('.lensBar.revealed') &&
-   document.querySelector('.lensPill.on').getAttribute('aria-expanded') === 'false',
-  'v3.3.5: Journey lens centered by default, carousel collapsed');
-// Tap active lens reveals all filters in order; tap again collapses.
-click('[data-act="recLens"][data-id="journey"]');
 ok(document.querySelector('.lensBar.revealed') &&
    [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
      'journey/song/vibes/genre/name/image' &&
-   document.querySelector('.lensPill.on').getAttribute('aria-expanded') === 'true',
-  'v3.3.5: tap active lens reveals all filters in order');
+   document.querySelector('.lensPill.on').getAttribute('aria-expanded') === 'true' &&
+   document.querySelector('.recLensBody.tint-journey'),
+  'v3.3.8: landing shows tabs side by side revealed, Journey active');
+// Tap tabs area collapses to centered; tap again reveals once again.
 click('[data-act="recLens"][data-id="journey"]');
-ok(!document.querySelector('.lensBar.revealed'),
-  'v3.3.5: tap active lens again collapses to carousel');
+ok(!document.querySelector('.lensBar.revealed') &&
+   (document.querySelector('.lensTrack').dataset.lensFinal ===
+     'translateX(-36px)' ||
+    document.querySelector('.lensTrack').style.transform ===
+     'translateX(-36px)'),
+  'v3.3.8: tap active Journey centers carousel');
+click('.lensBar');
+ok(document.querySelector('.lensBar.revealed'),
+  'v3.3.8: tap tabs area reveals tab list once again');
 ok(text().includes('Deal more recommendations'), 'separate rec deal button');
 const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 click('[data-act="dealShelf"]');
@@ -428,12 +434,14 @@ ok(document.querySelector('.lensPill.on').dataset.id === 'vibes' &&
     document.querySelector('.lensTrack').style.transform ===
      'translateX(-165px)'),
   'v3.3.5: Vibes lens recenters after switch');
+ok(document.querySelector('.recLensBody.tint-vibes'),
+  'v3.3.8: Vibes filter applies violet-tinted vignette class');
 click('[data-act="recLens"][data-id="vibes"]');
 ok(document.querySelector('.lensBar.revealed'),
-  'v3.3.5: tap active Vibes reveals all');
+  'v3.3.8: tap active Vibes reveals all');
 click('[data-act="dealRecs"]');
-ok(!document.querySelector('.lensBar.revealed'),
-  'v3.3.5: tap elsewhere collapses revealed lenses');
+ok(document.querySelector('.lensBar.revealed'),
+  'v3.3.8: tap elsewhere keeps revealed tabs (no collapse)');
 assertRecsNew('Vibes lens');
 const vibesLensRecs = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
@@ -735,7 +743,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.7 · 2026-12-30'), 'v3.3.7 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.8 · 2026-12-30'), 'v3.3.8 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
