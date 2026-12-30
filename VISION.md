@@ -537,3 +537,18 @@ years in snapshot); real Spotify playlist creation (no auth route).
   buttons cycle intact, wheel exact; mobile 412x915 touch four
   directions exact, off-panel (+90px) touch pull moves and
   settles, vibe taps 5/5, zero pageerrors. Tests 1,495 + 198 DOM.
+
+## 2026-12-30 brainstorm — SHIPPED as v3.3.0 · 2026-12-30
+- Panels named Setup / Reference / Recommendations. Setup pull-to-reveal hidden above Reference (Telegram archived style); transform finger-glued pull, mouse+touch.
+- Bottom recommendations always This-tab-only; frozen until Deal more (tab switch never refreshes). Full journey = New for you at final.
+- Reference tap = seed, no Later. Recommendation tap sends to final playlist; Later only recommendations.
+- Final/journey end redesign preview audit/preview-final/: stacked magic cards New for you (front, all selected default) / More from your library (unselected) / Reference (unselected), 8 songs each, scrollable interior, swipe cycle left-to-right stack, swipe down snaps PLAYLIST (full height, 8 rows visible). 1 magic thread per card/color, front highlighted, behind dimmed by level, connected at card angle; PLAYLIST 3 threads glowing into top. Magic dots change with current card.
+- Portal center-bottom circular, Library/Navigation no shapes. NO counter: portal evolves per pick (violet/teal/amber arcs, core brightens, last art inside). Inside journey portal = final playlist one tap; top playlist button dies.
+- Clean up all floating descriptive text in app when building this.
+- Dynamic recommendation parked in ROADMAP.md.
+
+Shipped evidence: logic 1,503 + DOM 200 checks green; phone audit
+audit/phone-v330/ (412x915 + 390x844 journey/stack each card/playlist,
+gestures cycle/interior-overscroll/swipe down/up, 8 playlist rows
+visible, End journey 2px above nav, zero overflow/errors).
+Andrew's on-phone verdict on feel still pending.

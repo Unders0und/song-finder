@@ -7,23 +7,31 @@
 <title>Active Listening</title>
 <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=3.2.1">
+<link rel="stylesheet" href="styles.css?v=3.3.0">
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Snapshot of your Spotify library (2026-12-28) + new-song catalog, refreshed by Nova.<br>
-  Saved playlists, fed art and listen-later live on this device — journeys start fresh every reopen. Please don't clear site data.<br>
-  Active Listening v3.2.1 · 2026-12-30</p>
+  <p class="note">Active Listening v3.3.0 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
   <button data-main="build" class="navPortal" aria-selected="true"
-    aria-label="Build a playlist"><img src="assets/logo-mark.svg" alt="" width="40" height="40"></button>
+    aria-label="Build a playlist">
+    <svg class="ringSvg" viewBox="0 0 64 64" aria-hidden="true">
+      <circle class="ringTrack" cx="32" cy="32" r="29"/>
+      <circle class="ringSeg" cx="32" cy="32" r="29" stroke="#b79cff"/>
+      <circle class="ringSeg" cx="32" cy="32" r="29" stroke="#7fd4c1"/>
+      <circle class="ringSeg" cx="32" cy="32" r="29" stroke="#ffc37f"/>
+    </svg>
+    <span class="portalCore" aria-hidden="true"></span>
+    <span class="portalArt" aria-hidden="true"></span>
+    <img src="assets/logo-mark.svg" alt="" width="40" height="40">
+  </button>
   <button data-main="navigation" aria-selected="false">Navigation</button>
 </nav>
-<script src="data.js?v=3.2.1"></script>
-<script src="app.js?v=3.2.1"></script>
+<script src="data.js?v=3.3.0"></script>
+<script src="app.js?v=3.3.0"></script>
 </body>
 </html>

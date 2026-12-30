@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.2.1 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.3.0 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -8,7 +8,12 @@ on Cloudflare — a static, dependency-free web app. English UI only.
 
 ## Shape — 50% library, 50% navigation
 
-Two bottom buttons: **Library** (first) and **Navigation**. Dark neutral
+Bottom bar: **Library** and **Navigation** as plain text (no shapes),
+circular **portal** center. Outside a journey the portal enters one;
+inside, it opens the final playlist in one tap (tap again to return).
+No counter on it — it evolves per pick: violet/teal/amber arcs by
+source (New/Library/Reference), core brightens/opens, last picked art
+inside; deselecting reverses it, and picked art flies into it. Dark neutral
 chrome; album/fed art carries the feeling. No sliders, no fixed "tonight".
 
 **Library** starts with playlists (cover + name), search across
@@ -30,8 +35,9 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 
 ## Build a playlist — the journey
 
-Five swipeable/tappable tabs over one shared state; start anywhere,
-recommendations react to everything: **Song, Vibes, Genre, Name, Image**.
+Five swipeable/tappable tabs over one shared state; start anywhere:
+**Song, Vibes, Genre, Name, Image**. Labels/counts/buttons only —
+no floating descriptive text.
 A subtle portal motif (Chrono Trigger: jump in, destination unknown).
 Three magnetic panels — **Setup** (tabs/search, pull-to-reveal above),
 **Reference** (the resting screen), **Recommendations** (below). Pulls (touch or mouse/pen drag)
@@ -43,22 +49,18 @@ scroll once. Tall content (Liked list, chips) keeps native scroll.
 
 - **Song** — search; layers Filtered / Liked, all / Playlists / Library.
   Filtered library deals groups of 9 (keep reference songs, kick, deal
-  more, no repeats). Recommendations below in the same layout, with
-  their own deal-more button — and they are **genuinely new only**:
-  not in his liked songs, not in any of his playlists, fenced by track
-  ID and normalized title+artist against the full library (a
-  different-ID remaster/version of a library song is not new), labeled
-  "New for you · why" per card. The two halves snap: one swipe from
-  the top half settles on Recommendations, in clean view and normal
-  Song tab alike (proximity + snap-stop, so tall top halves can still
-  rest mid-way). Card tap cycle: tap = Like; tap already-liked = Like /
-  Kick / Later around the same-size card (side depends on column) +
-  Play below (opens modal player); tap with buttons visible = undo
-  Like. Closing the player stops the song. Player uses Spotify's
-  Embed IFrame API (loadEntity + play() on Play/Next/Prev) for
-  Next/Previous autoplay, plain embed as fallback. Tapping the shiny portal circle toggles clean view: back,
-  playlist button, tabs and search hide, leaving layers, cards and
-  deal-more; scroll snaps down to recommendations. Tap it again to
+  more, no repeats). Reference cards are solid/full-color; tapping
+  one seeds it (white outline + check), tapping again shows
+  Like/Kick/Play — **no Later on reference songs**. Recommendations
+  below are desaturated/dashed with a NEW pill and **genuinely new
+  only**: not in his liked songs, not in any of his playlists, fenced
+  by track ID and normalized title+artist against the full library.
+  Tapping a recommendation sends it to the final playlist (it blooms
+  to full color, art flies to the portal); tapping it again shows
+  Like/Kick/Later/Play — Later lives only on recommendations.
+  Closing the player stops the song. Player uses Spotify's Embed
+  IFrame API (loadEntity + play() on Play/Next/Prev) for
+  Next/Previous autoplay, plain embed as fallback. Tap it again to
   restore.
 - **Vibes** — organized chips by dimension (Mood, Energy, Weight,
   Temperature, Aesthetic, Situations), parent first, flavors after.
@@ -74,26 +76,33 @@ scroll once. Tall content (Liked list, chips) keeps native scroll.
   compass words, pick from fed art (suggested by journey-matching
   labels); labels feed recommendations and the cover.
 
-**Recommendations everywhere have two layers**: Full journey (default)
-and This-tab-only — so a too-specific journey never loses the popular
-recommendations for a single context. Every bottom-half grid on every
-tab, both layers, is genuinely-new only (hard fence above); library
+**Bottom recommendations are always This-tab-only**, frozen per tab:
+switching tabs or changing statements never redeals them — only
+**Deal more recommendations** refreshes, using that tab's current
+statements. The full-journey set lives at the final as New for you.
+Every bottom grid is genuinely-new only (hard fence above); library
 songs appear as recommendations only at the journey end, under
-More from your library.
-Save-for-later works anywhere a song appears; kicking asks why
+More from your library. Kicking asks why
 (not for this playlist → floats toward its mood / too much of a stated
 vibe or genre / never / just deal another).
 
-**Journey end**: Reference Songs (collapsed by default), New for you,
-More from your library — bigger headers collapse/expand each list,
-tracklists are self-contained scrolls, tapping a song adds it to the
-final playlist and untapping removes it, fixed ▶ Play and ↻ Refresh
-buttons sit on each suggestion item (refresh-list stays per list),
-final playlist count always visible, Listen
-(embedded Spotify player), Save in app, Copy Spotify links (real Spotify
-playlist creation needs an auth route this static app doesn't have).
-The journey stays open — step back in anytime. Journeys can also start
-from the library (playlist, artist, genre, vibe).
+**Journey end (final)**: three stacked magic cards, left-to-right —
+**New for you** front (8, all selected by default, violet),
+**More from your library** behind (8, unselected, teal),
+**Reference** behind (8 candidates, unselected, amber) — name tabs
+exposed on the right, swipe (touch or mouse) cycles, interiors
+scroll, select all/clear, individual select/remove/replace,
+regenerate resets a section to its defaults. One magic thread per
+card in its color, front highlighted, behind dimmed by level,
+connected at the card's angle including mid-drag; magic dots
+top-right follow the front card. Swipe down (or interior overscroll)
+snaps to full-height **PLAYLIST** — collected selected songs, 8 rows
+visible at 412x915, hold-and-drag reorder, three threads glowing
+into its top, Listen / Save / Copy links, End journey just above the
+bottom bar; swipe up returns. Real Spotify playlist creation needs
+an auth route this static app doesn't have. The journey stays open —
+step back in anytime. Journeys can also start from the library
+(playlist, artist, genre, vibe).
 
 ## Data model (honest snapshot, no live auth)
 
@@ -110,7 +119,7 @@ concurrent requests and Spotify rate-limited the player embed).
 The player is one persistent iframe whose src changes only on
 Play/Next/Prev/retry; on a known cooldown or embed failure it shows
 an honest rate-limit fallback (Open in Spotify / Retry preview)
-with Like/Kick/Later still working. Song tab → Playlists → tapping a
+with the context's actions still working (Later only for recommendations). Song tab → Playlists → tapping a
 playlist opens its tracklist inside the journey to pick reference
 songs. Selected cards stay the same size with small side buttons and
 Play below; any action returns the card to normal.

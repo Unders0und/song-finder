@@ -30,12 +30,21 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.3.0 (2026-12-30) redesign on Andrew's phone: magic-card cycle /
+  interior / PLAYLIST snap feel, portal evolution, frozen This-tab
+  recommendations, tap-to-final bloom. Verdict pending.
+
 - v2.0 (2026-12-29) on Andrew's phone: visual check + whether picking
   and judging recommendations actually feel better. Verdict pending.
 
 - **Vibes research + tweaking** (Andrew, 2026-12-29) — vibe compass
   v1 is a draft; later research/tweaking session needed before it
   hardens. Genre/vibe vocabulary files in vocab/.
+
+- **Dynamic recommendation** (Andrew, 2026-12-30) — picking a
+  recommendation song adds it to the final playlist AND hides it in
+  the reference algorithm (a hidden seed, not shown in Reference), so
+  results get more specific as he picks. Parked, do not build yet.
 
 ## Parked 2026-12-29 (design later, do not build)
 - Label door interior design.

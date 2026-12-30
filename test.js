@@ -460,9 +460,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(!appSrc.includes('data-act="play"'),
     'clean unselected cards: no play buttons in source');
   ok(appSrc.includes('selectCard') && appSrc.includes('playSelected') &&
-     appSrc.includes('cardLike') && appSrc.includes('portalTop') &&
-     appSrc.includes('endHeader') && appSrc.includes('endToggle'),
-    'v3.1 card highlight / portal / end collapse actions present');
+     appSrc.includes('cardLike') && appSrc.includes('endSelect') &&
+     appSrc.includes('endRegen') && appSrc.includes('magicCard'),
+    'v3.3 card / magic-card actions present');
   ok(app.spotifyEmbedUrl('abc', true).includes('autoplay=1'),
     'next/prev embed carries autoplay=1');
   ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
@@ -529,8 +529,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(!appSrc.includes('In your playlists') &&
        !appSrc.includes("'notLiked'"),
       'no playlist-only label or pool path in app source');
-    ok(appSrc.includes('New for you — not in your liked songs or any of your playlists'),
-      'rec subhead states the fence');
+    ok(appSrc.includes('Recommendations · ') && appSrc.includes('newPill') &&
+       !appSrc.includes('Full journey</button>'),
+      'v3.3 bottom recs: This-tab label + NEW pill, no layer toggle');
     ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
       'bottom-half dealing draws from new pool');
   }
@@ -562,7 +563,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('songFinderArtCooldown'),
     'art: visible-only observer + session dedupe + persisted cooldown in source');
   ok(appSrc.includes('openSongPlaylist') && appSrc.includes('songPlaylistView') &&
-     appSrc.includes('playerRetryEmbed') && appSrc.includes('rate-limiting previews'),
+     appSrc.includes('playerRetryEmbed') && appSrc.includes('Spotify · 429'),
     'v3.1.1 journey playlist + player fallback in source');
   // v3.1.2 exact tap cycle + IFrame API autoplay + close stops.
   ok(app.cardTapAction(false, false) === 'like', 'tap unliked = Like');
@@ -570,9 +571,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'tap already-liked = show buttons');
   ok(app.cardTapAction(true, true) === 'unlike',
     'tap with buttons visible = undo Like');
-  // v3.1.5 recommendations never auto-like: tap always opens buttons.
-  ok(app.cardTapAction(false, false, true) === 'showButtons',
-    'rec tap unliked = buttons, no auto-like');
+  // v3.3.0 recommendation tap sends to final playlist.
+  ok(app.cardTapAction(false, false, true) === 'sendFinal',
+    'rec tap unpicked = send to final playlist');
   ok(app.cardTapAction(true, false, true) === 'showButtons',
     'rec tap liked = buttons');
   ok(app.cardTapAction(false, true, true) === 'dismiss',
@@ -748,5 +749,27 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(src.includes('Math.hypot(ev.clientX - holdStart.x'),
       'hold: movement cancels hold NO');
   }
+
+  // v3.3.0 redesign: portal evolution, end defaults, frozen recs.
+  ok(app.portalCharge([0, 0, 0]).power === 0, 'portal: empty = no charge');
+  ok(app.portalCharge([8, 8, 8]).power === 1, 'portal: full arcs = full charge');
+  ok(app.portalCharge([16, 4, 0]).fracs[0] === 1 &&
+     app.portalCharge([16, 4, 0]).fracs[1] === 0.5,
+    'portal: arcs cap at 8 per source');
+  ok(JSON.stringify(app.END_SECTIONS.map(x => [x.key, x.def])) ===
+     JSON.stringify([['new', true], ['library', false], ['reference', false]]),
+    'end cards: New all-selected default, Library/Reference unselected');
+  ok(appSrc.includes('state.recByTab') &&
+     appSrc.includes('function statementsChanged() { dealShelf(); save(); }'),
+    'bottom recs frozen per tab; statements do not redeal');
+  ok(!appSrc.includes("data-act=\"layer\"") &&
+     !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
+    'no layer toggle, no top playlist button');
+  ok(appSrc.includes('isRecContext') &&
+     appSrc.includes('Later lives only here'),
+    'Later only on recommendations');
+  ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
+     appSrc.includes('plThreads'),
+    'magic threads + dots in source');
 console.log(checks + ' checks, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);

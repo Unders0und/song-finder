@@ -48,7 +48,7 @@ ok(!css.includes('scroll-snap-type:y mandatory') &&
   'panels: no CSS snap on journey (JS magnetic settle is sole owner)');
 ok(!css.includes('scroll-snap-stop:always'),
   'panels: no snap-stop fighting the settle (bounce root cause)');
-ok(css.includes('min-height:calc(100svh - 77px - env(safe-area-inset-bottom))') &&
+ok(css.includes('min-height:calc(100svh - 88px - env(safe-area-inset-bottom))') &&
    !/scroll-padding-bottom\s*:/.test(css),
   'snap: layers fit viewport above bottom nav, stable svh height');
 ok(css.includes('body.panelPulling #journeyBody{will-change:transform}') &&
@@ -92,8 +92,9 @@ click('[data-act="back"]');
 click('[data-act="door"][data-id="build"]');
 ok(document.querySelectorAll('.tabs button').length === 5, 'five journey tabs');
 ok(text().includes('Deal more from my library'), 'song tab deal button');
-ok(text().includes('Recommendations') && text().includes('Full journey') &&
-   text().includes('This tab only'), 'two-layer recommendations');
+ok(text().includes('Recommendations · Song') &&
+   !text().includes('Full journey'),
+  'bottom recs This-tab-only, no layer toggle');
 ok(text().includes('Deal more recommendations'), 'separate rec deal button');
 const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 click('[data-act="dealShelf"]');
@@ -105,18 +106,19 @@ eval(fs.readFileSync(dir + '/data.js', 'utf8').replace('const DATA=', 'global.DA
 const libraryIds = new Set(DATA.playlists.flatMap(p => p.trackIds));
 const assertRecsNew = label => {
   const cards = [...document.querySelectorAll('#recSection .card')];
-  const metas = cards.map(e => e.querySelector('.cardMeta').textContent);
+  const metas = cards.map(e => e.querySelector('.newPill') ? 'NEW' : '');
   ok(cards.length > 0 && cards.every(e => !libraryIds.has(e.dataset.id)),
     label + ': rec ids not in library: ' +
     cards.map(e => e.dataset.id).join(','));
-  ok(metas.every(m => m.startsWith('New for you · ')),
-    label + ': every rec card New for you + why: ' + metas.join(' | '));
+  ok(metas.every(m => m === 'NEW') &&
+     cards.every(e => e.classList.contains('recCard')),
+    label + ': every rec card desaturated NEW');
   ok(!document.querySelector('#recSection').textContent
       .includes('In your playlists'),
     label + ': no playlist-only label in rec grid');
 };
-ok(text().includes('New for you — not in your liked songs or any of your playlists'),
-  'rec subhead states genuinely-new fence');
+ok(!text().includes('not in your liked songs'),
+  'descriptive rec text cleaned');
 assertRecsNew('song tab');
 for (let i = 0; i < 3; i++) {
   click('[data-act="dealRecs"]');
@@ -134,16 +136,18 @@ ok(document.querySelector('.snapLayer0 .tabs') &&
 ok(document.querySelectorAll('.snapLayer1 .gridFit .card').length === 9,
   'Reference: 9 cards dealt');
 ok(!document.querySelector('[data-act="toggleClean"]') &&
-   document.querySelector('[data-act="portalTop"]'),
-  'portal opens Setup');
+   !document.querySelector('.finalBtn') &&
+   document.querySelector('.mainNav .navPortal')
+     .getAttribute('aria-label') === 'Final playlist',
+  'no top playlist button; portal = final inside journey');
 // exact tap cycle: tap = Like, tap liked = buttons, tap w/ buttons = undo
 ok(!document.querySelector('.card [data-act="playSelected"]'),
   'no play button inside unselected cards');
 ok(!document.querySelector('.cardWrap.sel'), 'nothing highlighted before tap');
 const firstCardTitle = document.querySelector('.grid .cardTitle').textContent;
 click('.grid .card');
-ok(text().includes('Liked — reference song'), 'tap unliked card Likes immediately');
-ok(text().includes('Reference: 1'), 'reference count updates on tap-like');
+ok(document.querySelector('.grid .card.picked'), 'tap unliked card seeds reference');
+ok(document.querySelectorAll('.snapLayer1 .refCard.picked').length === 1, 'one reference seed');
 ok(!document.querySelector('.cardWrap.sel'),
   'tap-like: no buttons yet, card normal but liked');
 ok(!document.querySelector('.playerWrap') || document.querySelector('.playerWrap').hidden,
@@ -153,23 +157,24 @@ ok(document.querySelector('.cardWrap.sel .card.highlighted'),
   'tap already-liked card shows buttons (highlighted, same size)');
 ok(document.querySelector('.cardWrap.sel [data-act="cardLike"]') &&
    document.querySelector('.cardWrap.sel [data-act="cardKick"]') &&
-   document.querySelector('.cardWrap.sel [data-act="cardLater"]'),
-  'Like/Kick/Later appear around liked card');
+   !document.querySelector('.cardWrap.sel [data-act="cardLater"]'),
+  'Like/Kick around reference card, NO Later');
 ok(document.querySelector('.cardWrap.sel [data-act="playSelected"]'),
   'Play button below liked card');
 ok(document.querySelector('.cardWrap.sel .cardTitle').textContent === firstCardTitle,
   'buttons on the same card that was liked');
 // tap card while buttons visible = undo Like
 click('.grid .cardWrap.sel .card');
-ok(text().includes('Reference removed'), 'tap with buttons visible undoes Like');
-ok(text().includes('Reference: 0'), 'reference count back to 0 after undo');
+ok(!document.querySelector('.grid .card.picked'), 'tap with buttons visible undoes seed');
+ok(document.querySelectorAll('.snapLayer1 .refCard.picked').length === 0, 'seed cleared');
 ok(!document.querySelector('.cardWrap.sel'), 'undo: buttons hide, card normal');
 // re-like, buttons, Like button also unlikes
 click('.grid .card');
 click('.grid .card');
 click('[data-act="cardLike"]');
-ok(text().includes('Reference: 0') && !document.querySelector('.cardWrap.sel'),
-  'Like button in buttons unlikes, card normal');
+ok(!document.querySelector('.grid .card.picked') &&
+   !document.querySelector('.cardWrap.sel'),
+  'Like button in buttons unseeds, card normal');
 // like again -> buttons -> Play opens modal (IFrame API controller)
 click('.grid .card');
 click('.grid .card');
@@ -177,7 +182,7 @@ click('[data-act="playSelected"]');
 ok(!document.querySelector('.cardWrap.sel'), 'Play: card normal behind modal');
 ok(document.querySelector('script[src*="embed/iframe-api"]'),
   'Play lazily loads Spotify IFrame API script');
-ok(text().includes('Loading Spotify player'), 'player loading state before API ready');
+ok(text().includes('…'), 'player loading state before API ready');
 // mock the IFrame API: controller replaces placeholder with an iframe
 window.__embedCalls = [];
 const mockApi = { createController: (el, opts, cb) => {
@@ -203,9 +208,9 @@ ok(document.querySelector('.playerSheet iframe'), 'controller iframe in player s
 ok(window.__embedCalls.some(c => c.startsWith('create:spotify:track:')),
   'controller created with track URI');
 ok(window.__embedCalls.includes('play'), 'Play tap calls controller.play()');
-ok(document.querySelectorAll('.playerActions .playerAct').length === 3,
-  'exactly 3 actions above player: Like/Kick/Later');
-ok(text().includes('Like ✓ · reference'), 'like means reference in journey context');
+ok(document.querySelectorAll('.playerActions .playerAct').length === 2,
+  'reference player: Like/Kick only, no Later');
+ok(text().includes('Like ✓'), 'like means reference in journey context');
 // next/prev autoplay via loadEntity + play
 const titleBefore = document.querySelector('.playerTitles h3').textContent;
 const callsBeforeNext = window.__embedCalls.length;
@@ -236,72 +241,61 @@ ok(window.__embedCalls.includes('pause') && window.__embedCalls.includes('destro
   'closing modal stops song: pause + destroy controller');
 ok(!document.querySelector('.playerSheet iframe'),
   'closing modal removes embed iframe (src gone, song cannot continue)');
-// kick from card: like first, tap again for buttons, then Kick
-[...document.querySelectorAll('.grid .card')]
-  .find(e => !e.textContent.includes('reference'))
+// kick from reference card: seed, buttons, Kick (no Later here)
+[...document.querySelectorAll('.snapLayer1 .grid .card')]
+  .find(e => !e.classList.contains('picked'))
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-[...document.querySelectorAll('.grid .card')]
-  .find(e => e.textContent.includes('reference') &&
-    !document.querySelector('.cardWrap.sel'))
+[...document.querySelectorAll('.snapLayer1 .grid .card')]
+  .find(e => e.classList.contains('picked'))
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+ok(!document.querySelector('.cardWrap.sel [data-act="cardLater"]'),
+  'reference buttons have no Later');
 click('[data-act="cardKick"]');
-ok(text().includes('Different vibe') && text().includes('Hate it'), 'kick choices: different vibe or hate it');
+ok(text().includes('Different vibe') && text().includes('Hate it'), 'kick choices');
 click('[data-act="kickDifferent"]');
 ok(document.querySelector('[data-act="kickToward"]'), 'different-vibe word choices');
 click('[data-act="kickToward"]');
-ok(document.body.textContent.includes('floating toward'), 'kick routes toward chosen vibe');
-// later from card: like, buttons, Later
-click('.grid .card');
-if (!document.querySelector('.cardWrap.sel')) click('.grid .card');
-click('[data-act="cardLater"]');
-ok(text().includes('Listen later') && text().includes('Specific playlist'), 'later choices');
-click('[data-act="laterListen"]');
-ok(text().includes('Saved — listen later'), 'later saves to listen later');
-ok(!document.querySelector('.cardWrap.sel'), 'Later action: card back to normal');
-click('.grid .card');
-if (!document.querySelector('.cardWrap.sel')) click('.grid .card');
-click('[data-act="cardLater"]');
-click('[data-act="laterPlaylist"]');
-ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices listed');
-click('[data-act="laterAddSpotify"]');
-ok(text().includes('in app only'), 'spotify playlist add labeled local-only');
-ok(!document.querySelector('.cardWrap.sel'), 'playlist add: card back to normal');
-// tap elsewhere dismisses buttons, stays liked
-click('.grid .card');
-if (!document.querySelector('.cardWrap.sel')) click('.grid .card');
-ok(document.querySelector('.cardWrap.sel'), 'buttons visible on liked card');
-document.querySelector('.recHead h3').dispatchEvent(
-  new window.MouseEvent('click', { bubbles: true }));
-ok(!document.querySelector('.cardWrap.sel'), 'tap elsewhere dismisses buttons');
-// recommendation tap (v3.1.5): never auto-likes, tap always opens
-// buttons, tap again dismisses without liking; Like button likes.
-const refBeforeRec = text().match(/Reference: (\d+)/)[1];
+ok(document.body.textContent.includes('Floating ·'), 'kick routes toward chosen vibe');
+// recommendation tap sends to final; Later only here
 click('#recSection .card');
+ok(document.querySelector('#recSection .card.picked'),
+  'rec tap sends to final playlist (picked/bloomed)');
+ok(!document.querySelector('#recSection .cardWrap.sel'),
+  'rec send: no buttons yet');
+click('#recSection .card.picked');
 ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="cardKick"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="cardLater"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="playSelected"]'),
-  'rec tap opens Like/Kick/Later/Play buttons immediately');
-ok(text().match(/Reference: (\d+)/)[1] === refBeforeRec &&
-   !text().includes('Liked — reference song · tap again'),
-  'rec tap does not auto-like');
+  'sent rec tap opens Like/Kick/Later/Play');
+click('#recSection .cardWrap.sel [data-act="cardLater"]');
+ok(text().includes('Listen later') && text().includes('Specific playlist'),
+  'later choices on recommendation');
+click('[data-act="laterListen"]');
+ok(text().includes('Later ✓'), 'later saves to listen later');
+ok(!document.querySelector('.cardWrap.sel'), 'Later action: card normal');
+// specific playlist via another sent rec
+click('#recSection .card:not(.picked)');
+click('#recSection .card.picked');
+click('#recSection .cardWrap.sel [data-act="cardLater"]');
+click('[data-act="laterPlaylist"]');
+ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices');
+click('[data-act="laterAddSpotify"]');
+ok(text().includes('Added ·'), 'playlist add confirmed');
+ok(!document.querySelector('.cardWrap.sel'), 'playlist add: card normal');
+// dismiss buttons stays sent
+click('#recSection .card.picked');
+ok(document.querySelector('#recSection .cardWrap.sel'), 'buttons on sent rec');
 click('#recSection .cardWrap.sel .card');
-ok(!document.querySelector('#recSection .cardWrap.sel'),
-  'rec tap again dismisses buttons');
-ok(text().match(/Reference: (\d+)/)[1] === refBeforeRec,
-  'rec dismiss does not like or unlike');
-click('#recSection .card');
-click('#recSection .cardWrap.sel [data-act="cardLike"]');
-ok(Number(text().match(/Reference: (\d+)/)[1]) === Number(refBeforeRec) + 1,
-  'rec Like button likes (reference +1)');
-ok(!document.querySelector('#recSection .cardWrap.sel'),
-  'rec Like action: card back to normal');
-assertRecsNew('after rec like');
+ok(!document.querySelector('#recSection .cardWrap.sel') &&
+   document.querySelector('#recSection .card.picked'),
+  'dismiss keeps song in final');
+assertRecsNew('after rec send');
 // three snap layers: nothing hidden, portal returns to top
 ok(document.querySelector('.tabs') && document.getElementById('songSearch') &&
    document.querySelector('[data-act="closeJourney"]') &&
-   document.querySelector('[data-act="openEnd"]'),
-  'layer 0 reveals back, tabs, search, playlist');
+   !document.querySelector('[data-act="openEnd"]'),
+  'layer 0 reveals back, tabs, search; no top playlist button');
 ok(text().includes('Filtered') && text().includes('Liked, all') &&
    text().includes('Playlists') && text().includes('Library'),
   'layer 1 keeps library layers pill');
@@ -314,12 +308,11 @@ assertRecsNew('snap layers');
 ok(!document.documentElement.classList.contains('snapClean') &&
    !document.body.classList.contains('cleanMode'),
   'snap: no clean mode anymore');
-click('[data-act="portalTop"]');
-ok(document.querySelector('.tabs') && document.getElementById('songSearch'),
-  'portal tap hides nothing');
+ok(document.querySelector('.mainNav .navPortal .ringSeg'),
+  'portal ring arcs present, no counter');
 // vibes tab: tap YES
 click('[data-act="tab"][data-id="vibes"]');
-ok(text().includes('Tap for YES'), 'vibes mechanic stated');
+ok(!text().includes('Tap for YES'), 'descriptive vibes text cleaned');
 assertRecsNew('vibes tab');
 const dark = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
 dark.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -340,8 +333,13 @@ ok(['Dark', 'Bright', 'spooky', 'melancholy', 'Calm', 'Warm']
   'multiple mood YES persist: ' + yesWords.join(','));
 assertRecsNew('vibes multiple moods');
 ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') === recsBeforeMoods,
+  'bottom recs frozen: statements do not redeal');
+click('[data-act="dealRecs"]');
+assertRecsNew('vibes deal more');
+ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') !== recsBeforeMoods,
-  'recommendations react to stated moods');
+  'Deal more redeals with current tab statements');
 // genre tab: close neighbors around tap
 click('[data-act="tab"][data-id="genre"]');
 const alt = document.querySelector('[data-hold="genre"][data-word="Alternative rock"]');
@@ -367,114 +365,127 @@ click('[data-act="tab"][data-id="image"]');
 ok(text().includes('Feed an image'), 'image feed');
 ok(document.getElementById('feedImage'), 'file input present');
 assertRecsNew('image tab');
-// layer toggle
-click('[data-act="layer"][data-id="tab"]');
-ok(document.querySelector('[data-act="layer"][data-id="tab"]').classList.contains('on'),
-  'this-tab-only layer selectable');
-assertRecsNew('this-tab-only layer');
-// end: reference collapsed default, new before library, tap toggles final
-click('[data-act="openEnd"]');
-ok(text().includes('Reference Songs'), 'end reference list');
-ok(text().includes('New for you') && text().includes('More from your library'),
-  'end suggestion lists');
-const endOrder = [...document.querySelectorAll('.endHeader')].map(e => e.textContent);
-ok(endOrder[0].includes('Reference') && endOrder[1].includes('New for you') &&
-   endOrder[2].includes('More from your library'),
-  'end order: reference, new, library — ' + endOrder.join(' | '));
-ok(!document.querySelector('[data-end-list="reference"]'),
-  'reference collapsed by default');
-ok(document.querySelector('[data-end-list="new"] .endItem') &&
-   document.querySelector('[data-end-list="library"] .endItem'),
-  'new + library lists open with items');
-ok(document.querySelectorAll('[data-end-list="new"] .endItem').length >= 5,
-  'new list has scrollable suggestions');
-ok(text().includes('final playlist'), 'final count visible');
-// fixed play + refresh ON suggestion items
-ok(document.querySelector('[data-end-list="new"] .endItem [data-act="playSelected"]'),
-  'fixed Play button on suggestion item');
-ok(document.querySelector('[data-end-list="new"] .endItem [data-act="refreshEndOne"]'),
-  'fixed Refresh button on suggestion item');
-ok(document.querySelector('[data-act="refreshEnd"][data-id="new"]'),
-  'refresh list button stays');
-// tap item adds to final, untap removes
-const finalBefore = document.body.textContent.match(/(\d+) songs in the final playlist/)[1];
-click('[data-end-list="new"] .endMain');
-ok(document.querySelector('[data-end-list="new"] .endItem.inFinal'),
-  'tap suggestion adds to final (visual state)');
-ok(text().includes('in final playlist ✓'), 'in-final label shown');
-click('[data-end-list="new"] .endItem.inFinal .endMain');
-ok(!document.querySelector('[data-end-list="new"] .endItem.inFinal'),
-  'untap removes from final');
-// refresh one replaces that item
-const firstNew = document.querySelector('[data-end-list="new"] .trowTitle').textContent;
-click('[data-end-list="new"] [data-act="refreshEndOne"]');
-ok(document.querySelector('[data-end-list="new"] .trowTitle').textContent !== firstNew,
-  'refresh replaces the suggestion');
-// header collapses/expands; reference expands on tap
-click('[data-act="endHeader"][data-id="new"]');
-ok(!document.querySelector('[data-end-list="new"]'), 'header button hides list');
-click('[data-act="endHeader"][data-id="new"]');
-ok(document.querySelector('[data-end-list="new"]'), 'header button shows list again');
-click('[data-act="endHeader"][data-id="reference"]');
-ok(document.querySelector('[data-end-list="reference"] .endItem'),
-  'reference expands from header');
-// play fixed button opens modal, like in-playlist there
-click('[data-end-list="new"] [data-act="playSelected"]');
-ok(document.querySelector('.playerSheet iframe'), 'fixed Play opens modal player (controller recreated)');
-ok(text().includes('Like · in playlist') || text().includes('Like ✓ · in playlist'),
-  'like means in-playlist at journey end');
-click('[data-act="playerLike"]');
-ok(text().includes('Liked — in final playlist'), 'end like keeps into final');
+// frozen per tab: switch away and back, same set
+click('[data-act="tab"][data-id="genre"]');
+const genreRecs = [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id).join(',');
+click('[data-act="tab"][data-id="song"]');
+click('[data-act="tab"][data-id="genre"]');
+ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') === genreRecs,
+  'tab switch does not redeal (frozen per tab)');
+ok(text().includes('Recommendations · Genre'), 'rec header names current tab');
+// final via portal: stacked magic cards
+click('.mainNav [data-main="build"]');
+ok(document.querySelectorAll('.mcard').length === 3, 'three magic cards');
+ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'new',
+  'New for you front');
+ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8,
+  'New card 8 songs');
+ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
+  'New all selected by default');
+ok(document.querySelectorAll('.mcard[data-s="library"] .mrow.sel').length === 0,
+  'Library unselected by default');
+ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 0,
+  'Reference unselected by default');
+ok(document.querySelector('.mcard[data-pos="1"] .mtab') &&
+   document.querySelector('.mcard[data-pos="2"] .mtab'),
+  'behind cards show name tabs');
+ok(document.querySelectorAll('.magicDots i').length === 3 &&
+   document.querySelector('.magicDots i.on'),
+  'magic dots present');
+ok(document.querySelector('#threads') && document.querySelector('#plThreads'),
+  'magic thread layers present');
+ok(text().includes('Playlist ·'), 'playlist peek/count label');
+// select toggle + select all/clear
+click('.mcard[data-s="new"] [data-act="endSelect"]');
+ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 7,
+  'individual deselect');
+click('.mcard[data-s="new"] [data-act="endSelectAll"]');
+ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
+  'select all');
+click('.mcard[data-s="library"] [data-act="endSelectAll"]');
+ok(document.querySelectorAll('.mcard[data-s="library"] .mrow.sel').length === 8,
+  'library select all');
+// replace + remove + regenerate
+const firstNewTitle = document.querySelector(
+  '.mcard[data-s="new"] .trowTitle').textContent;
+click('.mcard[data-s="new"] [data-act="endReplace"]');
+ok(document.querySelector('.mcard[data-s="new"] .trowTitle').textContent !==
+   firstNewTitle, 'replace individual');
+click('.mcard[data-s="new"] [data-act="endRemove"]');
+ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 7,
+  'remove individual');
+click('.mcard[data-s="new"] [data-act="endRegen"]');
+ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8 &&
+   document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
+  'regenerate resets New to 8 all selected');
+// cycle via dots
+click('[data-act="endCycle"]');
+ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'library',
+  'cycle brings Library front');
+// playlist panel
+click('[data-act="endToPlaylist"]');
+ok(document.getElementById('finalPanels').style.transform.includes('-50%'),
+  'snap to PLAYLIST');
+ok(document.querySelectorAll('#finalRows .plRow').length >= 8,
+  'playlist collects selected');
+ok(document.querySelector('[data-act="listenFinal"]') &&
+   document.querySelector('[data-act="saveInApp"]') &&
+   document.querySelector('[data-act="copyLinks"]') &&
+   document.querySelector('#playlistPanel [data-act="endJourney"]'),
+  'Listen/Save/Copy/End journey in playlist');
+// play from playlist, Like there, close stops
+click('#finalRows [data-act="playSelected"]');
+ok(document.querySelector('.playerSheet iframe'), 'playlist Play opens player');
 click('[data-act="closePlayer"]');
-click('[data-act="backToJourney"]');
-ok(document.querySelector('.tabs'), 'back to journey, still open');
+click('[data-act="endToStack"]');
+ok(document.getElementById('finalPanels').style.transform.includes('0%'),
+  'snap back to stack');
+click('.mainNav [data-main="build"]');
+ok(document.querySelector('.tabs'), 'portal in final returns to journey');
 // v3.1.2 Song tab Playlists: tap playlist opens tracklist in journey
 click('[data-act="tab"][data-id="song"]');
 click('[data-act="songLayer"][data-id="playlists"]');
 ok(document.querySelector('[data-act="openSongPlaylist"]'),
   'song playlists layer lists playlists');
-const refCountBefore = Number((text().match(/Reference: (\d+)/) || [0, 0])[1]);
 click('[data-act="openSongPlaylist"]');
-ok(text().includes('pick reference songs') && text().includes('Tracklist'),
-  'playlist opens tracklist inside journey');
+ok(text().includes('Tracklist'), 'playlist opens tracklist inside journey');
 ok(document.getElementById('songPlaylistSearch'), 'search within playlist');
 ok(document.querySelector('[data-act="dealSongPlaylist"]'),
-  'deal from this playlist (mirrors filtered)');
+  'deal from this playlist');
 click('[data-act="dealSongPlaylist"]');
 ok(document.querySelectorAll('.grid .card').length >= 1, 'dealt cards from playlist');
-const freshRow = [...document.querySelectorAll('.trow')]
-  .find(e => !e.textContent.includes('reference'));
-freshRow.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-const refCountAfter = Number((text().match(/Reference: (\d+)/) || [0, 0])[1]);
-ok(refCountAfter === refCountBefore + 1,
-  'tap row in playlist tracklist Likes as reference (' + refCountBefore + '->' + refCountAfter + ')');
-ok(!document.querySelector('.rowWrap.sel'), 'tap-like row: no buttons yet');
+const pickedRows = () => document.querySelectorAll('.trow.picked').length;
+const pickedBefore = pickedRows();
 [...document.querySelectorAll('.trow')]
-  .find(e => e.textContent.includes('reference'))
+  .find(e => !e.classList.contains('picked'))
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-ok(document.querySelector('.rowWrap.sel [data-act="cardLike"]'),
-  'tap liked row shows Like/Kick/Later buttons');
+ok(pickedRows() === pickedBefore + 1,
+  'tap row in playlist tracklist seeds reference');
+ok(!document.querySelector('.rowWrap.sel'), 'tap-seed row: no buttons yet');
+document.querySelector('.trow.picked')
+  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+ok(document.querySelector('.rowWrap.sel [data-act="cardLike"]') &&
+   !document.querySelector('.rowWrap.sel [data-act="cardLater"]'),
+  'tap seeded row shows Like/Kick, no Later');
 click('.rowWrap.sel .trow');
-ok(Number((text().match(/Reference: (\d+)/) || [0, 0])[1]) === refCountBefore,
-  'tap row with buttons visible undoes Like');
+ok(pickedRows() === pickedBefore, 'tap row with buttons undoes seed');
 [...document.querySelectorAll('.trow')]
-  .find(e => !e.textContent.includes('reference'))
+  .find(e => !e.classList.contains('picked'))
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-// player fallback on embed error: Like/Kick/Later still work
-[...document.querySelectorAll('.trow')]
-  .find(e => e.textContent.includes('reference'))
+document.querySelector('.trow.picked')
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 click('.rowWrap.sel [data-act="playSelected"]');
 const frame2 = document.querySelector('.playerSheet iframe');
 ok(!!frame2, 'play from playlist tracklist opens player');
 frame2.dispatchEvent(new window.Event('error'));
-ok(document.querySelector('.playerFallback') &&
-   text().includes('rate-limiting previews'),
-  'embed error shows honest 429 fallback');
+ok(document.querySelector('.playerFallback') && text().includes('Spotify · 429'),
+  'embed error shows 429 fallback');
 ok(document.querySelector('[data-act="playerRetryEmbed"]') &&
    text().includes('Open in Spotify'), 'fallback: retry + open in Spotify');
-ok(document.querySelectorAll('.playerActions .playerAct').length === 3,
-  'fallback keeps Like/Kick/Later working');
+ok(document.querySelectorAll('.playerActions .playerAct').length === 2,
+  'fallback keeps Like/Kick working (reference, no Later)');
 click('[data-act="closePlayer"]');
 click('[data-act="closeSongPlaylist"]');
 ok(document.querySelector('[data-act="openSongPlaylist"]') &&
@@ -490,18 +501,18 @@ click('.mainNav [data-main="build"]');
 click('[data-act="songLayer"][data-id="filtered"]');
 ok(!!document.querySelector('[data-act="endJourney"]'),
   'end journey button in layer 0');
-const refBefore = (text().match(/Reference: (\d+)/) || [])[1];
-click('.snapLayer1 .gridFit .card');
-ok(/Reference: [1-9]/.test(text()), 'tap likes: reference picked');
+click('.snapLayer1 .gridFit .card:not(.picked)');
+ok(document.querySelector('.snapLayer1 .refCard.picked'),
+  'tap seeds reference');
 click('[data-act="endJourney"]');
 ok(text().includes('End this journey?') &&
    text().includes('Saved playlists, listen-later and fed art stay saved'),
   'end journey confirm names exact scope');
 click('.sheet button[data-act="confirmCancel"]');
-ok(/Reference: [1-9]/.test(text()), 'cancel keeps the journey');
+ok(document.querySelector('.snapLayer1 .refCard.picked'), 'cancel keeps journey');
 click('[data-act="endJourney"]');
 click('.sheet button[data-act="confirmYes"]');
-ok(text().includes('Reference: 0'), 'confirm ends: fresh journey, reference cleared');
+ok(!document.querySelector('.snapLayer1 .refCard.picked'), 'confirm ends: fresh journey');
 ok(text().includes('Deal more from my library'), 'fresh journey lands on Song tab');
 setTimeout(() => {
   const st = JSON.parse(window.localStorage.getItem('activeListening3') || '{}');
@@ -525,7 +536,7 @@ setTimeout(() => {
       w.scrollTo = () => {};
     } });
   const t2 = dom2.window.document.body.textContent;
-  ok(t2.includes('Reference: 0') && !t2.includes('Old Journey'),
+  ok(!dom2.window.document.querySelector('.refCard.picked') && !t2.includes('Old Journey'),
     'reopen: stale journey ignored, fresh journey');
   dom2.window.document.querySelector('.mainNav [data-main="library"]')
     .dispatchEvent(new dom2.window.MouseEvent('click', { bubbles: true }));
@@ -543,7 +554,8 @@ setTimeout(() => {
 // v3.1.8: touch tap with drift registers once (touchend dispatch,
 // synthetic click eaten by one-shot token, no double toggle).
 {
-  click('.mainNav [data-main="build"]');
+  if (document.querySelector('[data-act="backToJourney"]'))
+    click('[data-act="backToJourney"]');
   click('[data-act="tab"][data-id="vibes"]');
   const chip = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
   const tev = (type, x, y) => {
@@ -583,7 +595,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.2.1 · 2026-12-30'), 'v3.2.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.3.0 · 2026-12-30'), 'v3.3.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
@@ -594,7 +606,7 @@ ok(!document.body.textContent.includes('\u2191') &&
 ok(!document.querySelector('[data-act="movePl"]'), 'no movePl buttons rendered');
 const firstItem = document.querySelector('[data-reorder-list="playlists"] [data-reorder-item]');
 ok(!!firstItem, 'playlist rows are hold-and-drag reorderable');
-ok(text().includes('Hold and drag to reorder'), 'reorder hint shown');
+ok(!text().includes('Hold and drag to reorder'), 'descriptive reorder hint cleaned');
 const firstKey = firstItem.dataset.reorderItem;
 const pev = (type, y) => new window.MouseEvent(type,
   { bubbles: true, clientX: 10, clientY: y });
