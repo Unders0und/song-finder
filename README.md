@@ -485,3 +485,22 @@ sub-48 targets in measurements).
   again from there in that region — before, tapping post-punk
   recommended by indie rock expanded in Punk, where he wasn't
   looking, so nothing visibly happened where he tapped.
+
+## v3.8.0 · 2026-12-31 — Based on your picks
+- Andrew confirmed: Genre / Vibes / Region/Era / Name tabs open
+  with **Based on your picks** — matching + recommended (dashed)
+  from reference seeds + Added recommendations in the playlist.
+  No picks, no section.
+- Genre: Popular from your library + Popular overall merged into
+  **Popular in your library** (liked + playlists ranking); they
+  were doing the same thing. Groups are mainly library genres,
+  then Spotify genres not in his library in a different shade
+  (violet-gray; candidate-supported or close to a library genre).
+- Darkwave finally surfaces beside goth: curated Spotify-genre
+  neighbors lead proximity/Based recommendations, since goth and
+  darkwave never co-occur in his library tags.
+- Recommended-bubble untap fixed (tapping new wave untapped it):
+  genre statement keys canonicalized to lowercase, a dashed
+  recommended bubble that does not look YES becomes YES, and the
+  touch-tap click-suppression token no longer expires before a
+  late synthetic click can double-toggle.

@@ -184,3 +184,9 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   no branch tints; proximity inserts only in the tapped region
   and keeps expanding from recommended bubbles. Andrew verdict
   pending.
+- Based on your picks (v3.8.0): Genre/Vibes/Region/Name top
+  section matching + recommended from reference seeds + Added
+  recs; Popular in your library merged (no Popular overall);
+  groups library mainly + not-in-library Spotify genres shaded;
+  darkwave beside goth; recommended tap untap fixed.
+  Andrew verdict pending.

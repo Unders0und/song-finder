@@ -1256,15 +1256,37 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      app.trackGenreKeys(gTracks[7]).join() === 'shoegaze',
     'v3.7.0 raw Spotify genres win, invented tags fallback only when empty');
   ok(gCat.popularLibrary.includes('post-punk') &&
-     gCat.popularOverall.includes('alternative metal') &&
+     !('popularOverall' in gCat) &&
      gCat.groups.some(g => g.label === 'Punk' &&
        g.genres.includes('darkwave')) &&
      gCat.groups.some(g => g.label === 'Metal' &&
        g.genres.includes('alternative metal')) &&
+     gCat.byKey.get('alternative metal').external === true &&
+     gCat.byKey.get('post-punk').external === false &&
      !gCat.groups.some(g => g.genres.includes('zeuhl')) &&
      gCat.all.some(e => e.name === 'zeuhl'),
-    'v3.7.0 catalog: popular library/overall, orphan darkwave in Punk, candidate-supported metal in, zeuhl search-only');
-  ok(app.similarGenres(gCat, 'post-punk')[0] === 'darkwave' &&
+    'v3.8.0 catalog: Popular in your library merged (no overall), external shade flag, orphan darkwave in Punk, zeuhl search-only');
+  /* v3.8.0 Based on your picks: matching + recommended per tab,
+     darkwave surfaces beside goth though never co-occurring. */
+  const gothPick = { id: 'gp1', title: 'Bela', artist: 'Bauhaus',
+    saved: true, library: true, genres: ['Goth'],
+    spotifyGenres: ['goth', 'post-punk'], lang: 'English', year: 1982,
+    vibe: [55, 92, 15, 55], situations: ['Night drive'] };
+  const based = app.basedOnPicks([gothPick], gCat);
+  ok(based && based.genres.matching.includes('goth') &&
+     based.genres.recommended.includes('darkwave') &&
+     app.similarGenres(gCat, 'goth', 6).includes('darkwave'),
+    'v3.8.0 Based genres: goth matching, darkwave recommended');
+  ok(based.vibes.matching.length >= 3 &&
+     based.region.languages.matching.includes('English') &&
+     based.region.eras.matching.includes('80s') &&
+     based.region.eras.recommended.includes('70s') &&
+     !based.region.countries.matching.includes('UK') &&
+     based.region.countries.recommended.includes('UK') &&
+     based.name.names.length >= 2 &&
+     app.basedOnPicks([], gCat) === null,
+    'v3.8.0 Based vibes/region/name from picks; no picks = no section');
+  ok(app.similarGenres(gCat, 'post-punk').includes('darkwave') &&
      app.genreGroupOf('shoegaze') === 'Rock' &&
      app.genreGroupOf('new wave') === 'Punk' &&
      app.genreGroupOf('alternative metal') === 'Metal',

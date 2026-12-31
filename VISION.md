@@ -1080,3 +1080,13 @@ disliked, small proximity bubbles unexplained), proximity
 expands where he tapped — "I'm not looking there yet, so I care
 about the region where I tapped first" — and keeps expanding
 from recommended bubbles. Scroll confirmed fine at v3.7.3.
+
+## 2026-12-31 — Based on your picks shipped v3.8.0
+Andrew: suggestions at the top of genre/vibes/region/name based on
+reference songs + Added recommendation songs; "Based on your
+picks" first, then Popular in your library (popular library and
+popular overall merged — same thing), then genre groups mainly
+from his library with not-in-library Spotify genres in a
+different shade. Consequence he predicted: darkwave finally
+appears close to goth when tapped. Also fixed tapping recommended
+new wave untapping it.

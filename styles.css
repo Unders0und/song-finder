@@ -1323,3 +1323,19 @@ transition:max-height .28s ease,opacity .22s ease}
    NO struck, recommended dashed teal ring. No magnifier
    handle: search hidden under the tabs by default, pull-down
    reveal only, zero space while closed. ---- */
+
+/* ---- v3.8.0 Based on your picks (Andrew): top section of Genre /
+   Vibes / Region/Era / Name from reference seeds + Added recs.
+   Matching plain, recommended dashed. Genre groups: library
+   neutral #17181c, Spotify genres not in his library a different
+   shade (violet-gray), YES teal still wins. ---- */
+.basedSec{margin-bottom:6px}
+.basedSec .branchHead{margin-top:2px}
+.chip.recChip{border-style:dashed;border-color:rgba(127,212,193,.65);color:#c9f5ef}
+.chip.recChip.yes{background:#14665c;border-style:solid;color:#e6fff9}
+.genreBubble.external{background:#262233;color:#bdb6cc;
+  border-color:rgba(183,156,255,.35)}
+.genreBubble.external.near{border:1.5px dashed #2ea89b;color:#c9f5ef}
+.genreBubble.external.yes{background:#0d7a6f;color:#eafffb;
+  border:1px solid #0d7a6f}
+.genreBubble.external.no{color:#7d7e86}

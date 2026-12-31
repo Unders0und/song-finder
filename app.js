@@ -755,9 +755,56 @@ function genreGroupOf(key) {
     return 'Folk & roots';
   return 'More';
 }
-/* Catalog over library + candidates. A genre earns a group circle
-   with >=3 liked tracks behind it or >=3 candidate tracks that can
-   actually be recommended; everything else is search-only. */
+/* Curated Spotify-genre neighbors (v3.8.0, Andrew): co-occurrence
+   alone never surfaces darkwave beside goth — his Spotify artists
+   are tagged goth, not darkwave, so the pair never co-occurs.
+   These real Spotify artist-genre strings are the not-in-library
+   layer: they appear in groups / proximity / Based on your picks
+   in a different shade when his library has none of them. */
+const GENRE_NEIGHBORS = {
+  'goth': ['darkwave', 'deathrock', 'post-punk', 'new wave', 'coldwave'],
+  'darkwave': ['goth', 'deathrock', 'coldwave', 'post-punk', 'ethereal wave'],
+  'deathrock': ['goth', 'darkwave', 'post-punk', 'horror punk'],
+  'new wave': ['post-punk', 'synth-pop', 'goth', 'darkwave', 'art pop'],
+  'post-punk': ['goth', 'darkwave', 'new wave', 'indie rock', 'deathrock'],
+  'indie rock': ['alternative rock', 'garage rock', 'jangle pop', 'post-punk'],
+  'alternative rock': ['indie rock', 'garage rock', 'psychedelic rock', 'modern rock'],
+  'shoegaze': ['dream pop', 'noise pop', 'slowcore', 'ethereal wave'],
+  'dream pop': ['shoegaze', 'ethereal wave', 'chamber pop', 'indie pop'],
+  'punk': ['hardcore punk', 'garage rock', 'emo', 'dance-punk'],
+  'metal': ['heavy metal', 'thrash metal', 'doom metal', 'metalcore'],
+  'hip-hop': ['east coast hip-hop', 'jazz rap', 'boom bap', 'conscious hip-hop'],
+  'electronic': ['house', 'techno', 'idm', 'electroclash'],
+  'jazz': ['bebop', 'hard bop', 'cool jazz', 'jazz fusion'],
+  'mpb': ['tropicalia', 'bossa nova', 'samba', 'brazilian rock'],
+  'japanese indie': ['shibuya-kei', 'japanese rock', 'j-pop', 'dream pop'],
+  'j-pop': ['city pop', 'japanese indie', 'vocaloid', 'anime'],
+  'folk': ['americana', 'singer-songwriter', 'folk rock', 'bluegrass'],
+  'pop': ['synth-pop', 'electropop', 'art pop', 'indie pop'],
+  'synth-pop': ['new wave', 'electropop', 'darkwave', 'dance pop'],
+};
+const SPOTIFY_GENRE_UNIVERSE = [...new Set([
+  ...Object.keys(GENRE_NEIGHBORS),
+  ...Object.values(GENRE_NEIGHBORS).flat(),
+  'noise rock', 'math rock', 'krautrock', 'glam rock', 'stoner rock',
+  'desert rock', 'folk rock', 'blues rock', 'southern rock',
+  'progressive rock', 'art rock', 'experimental rock', 'slowcore',
+  'noise pop', 'dance-punk', 'art punk', 'horror punk', 'screamo',
+  'chamber pop', 'baroque pop', 'sunshine pop', 'dance pop',
+  'west coast hip-hop', 'southern hip-hop', 'trap', 'drill',
+  'death metal', 'black metal', 'sludge metal', 'nu metal',
+  'alternative metal', 'trance', 'drum and bass', 'dubstep',
+  'vaporwave', 'future bass', 'acid jazz', 'neo soul', 'quiet storm',
+  'pagode', 'forro', 'axe', 'sertanejo', 'visual kei', 'japanese jazz',
+  'classical', 'ambient', 'synthwave', 'trip-hop', 'lo-fi', 'k-pop',
+])];
+/* Catalog over library + candidates + Spotify genre universe
+   (v3.8.0, Andrew): groups are mainly his library (liked +
+   playlists), then Spotify genres not in his library in a
+   different shade (candidate-supported, or close to a library
+   genre — darkwave beside goth). Popular in your library is one
+   merged ranking over liked + playlists; Popular overall is gone
+   (it was doing the same thing). */
 function genreCatalog(tracks, stated) {
   const byKey = new Map();
   const entry = k => {
@@ -778,25 +825,33 @@ function genreCatalog(tracks, stated) {
       });
     });
   });
+  SPOTIFY_GENRE_UNIVERSE.forEach(k => entry(k));
   const all = [...byKey.values()];
-  const byLiked = [...all].filter(e => e.liked > 0)
-    .sort((a, b) => b.liked - a.liked || b.total - a.total ||
-      a.name.localeCompare(b.name));
-  const byTotal = [...all]
-    .sort((a, b) => b.total - a.total || b.liked - a.liked ||
+  all.forEach(e => { e.external = e.library === 0; });
+  const byLibrary = [...all].filter(e => e.library > 0)
+    .sort((a, b) => b.library - a.library || b.liked - a.liked ||
       a.name.localeCompare(b.name));
   const statedKeys = new Set((stated || []).map(genreKey));
-  const included = e => e.liked >= 3 || e.candidate >= 3 ||
-    statedKeys.has(e.name);
-  const groups = GENRE_GROUP_ORDER.map(label => ({
-    label,
-    genres: all.filter(e => e.group === label && included(e))
-      .sort((a, b) => (b.liked + b.candidate) - (a.liked + a.candidate) ||
-        b.total - a.total || a.name.localeCompare(b.name))
-      .map(e => e.name),
-  })).filter(g => g.genres.length);
-  return { all, byKey, popularLibrary: byLiked.slice(0, 8).map(e => e.name),
-    popularOverall: byTotal.slice(0, 12).map(e => e.name), groups };
+  const libraryKeys = new Set(all.filter(e => e.library > 0)
+    .map(e => e.name));
+  const nearLibrary = e => (GENRE_NEIGHBORS[e.name] || [])
+    .some(n => libraryKeys.has(n)) ||
+    [...libraryKeys].some(k => (GENRE_NEIGHBORS[k] || []).includes(e.name));
+  const included = e => e.library >= 3 || e.liked >= 3 ||
+    e.candidate >= 3 || statedKeys.has(e.name) ||
+    (e.external && nearLibrary(e));
+  const groups = GENRE_GROUP_ORDER.map(label => {
+    const rows = all.filter(e => e.group === label && included(e));
+    const mine = rows.filter(e => !e.external)
+      .sort((a, b) => b.library - a.library || b.liked - a.liked ||
+        a.name.localeCompare(b.name));
+    const outside = rows.filter(e => e.external)
+      .sort((a, b) => b.candidate - a.candidate ||
+        a.name.localeCompare(b.name)).slice(0, 6);
+    return { label, genres: [...mine, ...outside].map(e => e.name) };
+  }).filter(g => g.genres.length);
+  return { all, byKey, popularLibrary: byLibrary.slice(0, 10).map(e => e.name),
+    groups };
 }
 /* Similar = co-occurrence on the same tracks (Spotify lists an
    artist's genres together), RELATED as the pre-sync fallback. */
@@ -806,6 +861,11 @@ function similarGenres(catalog, key, limit) {
   let out = e ? [...e.co.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([name]) => name) : [];
+  /* Curated neighbors lead (v3.8.0): goth must surface darkwave
+     even though the pair never co-occurs in his library and
+     co-occurrence alone would crowd it past the limit. */
+  out = [...(GENRE_NEIGHBORS[k] || []),
+    ...out.filter(n => !(GENRE_NEIGHBORS[k] || []).includes(n))];
   if (!out.length) {
     const title = GENRES.find(g => genreKey(g) === k);
     out = title ? (RELATED[title] || []).map(genreKey) : [];
@@ -2137,6 +2197,121 @@ function nameSuggestions(journey, playlistNames) {
   return { fromJourney: [...new Set(out)].slice(0, 4), style: style.slice(0, 6) };
 }
 
+/* Based on your picks (v3.8.0, Andrew): the top of Genre / Vibes /
+   Region/Era / Name suggests from the songs he picked — reference
+   seeds + Added recommendations in the playlist. Matching = on
+   the picks themselves; recommended = close to the matching ones
+   (genre neighbors incl. not-in-library darkwave beside goth,
+   compass-adjacent vibes, adjacent eras / same-language
+   countries). No picks = no section. */
+function basedOnPicks(pickTracks, catalog) {
+  const picks = (pickTracks || []).filter(Boolean);
+  if (!picks.length) return null;
+  const count = (items, keyFn) => {
+    const m = new Map();
+    items.forEach(it => {
+      const k = keyFn(it);
+      if (k) m.set(k, (m.get(k) || 0) + 1);
+    });
+    return [...m.entries()].sort((a, b) => b[1] - a[1] ||
+      String(a[0]).localeCompare(String(b[0]))).map(([k]) => k);
+  };
+  /* Genres */
+  const genreMatching = count(picks.flatMap(t => trackGenreKeys(t)), k => k)
+    .slice(0, 10);
+  const genreRecScore = new Map();
+  genreMatching.forEach((g, i) => {
+    similarGenres(catalog, g, 6).forEach((sim, j) => {
+      if (genreMatching.includes(sim)) return;
+      genreRecScore.set(sim, (genreRecScore.get(sim) || 0) +
+        (genreMatching.length - i) * (6 - j));
+    });
+  });
+  const genreRecommended = [...genreRecScore.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k]) => k).slice(0, 8);
+  /* Vibes: average match across picks; recommended = compass
+     neighbors (same dimension parent/flavors) of the matching. */
+  const vibeAvg = COMPASS_WORDS.map(w => {
+    const key = vibeWordKey(w);
+    return { word: w, score: picks.reduce((sum, t) =>
+      sum + vibeMatch(t, key), 0) / picks.length };
+  }).sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
+  const vibeMatching = vibeAvg.slice(0, 6).map(x => x.word);
+  const vibeRec = [];
+  VIBE_COMPASS.forEach(([, parents]) => parents.forEach(([parent, flavors]) => {
+    const family = [parent, ...flavors];
+    if (family.some(w => vibeMatching.includes(w)))
+      family.forEach(w => {
+        if (!vibeMatching.includes(w) && !vibeRec.includes(w))
+          vibeRec.push(w);
+      });
+  }));
+  const vibeRecommended = vibeRec
+    .sort((a, b) => (vibeAvg.find(x => x.word === b) || {}).score -
+      (vibeAvg.find(x => x.word === a) || {}).score).slice(0, 6);
+  /* Region/Era */
+  const languageMatching = count(picks, t => effectiveLang(t))
+    .filter(l => LANGUAGES.includes(l));
+  /* UK/US share English: language alone cannot match either one,
+     so they surface as recommended, not matching. */
+  const langCountryCount = {};
+  COUNTRIES.forEach(([, lang]) => {
+    langCountryCount[lang] = (langCountryCount[lang] || 0) + 1;
+  });
+  const countryMatching = COUNTRIES
+    .map(([c, lang, gs]) => [c, picks.filter(t =>
+      gs.some(g => trackGenres(t).includes(g)) ||
+      (effectiveLang(t) === lang && langCountryCount[lang] === 1)).length])
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  const eraMatching = ERAS
+    .map(e => [e, picks.filter(t => eraMatch(t, e) > 0).length])
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1] || ERAS.indexOf(a[0]) - ERAS.indexOf(b[0]))
+    .slice(0, 2).map(([e]) => e);
+  const eraRecommended = [];
+  eraMatching.forEach(e => {
+    const i = ERAS.indexOf(e);
+    [ERAS[i - 1], ERAS[i + 1]].forEach(x => {
+      if (x && !eraMatching.includes(x) && !eraRecommended.includes(x))
+        eraRecommended.push(x);
+    });
+  });
+  const countryRecommended = COUNTRIES
+    .filter(([c, lang]) => !countryMatching.includes(c) &&
+      languageMatching.includes(lang)).map(([c]) => c);
+  const languageRecommended = COUNTRIES
+    .filter(([c]) => countryMatching.includes(c)).map(([, lang]) => lang)
+    .filter(l => !languageMatching.includes(l));
+  /* Name: pick words first, then combinations. */
+  const nameWords = [...new Set([
+    ...genreMatching.slice(0, 3),
+    ...vibeMatching.slice(0, 3).map(w => w.toLowerCase()),
+    ...countryMatching.slice(0, 1), ...eraMatching.slice(0, 1),
+  ])];
+  const names = [];
+  if (genreMatching.length && vibeMatching.length)
+    names.push(vibeMatching[0].toLowerCase() + ' ' + genreMatching[0]);
+  if (genreMatching.length >= 2)
+    names.push(genreMatching[0] + ' ' + genreMatching[1]);
+  if (countryMatching.length && genreMatching.length)
+    names.push(countryMatching[0] + ' ' + genreMatching[0]);
+  if (eraMatching.length && vibeMatching.length)
+    names.push(eraMatching[0] + ' ' + vibeMatching[0].toLowerCase());
+  if (genreMatching.length) names.push(genreMatching[0] + ' songs');
+  return {
+    genres: { matching: genreMatching, recommended: genreRecommended },
+    vibes: { matching: vibeMatching, recommended: vibeRecommended },
+    region: {
+      countries: { matching: countryMatching, recommended: countryRecommended },
+      languages: { matching: languageMatching, recommended: languageRecommended },
+      eras: { matching: eraMatching, recommended: eraRecommended },
+    },
+    name: { words: nameWords, names: [...new Set(names)].slice(0, 5) },
+  };
+}
+
 /* Hold-and-drag reorder (never arrows): move one id within a list. */
 function reorderIds(ids, from, to) {
   const out = [...(ids || [])];
@@ -2165,6 +2340,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isGenuinelyNew, regionFencedOut, effectiveLang, inferTitleLang, isInstrumentalTrack, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
     vibeWordKey, vibeMatch, genreKey, trackGenreKeys, genreGroupOf,
     genreCatalog, similarGenres, genreMatchScore, genreFencedOut,
+    basedOnPicks, GENRE_NEIGHBORS, SPOTIFY_GENRE_UNIVERSE,
     GENRE_GROUP_ORDER, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
@@ -2285,7 +2461,7 @@ if (typeof document !== 'undefined') {
   const state = {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
-    libQuery: '', genreQuery: '', genreOverallOpen: false, genreSearchOpen: false,
+    libQuery: '', genreQuery: '', genreSearchOpen: false,
     genreProximity: [], regionQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     lensBorn: '',
@@ -3041,11 +3217,12 @@ if (typeof document !== 'undefined') {
       ${sel ? `<div class="rowActionsBar">${selectedActions(t, o)}</div>` : ''}
     </div>`;
   }
-  function chip(word, map, kind) {
+  function chip(word, map, kind, opts) {
     const st = (map || {})[word];
-    return `<button class="chip${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
-      data-hold="${kind}" data-word="${esc(word)}" aria-pressed="${st === 'yes'}"
-      aria-label="${esc(word)}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}">${esc(word)}</button>`;
+    const rec = opts && opts.recommended && !st;
+    return `<button class="chip${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}${rec ? ' recChip' : ''}"
+      data-hold="${kind}" data-word="${esc(word)}"${rec ? ' data-recommended="1"' : ''} aria-pressed="${st === 'yes'}"
+      aria-label="${esc(word)}${rec ? ', recommended from your picks' : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}">${esc(word)}</button>`;
   }
   function recSection() {
     const lenses = syncLensAvailability();
@@ -4012,31 +4189,62 @@ if (typeof document !== 'undefined') {
       ${shown.length > state.plShowCount
         ? `<button class="dealBtn" data-act="showMorePlaylist">Show more (${shown.length - state.plShowCount} left)</button>` : ''}`;
   }
+  /* Based on your picks (v3.8.0, Andrew): reference seeds + Added
+     recommendations in the playlist drive the top section of
+     Genre / Vibes / Region/Era / Name. */
+  let genreCatalogCache = null;
+  function genreCatalogNow() {
+    if (!genreCatalogCache || genreCatalogCache.tracks !== DATA.tracks)
+      genreCatalogCache = { tracks: DATA.tracks,
+        catalog: genreCatalog(DATA.tracks, []) };
+    return genreCatalogCache.catalog;
+  }
+  function pickTracksNow() {
+    const added = addedRecommendationIds()
+      .filter(id => J().finalIds.includes(id));
+    const ids = [...new Set([...J().referenceIds, ...added])];
+    return ids.map(id => byId.get(id)).filter(Boolean);
+  }
+  function basedNow() {
+    return basedOnPicks(pickTracksNow(), genreCatalogNow());
+  }
+  function basedHead() {
+    return `<h3 class="sec dimSec branchHead"><span>Based on your picks</span></h3>`;
+  }
   function vibesTabParts() {
+    const based = basedNow();
+    const basedHtml = based ? `<div class="basedSec">${basedHead()}
+        <div class="chipRow">${based.vibes.matching
+          .map(w => chip(w, J().vibes, 'vibe')).join('')}${based.vibes.recommended
+          .map(w => chip(w, J().vibes, 'vibe', { recommended: true })).join('')}</div></div>` : '';
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
-      main: VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
+      main: basedHtml + VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
         ${parents.map(([p, flavors]) => `<div class="chipRow">
           ${chip(p, J().vibes, 'vibe')}
           ${flavors.map(f => chip(f, J().vibes, 'vibe')).join('')}
         </div>`).join('')}`).join('') };
   }
-  let genreCatalogCache = null;
   function genreBubble(name, opts) {
-    const { near, nearTo, region } = opts || {};
-    const st = (J().genres || {})[name];
+    const { near, nearTo, region, recommended } = opts || {};
+    const genres = J().genres || {};
+    const st = genres[name] || genres[Object.keys(genres)
+      .find(k => genreKey(k) === genreKey(name))];
+    const entry = genreCatalogNow().byKey.get(genreKey(name));
+    const external = !!(entry && entry.external);
+    const rec = (near || recommended) && !st;
     const longest = Math.max(...name.split(/[\s-]/).map(w => w.length), 1);
     const fs = Math.min(12, (66 - 14) / (longest * 0.58));
-    return `<button class="genreBubble${near ? ' near' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
-      data-hold="genre" data-word="${esc(name)}" data-region="${esc(region || '')}"${nearTo ? ` data-near-to="${esc(nearTo)}"` : ''} aria-pressed="${st === 'yes'}"
-      aria-label="${esc(name)}${nearTo ? ', close to ' + esc(nearTo) : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}"
+    return `<button class="genreBubble${near || recommended ? ' near' : ''}${external ? ' external' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
+      data-hold="genre" data-word="${esc(name)}" data-region="${esc(region || '')}"${nearTo ? ` data-near-to="${esc(nearTo)}"` : ''}${rec ? ' data-recommended="1"' : ''} aria-pressed="${st === 'yes'}"
+      aria-label="${esc(name)}${external ? ', not in your library' : ''}${nearTo ? ', close to ' + esc(nearTo) : rec ? ', recommended from your picks' : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}"
       style="font-size:${fs.toFixed(1)}px"><span>${esc(name)}</span></button>`;
   }
   function genreTabParts() {
     /* Genre bubbles (v3.7.0, Andrew): genres from Spotify itself
        (raw strings; invented tags only pre-sync / empty-artist
-       fallback). Popular from your library, Popular overall
-       collapsed, then genre groups — same-size circles, one group
+       fallback). Based on your picks, Popular in your library
+       (merged), then genre groups — same-size circles, one group
        per row, orphans with their closest genre. Tap = YES
        emphasizes, hold = NO excludes; below-threshold genres are
        search-only.
@@ -4054,25 +4262,23 @@ if (typeof document !== 'undefined') {
     const q = norm(state.genreQuery);
     const yes = statedWords(J().genres, 'yes');
     const no = statedWords(J().genres, 'no');
-    if (!genreCatalogCache || genreCatalogCache.tracks !== DATA.tracks)
-      genreCatalogCache = { tracks: DATA.tracks,
-        catalog: genreCatalog(DATA.tracks, []) };
-    const catalog = genreCatalogCache.catalog;
+    const catalog = genreCatalogNow();
     /* Proximity is LOCAL to the tapped region (v3.7.4, Andrew):
        tapping a genre expands its close genres beside it only in
-       the section where he tapped — Popular, Popular overall, one
+       the section where he tapped — Based on your picks, Popular, one
        genre group, or search. Distant groups get no insertion
        (the YES fill itself still syncs everywhere: same statement,
        two doors). Tapping a recommended (near) bubble expands
        again from there, in that same region, so it keeps going.
        All circles same size, neutral, no branch tints. */
-    const arrangedRow = (names, region) => {
+    const arrangedRow = (names, region, recSet) => {
       const anchors = (state.genreProximity || [])
         .filter(e => e.region === region && yes.includes(e.anchor))
         .map(e => e.anchor);
       if (!anchors.length)
         return `<div class="bubbleRow">${names
-          .map(n => genreBubble(n, { region })).join('')}</div>`;
+          .map(n => genreBubble(n, { region,
+            recommended: !!(recSet && recSet.has(n)) })).join('')}</div>`;
       const inRow = new Set(names);
       /* Genres that will move beside an anchor leave their old
          spot in this row (only this row — other regions keep
@@ -4087,7 +4293,8 @@ if (typeof document !== 'undefined') {
       const emit = (name, opts) => {
         if (emitted.has(name)) return;
         emitted.add(name);
-        out.push(genreBubble(name, { ...opts, region }));
+        out.push(genreBubble(name, { ...opts, region,
+          recommended: !!(recSet && recSet.has(name)) }));
         if (!anchors.includes(name)) return;
         similarGenres(catalog, name, 4).forEach(sim => {
           if (sim !== name && !emitted.has(sim))
@@ -4110,8 +4317,10 @@ if (typeof document !== 'undefined') {
       main = arrangedRow(hits, 'search');
       if (!hits.length) main = '<p class="muted">—</p>';
     } else {
-      const visible = new Set([...catalog.popularLibrary,
-        ...(state.genreOverallOpen ? catalog.popularOverall : []),
+      const based = basedNow();
+      const basedNames = based ? [...based.genres.matching,
+        ...based.genres.recommended] : [];
+      const visible = new Set([...basedNames, ...catalog.popularLibrary,
         ...catalog.groups.flatMap(g => g.genres)]);
       /* Stated genres always show in their group, threshold or not. */
       const extraByGroup = {};
@@ -4134,12 +4343,11 @@ if (typeof document !== 'undefined') {
         return `<div class="genreGroup"><h4 class="genreGroupHead">${esc(label.toUpperCase())}</h4>
           ${arrangedRow(names, 'group:' + label)}</div>`;
       }).join('');
-      main = `<div class="genreSec"><h3 class="sec dimSec branchHead"><span>Popular from your library</span></h3>
+      main = `${based ? `<div class="genreSec basedSec">${basedHead()}
+          ${arrangedRow(basedNames, 'picks',
+            new Set(based.genres.recommended))}</div>` : ''}
+        <div class="genreSec"><h3 class="sec dimSec branchHead"><span>Popular in your library</span></h3>
           ${arrangedRow(catalog.popularLibrary, 'popular')}</div>
-        <button class="genreOverall${state.genreOverallOpen ? ' open' : ''}" data-act="toggleGenreOverall"
-          aria-expanded="${state.genreOverallOpen}"><span>Popular overall</span>
-          <span class="genreOverallChev">${state.genreOverallOpen ? '⌄' : '›'}</span></button>
-        ${state.genreOverallOpen ? arrangedRow(catalog.popularOverall, 'overall') : ''}
         <div class="genreSec"><h3 class="sec dimSec branchHead"><span>Genre groups</span></h3>
           ${groupsHtml}</div>
         <p class="genreHint">tap YES · hold NO</p>`;
@@ -4176,18 +4384,33 @@ if (typeof document !== 'undefined') {
     const main = section('COUNTRY', COUNTRIES.map(([c]) => c), countries, 'country') +
       section('LANGUAGE', LANGUAGES, languages, 'language') +
       section('YEAR', ERAS, eras, 'era');
+    const based = basedNow();
+    const basedChips = based ? [
+      ...based.region.countries.matching.map(w => chip(w, countries, 'country')),
+      ...based.region.countries.recommended.map(w => chip(w, countries, 'country', { recommended: true })),
+      ...based.region.languages.matching.map(w => chip(w, languages, 'language')),
+      ...based.region.languages.recommended.map(w => chip(w, languages, 'language', { recommended: true })),
+      ...based.region.eras.matching.map(w => chip(w, eras, 'era')),
+      ...based.region.eras.recommended.map(w => chip(w, eras, 'era', { recommended: true })),
+    ].join('') : '';
+    const basedHtml = based && basedChips && !q
+      ? `<div class="basedSec">${basedHead()}<div class="chipRow">${basedChips}</div></div>` : '';
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
       main: `<input id="regionSearch" class="search tabSearch" type="search" placeholder="Search country, language, year…"
           value="${esc(state.regionQuery)}" aria-label="Search country, language, year">
-        <div class="regionSecs">${main || '<p class="muted">—</p>'}</div>` };
+        <div class="regionSecs">${basedHtml}${main || '<p class="muted">—</p>'}</div>` };
   }
   function nameTabParts() {
     const sug = nameSuggestions(J(), DATA.playlists.map(p => p.name));
+    const based = basedNow();
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
       main: `<input id="journeyName" class="nameInput" type="text" placeholder="Playlist name…"
           value="${esc(J().name)}" aria-label="Playlist name">
+        ${based && based.name.names.length ? `<div class="basedSec">${basedHead()}
+          <div class="chipRow">${based.name.names.map(n =>
+            `<button class="chip recChip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
         ${sug.fromJourney.length ? `<h3 class="sec">From your journey so far</h3>
           <div class="chipRow">${sug.fromJourney.map(n =>
             `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
@@ -5821,7 +6044,6 @@ if (typeof document !== 'undefined') {
       if (el.dataset.id !== 'playlists') state.songPlaylistId = null;
       render(true); },
     dealShelf: () => { dealShelf(); render(true); },
-    toggleGenreOverall: () => { state.genreOverallOpen = !state.genreOverallOpen; render(true); },
     dealRecs: () => { dealRecs(); render(true); },
     recLens: el => {
       if (el.dataset.id === state.recLens) toggleLensReveal();
@@ -6167,7 +6389,25 @@ if (typeof document !== 'undefined') {
         statementMap(J(), 'eras', 'era'), word, action);
       J().era = statedWords(J().eras, 'yes')[0] || '';
     } else {
-      J().genres = toggleExclusive(J().genres, word, action);
+      /* Genre keys are canonical lowercase (v3.8.0): old journeys
+         could carry 'New wave' while bubbles say 'new wave', so a
+         tap on the dashed recommended bubble toggled the hidden
+         YES off instead of turning it on (Andrew: tapping new
+         wave untaps it). A recommended bubble that does not look
+         YES must become YES, never untap. */
+      const canon = {};
+      Object.entries(J().genres || {}).forEach(([k, v]) => {
+        canon[genreKey(k)] = v;
+      });
+      const key = genreKey(word);
+      if (action === 'tap' && el && el.dataset &&
+          el.dataset.recommended && canon[key] === 'yes' &&
+          !el.classList.contains('yes')) {
+        J().genres = canon;
+      } else {
+        J().genres = toggleExclusive(canon, key, action);
+      }
+      word = key;
       /* Local proximity (v3.7.4): a YES expands only in the
          region tapped; un-YES / NO retracts that anchor there.
          Other regions' expansions are untouched. */
@@ -6232,7 +6472,9 @@ if (typeof document !== 'undefined') {
     suppressClickUntil = 0; clickToken = null; holdFired = false;
   }, true);
   document.addEventListener('click', ev => {
-    if (!clickToken || Date.now() > clickToken.until) return;
+    if (!clickToken) return; /* no expiry: a late synthetic click
+      after a redeal must not double-toggle (new wave untap bug);
+      any genuine next tap clears the token on pointerdown */
     const el = ev.target.closest('[data-hold],[data-act]');
     /* Any first click: re-render/reflow can move a different chip
        under the synthetic click point (stress: sleepy tap also

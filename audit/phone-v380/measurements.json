@@ -1,0 +1,306 @@
+{
+ "412x915": {
+  "genre": {
+   "tab": "genre",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "country",
+    "electronic",
+    "hip-hop",
+    "blues",
+    "folk",
+    "house",
+    "techno",
+    "idm",
+    "east coast hip-hop",
+    "electroclash",
+    "jazz rap"
+   ],
+   "basedRecommended": [
+    "blues",
+    "folk",
+    "house",
+    "techno",
+    "idm",
+    "east coast hip-hop",
+    "electroclash",
+    "jazz rap"
+   ],
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "Genre groups",
+    "ROCK",
+    "PUNK",
+    "POP",
+    "HIP-HOP",
+    "METAL"
+   ],
+   "popularOverall": false,
+   "external": [
+    "country",
+    "house",
+    "techno",
+    "idm",
+    "east coast hip-hop",
+    "electroclash",
+    "jazz rap",
+    "folk rock",
+    "japanese rock",
+    "modern rock",
+    "psychedelic rock",
+    "dance-punk"
+   ],
+   "overflowX": false
+  },
+  "vibes": {
+   "tab": "vibes",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "Cool",
+    "weird",
+    "driving",
+    "nostalgic",
+    "zef",
+    "Cold",
+    "distant",
+    "romantic",
+    "Warm",
+    "cozy",
+    "raw",
+    "groovy"
+   ],
+   "basedRecommended": [
+    "distant",
+    "romantic",
+    "Warm",
+    "cozy",
+    "raw",
+    "groovy"
+   ],
+   "panelHeads": [
+    "Based on your picks"
+   ],
+   "popularOverall": false,
+   "external": [],
+   "overflowX": false
+  },
+  "region": {
+   "tab": "region",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "UK",
+    "US",
+    "English",
+    "90s",
+    "2000s",
+    "80s",
+    "2010s"
+   ],
+   "basedRecommended": [
+    "UK",
+    "US",
+    "80s",
+    "2010s"
+   ],
+   "panelHeads": [
+    "Based on your picks",
+    "COUNTRY",
+    "LANGUAGE",
+    "YEAR"
+   ],
+   "popularOverall": false,
+   "external": [],
+   "overflowX": false
+  },
+  "name": {
+   "tab": "name",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "cool country",
+    "country electronic",
+    "90s cool",
+    "country songs"
+   ],
+   "basedRecommended": [],
+   "panelHeads": [
+    "Based on your picks"
+   ],
+   "popularOverall": false,
+   "external": [],
+   "overflowX": false
+  },
+  "gothFound": true,
+  "afterGoth": {
+   "gothYes": 1,
+   "darkwave": [
+    {
+     "region": "group:Punk",
+     "near": true,
+     "external": true,
+     "yes": false
+    }
+   ]
+  },
+  "darkwaveRecommended": true,
+  "afterDarkwaveTap": {
+   "darkwaveYes": true
+  },
+  "footer": "Active Listening v3.8.0 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "genre": {
+   "tab": "genre",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "dream pop",
+    "electronic",
+    "synthwave",
+    "trip-hop",
+    "indie rock",
+    "pop",
+    "shoegaze",
+    "ethereal wave",
+    "house",
+    "techno",
+    "chamber pop",
+    "indie pop",
+    "idm",
+    "alternative rock"
+   ],
+   "basedRecommended": [
+    "shoegaze",
+    "ethereal wave",
+    "house",
+    "techno",
+    "chamber pop",
+    "indie pop",
+    "idm",
+    "alternative rock"
+   ],
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "Genre groups",
+    "ROCK",
+    "PUNK",
+    "POP",
+    "HIP-HOP",
+    "METAL"
+   ],
+   "popularOverall": false,
+   "external": [
+    "ethereal wave",
+    "house",
+    "techno",
+    "chamber pop",
+    "indie pop",
+    "idm",
+    "folk rock",
+    "japanese rock",
+    "modern rock",
+    "psychedelic rock",
+    "dance-punk",
+    "darkwave"
+   ],
+   "overflowX": false
+  },
+  "vibes": {
+   "tab": "vibes",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "night",
+    "midnight",
+    "melancholy",
+    "rainy",
+    "mysterious",
+    "weird",
+    "lonely",
+    "spooky",
+    "Dark",
+    "goth",
+    "raw",
+    "Heavy"
+   ],
+   "basedRecommended": [
+    "lonely",
+    "spooky",
+    "Dark",
+    "goth",
+    "raw",
+    "Heavy"
+   ],
+   "panelHeads": [
+    "Based on your picks"
+   ],
+   "popularOverall": false,
+   "external": [],
+   "overflowX": false
+  },
+  "region": {
+   "tab": "region",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "UK",
+    "US",
+    "Instrumental",
+    "English",
+    "80s",
+    "90s",
+    "70s",
+    "2000s"
+   ],
+   "basedRecommended": [
+    "UK",
+    "US",
+    "70s",
+    "2000s"
+   ],
+   "panelHeads": [
+    "Based on your picks",
+    "COUNTRY",
+    "LANGUAGE",
+    "YEAR"
+   ],
+   "popularOverall": false,
+   "external": [],
+   "overflowX": false
+  },
+  "name": {
+   "tab": "name",
+   "basedHead": "Based on your picks",
+   "basedItems": [
+    "night dream pop",
+    "dream pop electronic",
+    "80s night",
+    "dream pop songs"
+   ],
+   "basedRecommended": [],
+   "panelHeads": [
+    "Based on your picks"
+   ],
+   "popularOverall": false,
+   "external": [],
+   "overflowX": false
+  },
+  "gothFound": true,
+  "afterGoth": {
+   "gothYes": 1,
+   "darkwave": [
+    {
+     "region": "group:Punk",
+     "near": true,
+     "external": true,
+     "yes": false
+    }
+   ]
+  },
+  "darkwaveRecommended": true,
+  "afterDarkwaveTap": {
+   "darkwaveYes": true
+  },
+  "footer": "Active Listening v3.8.0 · 2026-12-31",
+  "errors": []
+ }
+}

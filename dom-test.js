@@ -455,6 +455,10 @@ ok(document.body.dataset.journeyTab === 'vibes' &&
    !document.querySelector('.pillTab.tab-vibes.hasContent'),
   'Vibes tab opens; unfilled before content');
 ok(!text().includes('Tap for YES'), 'descriptive vibes text cleaned');
+ok(document.querySelector('.basedSec') &&
+   document.querySelector('.basedSec').textContent.includes('Based on your picks') &&
+   document.querySelector('.basedSec .chip'),
+  'v3.8.0 Vibes Based on your picks on top');
 assertRecsNew('vibes tab');
 const dark = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
 dark.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -541,8 +545,10 @@ ok([...document.querySelectorAll('#recSection .card')]
   'Refresh redeals current lens again on demand');
 // genre tab: bubbles, popular sections, groups (v3.7.0)
 click('[data-act="tab"][data-id="genre"]');
-ok(text().includes('Popular from your library') &&
-   text().includes('Popular overall') &&
+ok(text().includes('Based on your picks') &&
+   text().includes('Popular in your library') &&
+   !document.querySelector('.tabPanel').textContent.includes('Popular overall') &&
+   !text().includes('Popular from your library') &&
    text().includes('Genre groups') &&
    !text().includes('No parent word') &&
    document.getElementById('genreSearch') &&
@@ -564,7 +570,7 @@ ok(text().includes('Popular from your library') &&
    css.includes('.genreBubble{width:66px;height:66px') &&
    css.includes('.genreBubble.near{') &&
    !document.querySelector('[data-hold="country"]'),
-  'v3.7.4 Genre: search hidden under tabs by default, no magnifier, neutral same-size 66px bubbles, popular/groups, no country');
+  'v3.8.0 Genre: Based on your picks + Popular in your library merged, search hidden, neutral same-size bubbles, no country');
 /* v3.7.2 scrolling: native pan-y interior, live scroller, search
    bar is a drag surface (Andrew: "It's not scrolling"). */
 const appSrc372 = fs.readFileSync(dir + '/app.js', 'utf8');
@@ -584,10 +590,14 @@ ok(bubbleNames.includes('post-punk') && bubbleNames.includes('shoegaze') &&
      .map(e => e.textContent).join('/').startsWith('ROCK/PUNK/POP/HIP-HOP/METAL'),
   'v3.7.0 Genre groups one per row: ' +
   [...document.querySelectorAll('.genreGroupHead')].map(e => e.textContent).join('/'));
-click('[data-act="toggleGenreOverall"]');
-ok(document.querySelector('.genreOverall').getAttribute('aria-expanded') === 'true' &&
-   document.querySelectorAll('.genreBubble').length > bubbleNames.length,
-  'v3.7.0 Popular overall expands');
+ok(!document.querySelector('[data-act="toggleGenreOverall"]') &&
+   document.querySelector('.basedSec .genreBubble') &&
+   document.querySelector('.genreBubble.external') &&
+   [...document.querySelectorAll('.genreBubble.external')]
+     .some(e => e.dataset.word === 'darkwave'),
+  'v3.8.0 no Popular overall; Based bubbles + external darkwave shade: ' +
+  [...document.querySelectorAll('.genreBubble.external')]
+    .map(e => e.dataset.word).slice(0, 8).join(','));
 for (const g of ['alternative rock', 'dream pop', 'jazz']) {
   const el = document.querySelector('[data-hold="genre"][data-word="' + g + '"]');
   if (el) el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -601,8 +611,9 @@ ok(['alternative rock', 'dream pop', 'jazz'].every(g => yesGenres.includes(g)),
    untouched. Tapping a recommended bubble expands again there. */
 const nearBubbles = [...document.querySelectorAll('.genreBubble.near')];
 ok(nearBubbles.length >= 3 &&
-   nearBubbles.every(e => e.dataset.nearTo && e.dataset.region &&
-     ['alternative rock', 'dream pop', 'jazz'].includes(e.dataset.nearTo)),
+   nearBubbles.every(e => e.dataset.region &&
+     (e.dataset.recommended || e.classList.contains('yes') ||
+      ['alternative rock', 'dream pop', 'jazz'].includes(e.dataset.nearTo))),
   'v3.7.4 proximity: near bubbles ringed beside YES in tapped region: ' +
   nearBubbles.map(e => e.dataset.word + '<-' + e.dataset.nearTo +
     '@' + e.dataset.region).join(','));
@@ -635,8 +646,9 @@ click('[data-act="tab"][data-id="region"]');
 ok(document.getElementById('regionSearch') &&
    document.querySelector('.tabPanel').firstElementChild.id === 'regionSearch' &&
    [...document.querySelectorAll('.branchHead span')].map(e => e.textContent).join('/') ===
-     'COUNTRY/LANGUAGE/YEAR',
-  'v3.6.0 Region/Era sections Country/Language/Year, search top');
+     'Based on your picks/COUNTRY/LANGUAGE/YEAR' &&
+   document.querySelector('.basedSec .chip'),
+  'v3.8.0 Region/Era Based on your picks on top, then Country/Language/Year');
 click('[data-hold="country"][data-word="Japan"]');
 click('[data-hold="country"][data-word="Brazil"]');
 click('[data-hold="language"][data-word="Japanese"]');
@@ -658,6 +670,10 @@ ok([...document.querySelectorAll('.lensBar .lensPill:not(.lensGhost)')]
 assertRecsNew('genre reference, Journey lens landing');
 // name tab
 click('[data-act="tab"][data-id="name"]');
+ok(document.querySelector('.basedSec') &&
+   document.querySelector('.basedSec').textContent.includes('Based on your picks') &&
+   document.querySelector('.basedSec .chip[data-act="setName"]'),
+  'v3.8.0 Name Based on your picks on top');
 ok(document.getElementById('journeyName'), 'name field');
 assertRecsNew('name reference, Journey lens landing');
 ok(text().includes('Your naming style'), 'naming style suggestions');
@@ -973,7 +989,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.7.4 · 2026-12-31'), 'v3.7.4 footer');
+ok(document.body.textContent.includes('Active Listening v3.8.0 · 2026-12-31'), 'v3.8.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
