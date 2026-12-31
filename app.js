@@ -1919,7 +1919,8 @@ if (typeof document !== 'undefined') {
     librarySnapshot: DATA.librarySnapshot,
     catalogGenerated: DATA.catalogGenerated,
     playlists: DATA.playlists, tracks: DATA.tracks };
-  const storedSync = readStoredJson(LS_SYNC_LIBRARY);
+  const isTestVersion = /\/test\/?$/.test(location.pathname);
+  const storedSync = isTestVersion ? null : readStoredJson(LS_SYNC_LIBRARY);
   const syncedLibrary = storedSync && Array.isArray(storedSync.tracks) &&
     Array.isArray(storedSync.playlists) ? storedSync : null;
   const syncMeta = readStoredJson(LS_SYNC_META) || (syncedLibrary ? {
@@ -2000,7 +2001,7 @@ if (typeof document !== 'undefined') {
     knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     exportSheet: null, syncSheet: null,
-    welcome: !syncedLibrary &&
+    welcome: !isTestVersion && !syncedLibrary &&
       !localStorage.getItem(LS_WELCOME_SEEN) &&
       !new URLSearchParams(location.search).get('code') &&
       !new URLSearchParams(location.search).get('error'),
@@ -3016,6 +3017,9 @@ if (typeof document !== 'undefined') {
           <div class="muted">${esc(s.status || '')}</div>
           <div class="exportBar"><i style="width:${Math.round((s.progress || 0) * 100)}%"></i></div>
         </div>` : ''}
+        ${!connected && (store.savedPlaylists.length || store.listenLater.length)
+          ? `<label class="checkRow"><input type="checkbox" id="syncCarry" ${s.carrySaved === false ? '' : 'checked'}>
+            Keep saved app playlists already on this device for this Spotify account</label>` : ''}
         <button class="btnPrimary full" data-act="startSync" ${busy ? 'disabled' : ''}>${
           busy ? 'Syncing…' : connected ? 'Resync library'
             : storedSpotifyToken(SPOTIFY_SYNC_SCOPES.split(' '))
@@ -3032,6 +3036,8 @@ if (typeof document !== 'undefined') {
     if (!s) return;
     const el = document.getElementById('syncClientId');
     if (el) s.clientId = el.value.trim();
+    const carry = document.getElementById('syncCarry');
+    if (carry) s.carrySaved = carry.checked;
   }
   function openSyncSheet(prefill) {
     state.welcome = false;
@@ -3120,7 +3126,7 @@ if (typeof document !== 'undefined') {
       /* First sync on this device: carry the current saved app state
          into this Spotify account's own store. Later accounts get
          their own; nobody inherits another person's saved playlists. */
-      if (meta.userId) {
+      if (meta.userId && (!pending || pending.carrySaved !== false)) {
         const userKey = 'activeListening3:' + meta.userId;
         if (!localStorage.getItem(userKey)) {
           const persist = Object.assign({}, store);
@@ -3171,7 +3177,8 @@ if (typeof document !== 'undefined') {
     readSyncInputs();
     const s = state.syncSheet;
     if (!s || s.busy) return;
-    const pending = pendingSnapshot('sync');
+    const pending = pendingSnapshot('sync',
+      { carrySaved: s.carrySaved !== false });
     const token = storedSpotifyToken(SPOTIFY_SYNC_SCOPES.split(' '));
     if (token) { runSpotifySync(token, pending); return; }
     const clientId = (s.clientId || '').trim();

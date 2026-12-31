@@ -1218,3 +1218,5 @@ box-shadow:none}
 .syncSheet .btnGhost{margin-top:8px}
 .welcomeWrap{background:#070708;align-items:stretch;padding:0}
 .welcomeSheet{max-height:none;border-radius:0;display:flex;flex-direction:column;justify-content:center;width:100%}
+.checkRow{display:flex;gap:10px;align-items:flex-start;margin:12px 0;color:var(--muted);line-height:1.45}
+.checkRow input{width:22px;height:22px;flex:none;margin-top:1px}
