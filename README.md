@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.6.2 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.7.0 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -380,3 +380,24 @@ sub-48 targets in measurements).
 - YES country/language/era is score emphasis only: match earns a
   bonus, mismatch/unknown earns and loses nothing. NO country/
   language/year remains the hard fence in every lens.
+
+## v3.7.0 · 2026-12-31 — Spotify genres source + Genre bubbles
+- Andrew: "We need genres to have come from Spotify itself as a
+  starting point." Sync now fetches artist genres for ALL artists
+  (no 300 cap, known snapshot tracks too, batches of 50 with
+  single-artist fallback) and stores the raw Spotify strings on
+  each track (`spotifyGenres`) plus coverage counts. The invented
+  41-genre tags are fallback only, for artists Spotify returns no
+  genres for (and the pre-sync snapshot / candidate pool).
+- Genre screen: search top, Popular from your library, Popular
+  overall collapsed, genre groups one per row, same-size circles,
+  orphans in their closest genre (shoegaze/grunge → Rock, new
+  wave/darkwave → Punk; no "no parent word"). Inclusion: >=3 liked
+  tracks or >=3 candidate tracks; the rest is search-only.
+- Tap YES emphasizes (exact 100 / mapped family 70 / related 45),
+  hold NO excludes (hard fence in recommendations, exact + mapped
+  family). Similar genres (co-occurrence on the same tracks)
+  appear as small circles in the YES genre's group.
+- Coverage is unknown until Andrew's first real Connect sync:
+  Spotify micro-genres and empty-genre small/Japanese artists will
+  only show then. Pre-sync, the screen runs on fallback tags.

@@ -1251,3 +1251,37 @@ border-radius:16px;padding:12px;margin:4px 0 10px}
 .closeChip .chip.yes{background:#14665c;border-style:solid;color:#e6fff9}
 .closeChip .chip.no{color:#6e6e76;border-color:var(--border)}
 .regionSecs .chip.yes{background:#556b1f;border-color:#8aa84b;color:#f4ffd8}
+
+/* ---- v3.7.0 Genre bubbles (Andrew): same-size circles, one group
+   per row, Popular library / Popular overall collapsed / groups ---- */
+.bubbleRow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.genreBubble{width:88px;height:88px;border-radius:50%;flex:none;
+  display:grid;place-items:center;text-align:center;padding:8px;
+  line-height:1.12;font-weight:600;color:#dfe0e6;
+  border:1px solid rgba(255,255,255,.1);background:#23252b;cursor:pointer}
+.genreBubble.small{width:64px;height:64px;padding:6px;align-self:center}
+.genreBubble.tint-rock{background:#2a2013}
+.genreBubble.tint-punk{background:#122b28}
+.genreBubble.tint-pop{background:#241832}
+.genreBubble.tint-hiphop{background:#132635}
+.genreBubble.tint-metal{background:#23252b}
+.genreBubble.tint-electronic{background:#14262e}
+.genreBubble.tint-jazzsoul{background:#2b2114}
+.genreBubble.tint-brazilian{background:#1d2b14}
+.genreBubble.tint-japanese{background:#2b1420}
+.genreBubble.tint-folkroots{background:#262014}
+.genreBubble.tint-more{background:#202127}
+.genreBubble.yes{background:#0d5c55;color:#eafffb;font-weight:700;
+  border-color:#2a9d8f}
+.genreBubble.no{color:#8a8b93;text-decoration:line-through;
+  border-color:#7a2b30}
+.genreGroup{margin-top:16px}
+.genreGroupHead{color:#6d6e76;font-size:11px;font-weight:700;
+  letter-spacing:.14em;margin:0}
+.genreOverall{width:100%;display:flex;justify-content:space-between;
+  align-items:center;background:#0e0f12;border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;padding:16px;margin-top:18px;color:#c9cad1;
+  font-size:13px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;cursor:pointer;min-height:52px}
+.genreOverallChev{color:#777;font-size:16px}
+.genreHint{color:#777;font-size:13px;margin:16px 0 4px;text-align:center}

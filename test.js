@@ -1238,6 +1238,52 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'v3.4.3 export sheet + OAuth return restore; Copy links remains');
   /* v3.5.0 proper Spotify sync: pagination, enrichment merge,
      no snapshot leak, generic candidate fence. */
+  /* v3.7.0 genre catalog: Spotify raw strings source of truth,
+     invented fallback only when empty, inclusion >=3 liked or
+     >=3 candidate, orphans closest, YES emphasizes / NO excludes. */
+  const gTracks = [];
+  for (let i = 0; i < 4; i++) gTracks.push({ id: 'gl' + i, title: 'L' + i,
+    artist: 'A', saved: true, library: true, genres: ['Post-punk', 'Goth'],
+    spotifyGenres: ['post-punk', 'darkwave'] });
+  for (let i = 0; i < 3; i++) gTracks.push({ id: 'gc' + i, title: 'C' + i,
+    artist: 'B', genres: ['Metal'], spotifyGenres: ['alternative metal'] });
+  gTracks.push({ id: 'gfb', title: 'FB', artist: 'C', saved: true,
+    library: true, genres: ['Shoegaze'], spotifyGenres: [] });
+  gTracks.push({ id: 'gsearch', title: 'S', artist: 'D', genres: [],
+    spotifyGenres: ['zeuhl'] });
+  const gCat = app.genreCatalog(gTracks, []);
+  ok(app.trackGenreKeys(gTracks[0]).join() === 'post-punk,darkwave' &&
+     app.trackGenreKeys(gTracks[7]).join() === 'shoegaze',
+    'v3.7.0 raw Spotify genres win, invented tags fallback only when empty');
+  ok(gCat.popularLibrary.includes('post-punk') &&
+     gCat.popularOverall.includes('alternative metal') &&
+     gCat.groups.some(g => g.label === 'Punk' &&
+       g.genres.includes('darkwave')) &&
+     gCat.groups.some(g => g.label === 'Metal' &&
+       g.genres.includes('alternative metal')) &&
+     !gCat.groups.some(g => g.genres.includes('zeuhl')) &&
+     gCat.all.some(e => e.name === 'zeuhl'),
+    'v3.7.0 catalog: popular library/overall, orphan darkwave in Punk, candidate-supported metal in, zeuhl search-only');
+  ok(app.similarGenres(gCat, 'post-punk')[0] === 'darkwave' &&
+     app.genreGroupOf('shoegaze') === 'Rock' &&
+     app.genreGroupOf('new wave') === 'Punk' &&
+     app.genreGroupOf('alternative metal') === 'Metal',
+    'v3.7.0 similar by co-occurrence, orphans closest group');
+  ok(app.genreMatchScore(gTracks[4], 'alternative metal') === 100 &&
+     app.genreMatchScore({ genres: ['Metal'] }, 'alternative metal') === 70 &&
+     app.genreFencedOut(gTracks[4], { noGenres: ['alternative metal'] }) &&
+     !app.genreFencedOut(gTracks[0], { noGenres: ['alternative metal'] }) &&
+     app.genreScore(gTracks[0], ['post-punk']) >
+       app.genreScore(gTracks[4], ['post-punk']),
+    'v3.7.0 YES emphasizes, NO excludes exact + mapped family');
+  const gPool = app.recommendPool(
+    [...gTracks, { id: 'gnew', title: 'New PP', artist: 'E',
+      genres: [], spotifyGenres: ['post-punk'] }],
+    { yesVibes: [], noVibes: [], yesGenres: [], noGenres: ['post-punk'],
+      picks: [], yesCountries: [], noCountries: [], yesLanguages: [],
+      noLanguages: [], yesEras: [], noEras: [] }, 'new', {});
+  ok(!gPool.some(t => t.id === 'gnew'),
+    'v3.7.0 NO genre hard-fences recommendations');
   ok(app.SPOTIFY_SYNC_SCOPES ===
      'user-library-read playlist-read-private playlist-read-collaborative' &&
      app.SPOTIFY_ALL_SCOPES.includes(app.SPOTIFY_SYNC_SCOPES) &&
@@ -1312,10 +1358,17 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      synced.playlists[0].trackIds.join() === 'known1,new1' &&
      synced.skippedPlaylists === 1,
     'sync import: identity, liked+playlist pagination, unavailable skipped');
-  ok(known && known.genres.join() === 'Dream pop' &&
+  ok(syncCalls.some(u => u.endsWith('/v1/artists/aKnown')),
+    'v3.7.0 sync: artist genres fetched for known snapshot tracks too, no cap/need filter');
+  ok(known && known.spotifyGenres.length === 0 &&
+     known.genres.join() === 'Dream pop' &&
      known.lang === 'Japanese' && known.vibe.join() === '91,42,43,44' &&
      known.situations.join() === 'Shower' && known.year === 1999,
     'sync enrichment: known snapshot tags preserved, year filled');
+  ok(fresh && fresh.spotifyGenres.join() === 'bossa nova,dream pop' &&
+     synced.genreCoverage && synced.genreCoverage.tracks === 3 &&
+     synced.genreCoverage.withSpotifyGenres === 2,
+    'v3.7.0 sync: raw Spotify genre strings stored + coverage counted');
   ok(fresh && fresh.saved && fresh.library &&
      fresh.genres.includes('Bossa nova') &&
      fresh.genres.includes('Dream pop') && fresh.lang === 'Portuguese' &&

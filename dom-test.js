@@ -539,27 +539,35 @@ assertRecsNew('Vibes lens deal more');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') !== vibesLensRecs,
   'Refresh redeals current lens again on demand');
-// genre tab: close neighbors around tap
+// genre tab: bubbles, popular sections, groups (v3.7.0)
 click('[data-act="tab"][data-id="genre"]');
-const alt = document.querySelector('[data-hold="genre"][data-word="Alternative rock"]');
-alt.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-ok(text().includes('CLOSE TO ALTERNATIVE ROCK'), 'close neighbors appear around tap');
-for (const g of ['Dream pop', 'Jazz']) {
+ok(text().includes('Popular from your library') &&
+   text().includes('Popular overall') &&
+   text().includes('Genre groups') &&
+   !text().includes('No parent word') &&
+   document.getElementById('genreSearch') &&
+   document.querySelector('.tabPanel').firstElementChild.id === 'genreSearch' &&
+   !document.querySelector('[data-hold="country"]'),
+  'v3.7.0 Genre: search top, popular library/overall collapsed/groups, no country');
+const bubbleNames = [...document.querySelectorAll('.genreBubble')]
+  .map(e => e.dataset.word);
+ok(bubbleNames.includes('post-punk') && bubbleNames.includes('shoegaze') &&
+   [...document.querySelectorAll('.genreGroupHead')]
+     .map(e => e.textContent).join('/').startsWith('ROCK/PUNK/POP/HIP-HOP/METAL'),
+  'v3.7.0 Genre groups one per row: ' +
+  [...document.querySelectorAll('.genreGroupHead')].map(e => e.textContent).join('/'));
+click('[data-act="toggleGenreOverall"]');
+ok(document.querySelector('.genreOverall').getAttribute('aria-expanded') === 'true' &&
+   document.querySelectorAll('.genreBubble').length > bubbleNames.length,
+  'v3.7.0 Popular overall expands');
+for (const g of ['alternative rock', 'dream pop', 'jazz']) {
   const el = document.querySelector('[data-hold="genre"][data-word="' + g + '"]');
   if (el) el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 }
 const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
   .map(e => e.dataset.word);
-ok(['Alternative rock', 'Dream pop', 'Jazz'].every(g => yesGenres.includes(g)),
+ok(['alternative rock', 'dream pop', 'jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
-ok(!document.querySelector('.quickFilters') &&
-   !document.querySelector('[data-hold="country"]') &&
-   document.getElementById('genreSearch') &&
-   document.querySelector('.tabPanel').firstElementChild.id === 'genreSearch' &&
-   [...document.querySelectorAll('.branchHead span')].map(e => e.textContent).join('/') ===
-     'Punk/Rock/Pop/No parent word' &&
-   document.querySelector('.closeBlock .closeHead').textContent.includes('CLOSE TO'),
-  'v3.6.0 Genre branch tree: search top, branches, close affinity under branch, no country/era');
 const recsBeforeRegion = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
 click('[data-act="tab"][data-id="region"]');
@@ -904,7 +912,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.6.2 · 2026-12-31'), 'v3.6.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.7.0 · 2026-12-31'), 'v3.7.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

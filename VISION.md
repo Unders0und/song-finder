@@ -1041,3 +1041,13 @@ NO Brazil/Portuguese because lang:null hid her from the fence.
 Language now inferred from genre/script/title words and diacritics,
 19 candidates retagged; NO fences inferred languages every lens.
 YES is score emphasis only — unknown/mismatch never excluded.
+
+## 2026-12-31 — Genres from Spotify itself, shipped v3.7.0
+Andrew: invented genre tags are the weak part; genres should come
+from Spotify itself as a starting point. Genre screen settled as
+bubbles: Popular from your library, Popular overall collapsed,
+genre groups below, same-size circles, no two groups on one line,
+orphans in the closest genre ("no parent word" was laughed out).
+Calmer than the YouTube Music bubble map: fixed places, picked
+genre just fills, similar appear small and quiet. YES emphasizes,
+NO excludes. Kicking screen can now borrow this genre picker.

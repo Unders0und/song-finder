@@ -163,3 +163,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Region/Era semantics (v3.6.2): YES emphasizes, NO excludes,
   white/unsaid neutral. Title/genre/script language inference +
   retags so NO fences Epifania etc; unknown stays in pool.
+- Spotify genres source + Genre bubbles (v3.7.0): sync fetches all
+  artists' raw Spotify genres, no cap, fallback tags only when
+  empty; Popular library / Popular overall collapsed / groups one
+  per row same-size circles; YES emphasizes, NO excludes.
+  Coverage verdict pending Andrew's first real sync.
