@@ -245,7 +245,16 @@ ok(!document.querySelector('.card [data-act="playSelected"]'),
   'no play button inside unselected cards');
 ok(!document.querySelector('.cardWrap.sel'), 'nothing highlighted before tap');
 const firstCardTitle = document.querySelector('.grid .cardTitle').textContent;
+const recIdsNow = () => [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id);
+const recsBeforeSeed = recIdsNow();
 click('.grid .card');
+const recsAfterSeed = recIdsNow();
+ok(recsAfterSeed.join(',') !== recsBeforeSeed.join(',') &&
+   recsAfterSeed.every(id => !recsBeforeSeed.includes(id)),
+  'v3.5.3 adding a reference seed immediately redeals recommendations, no repeats');
+ok(document.querySelector('.recLensBody.recLiveUpdate'),
+  'v3.5.3 live redeal carries gentle pulse class');
 ok(document.querySelector('.grid .card.picked'), 'tap unliked card seeds reference');
 ok(document.querySelectorAll('.snapLayer1 .refCard.picked').length === 1, 'one reference seed');
 ok(!document.querySelector('.lensBar') &&
@@ -267,7 +276,10 @@ ok(document.querySelector('.cardWrap.sel [data-act="playSelected"]'),
 ok(document.querySelector('.cardWrap.sel .cardTitle').textContent === firstCardTitle,
   'buttons on the same card that was liked');
 // tap card while buttons visible = undo Like
+const recsBeforeUnseed = recIdsNow();
 click('.grid .cardWrap.sel .card');
+ok(recIdsNow().join(',') !== recsBeforeUnseed.join(','),
+  'v3.5.3 removing a reference seed immediately redeals recommendations');
 ok(!document.querySelector('.grid .card.picked'), 'tap with buttons visible undoes seed');
 ok(document.querySelectorAll('.snapLayer1 .refCard.picked').length === 0, 'seed cleared');
 ok(!document.querySelector('.cardWrap.sel'), 'undo: buttons hide, card normal');
@@ -446,8 +458,8 @@ ok(['Dark', 'Bright', 'spooky', 'melancholy', 'Calm', 'Warm']
   'multiple mood YES persist: ' + yesWords.join(','));
 assertRecsNew('vibes multiple moods');
 ok([...document.querySelectorAll('#recSection .card')]
-    .map(e => e.dataset.id).join(',') === recsBeforeMoods,
-  'Journey lens frozen: statements do not redeal');
+    .map(e => e.dataset.id).join(',') !== recsBeforeMoods,
+  'v3.5.3 Journey lens live: vibe statements redeal immediately');
 click('[data-act="dealRecs"]');
 assertRecsNew('Journey lens deal more');
 const journeyLensRecs = [...document.querySelectorAll('#recSection .card')]
@@ -498,13 +510,13 @@ ok([...document.querySelectorAll('#recSection .card')]
 const groovy = document.querySelector('[data-hold="vibe"][data-word="groovy"]');
 groovy.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok([...document.querySelectorAll('#recSection .card')]
-    .map(e => e.dataset.id).join(',') === vibesLensRecs,
-  'Vibes lens frozen: statement change does not redeal');
+    .map(e => e.dataset.id).join(',') !== vibesLensRecs,
+  'v3.5.3 Vibes lens live: statement change redeals immediately');
 click('[data-act="dealRecs"]');
 assertRecsNew('Vibes lens deal more');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') !== vibesLensRecs,
-  'Refresh redeals only the current lens');
+  'Refresh redeals current lens again on demand');
 // genre tab via + menu: close neighbors around tap
 click('[data-act="addTabMenu"]');
 click('[data-act="addTab"][data-id="genre"]');
@@ -829,7 +841,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.5.2 · 2026-12-31'), 'v3.5.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.5.3 · 2026-12-31'), 'v3.5.3 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

@@ -774,8 +774,12 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('return `<div class="dealRow">${side}<button class="dealBtn"'),
     'v3.4.5 clean end: Reference/Added LEFT of refresh buttons');
   ok(appSrc.includes('state.recByLens') &&
-     appSrc.includes('ensureAddedTabs(); syncLensAvailability(); dealShelf();'),
-    'bottom recs frozen per lens; statements do not redeal');
+     appSrc.includes('function liveRedealRecs(changedLens)') &&
+     appSrc.includes("add('journey'); add('song'); add(changedLens); add(state.recLens);") &&
+     appSrc.includes("statementsChanged('song', true)") &&
+     appSrc.includes('if (wasReference) liveRedealRecs') &&
+     appSrc.includes('recLiveUpdate'),
+    'v3.5.3 live recs: seed/statement change redeals ALL+Songs+changed+current, others invalidated');
   ok(JSON.stringify(app.REC_LENSES.map(x => x[1])) ===
      JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Name', 'Image']) &&
      app.lensContextTab('journey') === null &&

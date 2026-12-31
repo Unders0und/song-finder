@@ -904,6 +904,10 @@ background:
  radial-gradient(circle at 50% 50%,transparent 54%,var(--tintVignette) 80%,var(--tintVignette) 100%);
 transition:opacity .45s ease}
 .recLensBody.lensFocusIn .grid{animation:lensFocusIn .52s cubic-bezier(.25,.8,.3,1)}
+/* Live statement update (v3.5.3): recommendations redealt under
+   the current lens — gentle settle, no blur/flip/jump. */
+.recLensBody.recLiveUpdate .grid{animation:recLiveUpdate .3s ease-out}
+@keyframes recLiveUpdate{from{opacity:.45;transform:translateY(4px)}to{opacity:1;transform:none}}
 .recLensBody.lensFocusIn::after{
 animation:lensVignette .52s cubic-bezier(.25,.8,.3,1)}
 @keyframes lensFocusIn{
@@ -914,7 +918,7 @@ animation:lensVignette .52s cubic-bezier(.25,.8,.3,1)}
  0%{opacity:1;filter:saturate(1.35) brightness(1.08)}
  100%{opacity:1;filter:none}}
 @media (prefers-reduced-motion:reduce){
- .recLensBody.lensFocusIn .grid,.recLensBody.lensFocusIn::after,
+ .recLensBody.lensFocusIn .grid,.recLensBody.lensFocusIn::after,.recLensBody.recLiveUpdate .grid,
  .lensPill.screwIn,.lensPill.unscrewOut,.lensPill.carouselMove,
  .lensPill.screwIn .lensGlass,.lensPill.unscrewOut .lensGlass,
  .lensPill.revealMove{animation:none}

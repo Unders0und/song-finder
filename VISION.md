@@ -998,3 +998,10 @@ Client ID friction remains (no server): plain one-time setup, ID reused.
 Andrew rejected Client ID setup for other people. His Spotify app
 Client ID baked in; setup screen removed; Connect one tap to login
 sync/export; 403 plainly says tell Andrew to add them to allowlist.
+
+## 2026-12-31 — live recommendations shipped v3.5.3
+Andrew: recommendations definitely update every time a new reference
+song is added. Seed add/remove and vibes/genre/name/image statements
+redeal ALL + Songs + changed/current lens immediately, no refresh;
+unseen lenses invalidate and deal fresh on switch (seen memory only
+spent on visible sets). Harvested Added preserved.

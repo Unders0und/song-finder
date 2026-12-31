@@ -312,3 +312,13 @@ sub-48 targets in measurements).
   A localStorage override is still honored (advanced, never shown).
 - 403 plain message: account not on allowlist yet, tell Andrew to
   add them.
+
+## v3.5.3 · 2026-12-31 — Live recommendations
+- Adding/removing a reference seed immediately redeals recommendations
+  (ALL + Songs lens when present + changed/current lens), no refresh
+  needed. Vibes/genre/country/era/name/image statements live-update
+  the same way. Other lenses invalidate and deal fresh on switch, so
+  seen memory is only spent on visible sets; no repeats until the
+  pool is exhausted. Harvested Added/final songs preserved and
+  excluded from new deals. Seed taps keep the reference shelf still;
+  rec grid settles with a gentle pulse (reduced-motion respected).

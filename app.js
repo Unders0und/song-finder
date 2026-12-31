@@ -2351,10 +2351,11 @@ if (typeof document !== 'undefined') {
     J().seenShelf = [...new Set([...J().seenShelf, ...state.shelfIds])];
     save();
   }
-  /* Frozen per lens (v3.3.3): each lens keeps its dealt set until
-     refresh recommendations is tapped ON THAT LENS. Switching
-     lenses or reference tabs, and changing statements, never
-     redeal. Refresh uses current statements for that lens. */
+  /* Live per statement (v3.5.3, Andrew): adding/removing a
+     reference seed — and changing vibes/genre/name/image —
+     immediately redeals recommendations, no refresh needed.
+     Switching lenses or reference tabs alone never redeals;
+     refresh recommendations still deals another set on demand. */
   function dealRecs(lens) {
     const l = lens || state.recLens;
     const ctx = ctxForLens(l);
@@ -2472,10 +2473,37 @@ if (typeof document !== 'undefined') {
     ensureDeals();
     return true;
   }
-  /* Statements feed the Reference shelf + final; lens sets stay
-     frozen until refresh on that lens (v3.3.3). */
-  function statementsChanged() {
-    ensureAddedTabs(); syncLensAvailability(); dealShelf(); save();
+  /* Live recommendations (v3.5.3, Andrew): every statement change
+     redeals ALL + Songs (when it exists) + the changed lens + the
+     lens currently on screen, all against current statements.
+     Other lenses are invalidated, not dealt unseen, so switching
+     to one deals it fresh then — seen memory is only spent on
+     sets Andrew can actually see, and dealRanked keeps repeats
+     out until the pool is exhausted. Harvested Added/final songs
+     are untouched (and excluded from every new deal). */
+  function liveRedealRecs(changedLens) {
+    const keys = currentLenses().map(([k]) => k);
+    const targets = [];
+    const add = k => { if (k && !targets.includes(k) &&
+      (k === 'journey' || keys.includes(k))) targets.push(k); };
+    add('journey'); add('song'); add(changedLens); add(state.recLens);
+    Object.keys(state.recByLens).forEach(k => {
+      if (!targets.includes(k)) delete state.recByLens[k];
+    });
+    targets.forEach(l => dealRecs(l));
+    state.recIds = state.recByLens[state.recLens] ||
+      state.recByLens.journey || state.recIds;
+    state.recLiveUpdate = 1;
+  }
+  /* Statements feed the Reference shelf + recommendations live.
+     Seed add/remove keeps the shelf itself still (the tapped card
+     must not vanish under Andrew's finger); other statements
+     redeal the filtered shelf as before. */
+  function statementsChanged(changedLens, keepShelf) {
+    ensureAddedTabs(); syncLensAvailability();
+    if (!keepShelf) dealShelf();
+    liveRedealRecs(changedLens);
+    save();
   }
   /* ---- clean journey end (v3.4.4, Andrew) ----
      No magic cards, no threads/strings, no stack. Recommendations
@@ -2743,8 +2771,10 @@ if (typeof document !== 'undefined') {
       .map((t, i) => songCard(t, { index: i, mode: 'final',
         from: 'rec', listIds: state.recIds })).join('');
     const focus = state.lensFocus;
+    const liveUpdate = state.recLiveUpdate;
     state.lensAnimDir = 0;
     state.lensFocus = 0;
+    state.recLiveUpdate = 0;
     /* Lens tabs (v3.3.12, Andrew): glossy Journey camera lens; Journey is the
        camera lens itself and stays FIXED in the center in
        centered mode (barrel + clear glass, always largest);
@@ -2888,7 +2918,7 @@ if (typeof document !== 'undefined') {
       ${lenses.length ? `<div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
         ${lensBarInner}
       </div>` : ''}
-      <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
+      <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}${liveUpdate && !focus ? ' recLiveUpdate' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         ${dealRowHtml('dealRecs', 'refresh recommendations')}
       </div>
@@ -4362,8 +4392,9 @@ if (typeof document !== 'undefined') {
       delete J().kicked[id];
       state.lastPickId = id;
     }
-    /* Songs lens is born with the first seed, dies with the last. */
-    syncLensAvailability();
+    /* Songs lens is born with the first seed, dies with the last.
+       Recommendations update immediately (v3.5.3). */
+    statementsChanged('song', true);
     return on ? 'Reference ✓' : 'Reference —';
   }
   function kickSheet(id, from) {
@@ -4388,6 +4419,7 @@ if (typeof document !== 'undefined') {
   }
   function doKick(id, from, why, keepPlayer) {
     if (why) J().kicked[id] = why;
+    const wasReference = J().referenceIds.includes(id);
     J().referenceIds = J().referenceIds.filter(x => x !== id);
     syncLensAvailability();
     J().finalIds = J().finalIds.filter(x => x !== id);
@@ -4411,6 +4443,8 @@ if (typeof document !== 'undefined') {
       if (next) J().seenRec.push(next.id);
     });
     state.recIds = state.recByLens[state.recLens] || state.recIds;
+    /* Kicking a seed changes the statements: redeal live. */
+    if (wasReference) liveRedealRecs('song');
     if (state.lastPickId === id) state.lastPickId = '';
     save();
     if (!keepPlayer) render(true);
@@ -5285,19 +5319,19 @@ if (typeof document !== 'undefined') {
     /* Tap the tabs area gaps: reveal the tab list once again
        (or collapse back to the centered carousel). */
     lensBar: () => { toggleLensReveal(); render(true); },
-    setName: el => { J().name = el.dataset.id; statementsChanged(); render(true); },
+    setName: el => { J().name = el.dataset.id; statementsChanged('name'); render(true); },
     pickArt: el => {
       J().imageId = el.dataset.id;
       const art = store.fedArt.find(a => a.id === el.dataset.id);
       J().imageLabels = art ? [...(art.labels || [])] : [];
-      statementsChanged(); render(true);
+      statementsChanged('image'); render(true);
     },
     artLabel: el => {
       const art = store.fedArt.find(a => a.id === J().imageId);
       if (!art) return;
       art.labels = toggleInList(art.labels || [], el.dataset.id);
       J().imageLabels = [...art.labels];
-      statementsChanged(); render(true);
+      statementsChanged('image'); render(true);
     },
     openEnd: () => { openEnd(); },
     backToJourney: () => { state.view = { kind: 'journey' };
@@ -5405,16 +5439,15 @@ if (typeof document !== 'undefined') {
     journeyFromArtist: el => {
       const top = libraryTracks.filter(t => t.artist === el.dataset.id).slice(0, 3);
       top.forEach(t => { if (!J().referenceIds.includes(t.id)) J().referenceIds.push(t.id); });
-      syncLensAvailability();
-      statementsChanged(); openJourney('song');
+      statementsChanged('song'); openJourney('song');
     },
     journeyFromGenre: el => {
       J().genres = Object.assign({}, J().genres, { [el.dataset.id]: 'yes' });
-      statementsChanged(); openJourney('genre');
+      statementsChanged('genre'); openJourney('genre');
     },
     journeyFromVibe: el => {
       J().vibes = Object.assign({}, J().vibes, { [el.dataset.id]: 'yes' });
-      statementsChanged(); openJourney('vibes');
+      statementsChanged('vibes'); openJourney('vibes');
     },
     confirmYes: () => {
       const fn = state.confirm && state.confirm.fn;
@@ -5619,7 +5652,7 @@ if (typeof document !== 'undefined') {
         statementMap(J(), 'eras', 'era'), word, action);
       J().era = statedWords(J().eras, 'yes')[0] || '';
     } else J().genres = toggleExclusive(J().genres, word, action);
-    statementsChanged();
+    statementsChanged(kind === 'vibe' ? 'vibes' : 'genre');
     render(true);
   }
 
@@ -5754,7 +5787,7 @@ if (typeof document !== 'undefined') {
         }
         return;
       } else if (id === 'journeyName') {
-        J().name = v; statementsChanged();
+        J().name = v; statementsChanged('name');
       }
       render(true);
     }, 220);
@@ -5788,7 +5821,7 @@ if (typeof document !== 'undefined') {
         store.fedArt.unshift(art);
         J().imageId = art.id;
         J().imageLabels = [];
-        statementsChanged();
+        statementsChanged('image');
         render(true);
         notice('Art ✓');
       };
