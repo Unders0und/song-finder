@@ -460,9 +460,10 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(!appSrc.includes('data-act="play"'),
     'clean unselected cards: no play buttons in source');
   ok(appSrc.includes('selectCard') && appSrc.includes('playSelected') &&
-     appSrc.includes('cardLike') && appSrc.includes('endSelect') &&
-     appSrc.includes('endRegen') && appSrc.includes('magicCard'),
-    'v3.3 card / magic-card actions present');
+     appSrc.includes('cardLike') && appSrc.includes('openReferenceSheet') &&
+     appSrc.includes('seedToggle') && appSrc.includes('finalRemove') &&
+     !appSrc.includes('magicCard') && !appSrc.includes('endSections'),
+    'v3.4.4 card actions + reference sheet; magic cards gone');
   ok(app.spotifyEmbedUrl('abc', true).includes('autoplay=1'),
     'next/prev embed carries autoplay=1');
   ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
@@ -758,18 +759,14 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(app.portalCharge([16, 4, 0]).fracs[0] === 1 &&
      app.portalCharge([16, 4, 0]).fracs[1] === 0.5,
     'portal: arcs cap at 8 per source');
-  ok(JSON.stringify(app.END_SECTIONS.map(x => [x.key, x.name, x.def])) ===
-     JSON.stringify([['new', 'ALL', true], ['reference', 'Reference', false]]) &&
-     !appSrc.includes('More from your library') &&
-     !appSrc.includes('New for you'),
-    'v3.4.0 end cards: ALL + Reference only, Library killed, ALL renamed');
-  ok(appSrc.includes('syncReferenceSection') &&
-     appSrc.includes('sec.ids = [...new Set(J().referenceIds)]') &&
-     !appSrc.includes("dealEndIds('reference'") &&
-     !appSrc.includes('filled to 8 with closest') &&
-     appSrc.includes("if (key === 'reference') return;") &&
-     appSrc.includes("key === 'reference' ? '' :"),
-    'v3.3.17 Reference card exactly picked seeds: no filler deal, no replace/regenerate');
+  ok(!appSrc.includes('More from your library') &&
+     !appSrc.includes('New for you') &&
+     !appSrc.includes('END_SECTIONS') &&
+     appSrc.includes("dealRowHtml('dealShelf', 'refresh reference')") &&
+     appSrc.includes("dealRowHtml('dealRecs', 'refresh recommendations')") &&
+     appSrc.includes('referenceButtonHtml') &&
+     appSrc.includes('referenceSheetHtml'),
+    'v3.4.4 clean end: no cards; Reference button beside both refresh buttons');
   ok(appSrc.includes('state.recByLens') &&
      appSrc.includes('ensureAddedTabs(); syncLensAvailability(); dealShelf();'),
     'bottom recs frozen per lens; statements do not redeal');
@@ -924,14 +921,14 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        appSrc.includes('syncLensAvailability'),
       'v3.4.1 lenses only after non-song material, Songs-only start, add-tab + birth');
   }
-  ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
-     appSrc.includes('peekHead') && !appSrc.includes('plThreads') &&
-     !appSrc.includes('class="peek"') &&
+  ok(!appSrc.includes('layoutThreads') && !appSrc.includes('magicDots') &&
+     !appSrc.includes('peekHead') && !appSrc.includes('id="threads"') &&
+     !appSrc.includes('id="stack"') &&
      appSrc.includes('allTrackLabel') &&
      appSrc.includes('fromAllLabelPos'),
-    'v3.4.1 magic threads up to playlist; ALL label floats in track');
+    'v3.4.4 no threads/dots/stack; ALL label floats in track');
   // v3.3.1: Song pill contains layers, pull-refresh Navigation-only,
-  // magic row tap-highlight, interior containment.
+  // interior containment.
   ok(appSrc.includes('journeyPillBar') && appSrc.includes('songLayersOpen') &&
      !appSrc.includes('class="tabs"'),
     'pill bar replaces top tabs; Song pill unfolds layers');
@@ -951,16 +948,19 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('allowPullRefresh') &&
      appSrc.includes("state.view.kind === 'navigation'"),
     'pull-to-refresh allowed in Navigation only');
-  ok(appSrc.includes('endHighlight') && appSrc.includes('mrowActions'),
-    'magic row actions reveal on tap-highlight');
+  ok(appSrc.includes('seedAddAll') && appSrc.includes('seedClear') &&
+     appSrc.includes('finalRemove'),
+    'seeds sheet add/remove all; final row remove');
   {
     const css = require('fs').readFileSync(__dirname + '/styles.css', 'utf8');
     ok(css.includes('html,body{overscroll-behavior:none}') &&
        css.includes('body.finalMode{overflow:hidden') &&
-       css.includes('.mrows{width:100%;max-width:100%'),
+       css.includes('.dealRow{display:flex') &&
+       css.includes('.refBtn{flex:none') &&
+       css.includes('.seedRow{display:flex'),
       'overscroll lock + final containment in CSS');
     ok(css.includes('[data-reorder-item].dragging{position:fixed') &&
-       css.includes('#finalPanels.panelDragging') &&
+       css.includes('#finalWrap .playlistBox') &&
        !/^\.dragging\{/m.test(css),
       'reorder dragging class scoped; final panel never goes fixed');
   }

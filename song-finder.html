@@ -1160,13 +1160,61 @@ overflow:hidden;margin-top:7px}
 .exportBar i{display:block;height:100%;background:#1ed760;border-radius:999px;
 transition:width .3s ease}
 .exportOpen{text-decoration:none}
+
+/* ---- v3.4.4 clean journey end (Andrew) ---- */
+/* No magic cards, no threads/strings, no stack swipe: final is
+   the PLAYLIST only, harvested during the journey. Reference
+   seeds sit behind a small always-visible Reference button
+   beside both refresh buttons. */
+.dealRow{display:flex;gap:8px;align-items:stretch;flex:none;
+margin-top:2px;position:relative;z-index:4}
+.dealRow .dealBtn{flex:1;margin:0;min-width:0;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis}
+.refBtn{flex:none;min-height:48px;padding:0 14px;border-radius:999px;
+border:1px solid rgba(255,195,127,.55);background:rgba(255,195,127,.08);
+color:#ffc37f;font-size:13.5px;font-weight:750;white-space:nowrap}
+.refBtn.on{background:rgba(255,195,127,.2);
+box-shadow:0 0 14px rgba(255,195,127,.25)}
+.recLensBody .refBtn{border-color:rgba(255,195,127,.55)}
+.referenceSheet{max-height:92dvh;display:flex;flex-direction:column}
+.seedHead{display:flex;align-items:baseline;justify-content:space-between;
+gap:10px;margin-bottom:6px}
+.seedHead h3{margin:0}
+.seedRows{overflow-y:auto;min-height:0;overscroll-behavior:contain;
+margin:4px 0 8px}
+.seedRow{display:flex;align-items:center;gap:8px;padding:6px 2px;
+border-top:1px solid #1c1c22;min-height:60px;opacity:.62}
+.seedRow.on{opacity:1}
+.seedRow .rowArt{width:44px;height:44px;border-radius:10px;flex:none}
+.seedRow.on .rowArt{box-shadow:0 0 12px rgba(255,195,127,.45)}
+.seedChk{position:relative;width:42px;min-height:48px;flex:none;border:0;
+background:transparent;display:flex;align-items:center;justify-content:center;
+font-size:13px;font-weight:800;color:#111;z-index:1}
+.seedChk::before{content:"";position:absolute;left:50%;top:50%;
+transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;
+border:2px solid #4a4a55;z-index:-1}
+.seedRow.on .seedChk::before{background:#ffc37f;border-color:#ffc37f;
+box-shadow:0 0 10px rgba(255,195,127,.7)}
+#finalWrap{height:calc(100dvh - 88px - env(safe-area-inset-bottom));
+height:calc(100svh - 88px - env(safe-area-inset-bottom));
+display:flex;flex-direction:column;overflow:hidden}
+#finalWrap .playlistBox{flex:1;min-height:0;padding:0 12px 12px;
+margin-bottom:10px;border-color:var(--border2);box-shadow:none}
+.finalHead{height:58px;margin:0 -12px;padding:0 16px;
+border-bottom:1px solid rgba(255,255,255,.08)}
+.finalHead .pill{border-color:var(--border2);color:var(--muted);
+box-shadow:none}
+#finalRows{touch-action:pan-y}
+#finalRows .plRow{opacity:1}
+#finalRows>*{flex:0 0 auto}
+#finalRows .plRow{flex:none;min-height:60px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.4.3 · 2026-12-30</p>
+  <p class="note">Active Listening v3.4.4 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2548,27 +2596,17 @@ function cardTapAction(liked, buttonsVisible, isRecommendation) {
   return liked ? 'showButtons' : 'like';
 }
 /* Portal evolution (v3.3.0): NO counter/badge/number. The circular
-   portal transforms with every pick — three ring arcs accumulate by
-   source (violet = recommendation/New picks, teal = Library picks,
-   amber = reference seeds/Reference picks), each capped at 8, and
-   total charge brightens/opens the core. Deselecting reverses. */
+   portal transforms with every pick — energy accumulates by source
+   (violet = harvested recommendations, amber = reference seeds),
+   each capped at 8, total charge brightens/opens the core.
+   Deselecting reverses. */
 const PORTAL_HUES = ['#b79cff', '#ffc37f'];
-const END_HUES = { new: '#b79cff', reference: '#ffc37f' };
 function portalCharge(counts) {
   const list = (counts && counts.length) ? counts : [0];
   const fracs = list.map(n =>
     Math.min(1, Math.max(0, n || 0) / 8));
   return { fracs, power: fracs.reduce((a, b) => a + b, 0) / fracs.length };
 }
-/* Final stacked magic cards (v3.4.0, Andrew): ALL front (the
-   ALL lens set, all selected by default) + Reference (exactly
-   the picked seeds, unselected). The old library card is
-   killed — it duplicated the Filtered reference shelf, which
-   already reacts to everything stated. */
-const END_SECTIONS = [
-  { key: 'new', name: 'ALL', short: 'ALL', def: true },
-  { key: 'reference', name: 'Reference', short: 'Reference', def: false },
-];
 /* Art fetching discipline (v3.1.1, after a real 429): Spotify oEmbed is
    rate-limited, so art is visible-only, queued, deduped and cached.
    Library used to fire 201 concurrent oEmbed requests on load. */
@@ -2653,7 +2691,7 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
-    cardTapAction, portalCharge, PORTAL_HUES, END_HUES, END_SECTIONS, REC_LENSES, REF_TABS, lensContextTab, LENS_SLOT_PX,
+    cardTapAction, portalCharge, PORTAL_HUES, REC_LENSES, REF_TABS, lensContextTab, LENS_SLOT_PX,
     lensStepsForDrag, lensCandidateLens, existingLenses, lensRelativeSlot, lensSlotPx,
     lensRevealedOffsets, lensMaterial, allRingGradient,
     LENS_RING_COLORS,
@@ -2728,12 +2766,8 @@ if (typeof document !== 'undefined') {
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
-    endNew: [], addTabMenuOpen: false, tabBorn: '', lensBorn: '',
-    knownLensKeys: [],
-    /* Final stacked magic cards: per-section ids + selected ids,
-       stack order (front first), stack/playlist panel. */
-    endSections: null, endOrder: ['new', 'reference'],
-    endPanel: 0, endHighlight: '', lastPickId: '',
+    addTabMenuOpen: false, tabBorn: '', lensBorn: '',
+    knownLensKeys: [], referenceSheet: false, lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     exportSheet: null,
     folderFilter: 'all', newFolder: '', newCollection: '',
@@ -2899,12 +2933,8 @@ if (typeof document !== 'undefined') {
   /* Portal evolution: no counter — energy by source (violet ALL
      harvests, amber reference seeds), core brightens/opens. */
   function portalCounts() {
-    const sec = state.endSections;
-    const violet = sec ? sec.new.selected.length
-      : J().finalIds.filter(id => newIdSet.has(id)).length;
-    const amberIds = new Set(J().referenceIds);
-    if (sec) sec.reference.selected.forEach(id => amberIds.add(id));
-    return [violet, amberIds.size];
+    const violet = J().finalIds.filter(id => newIdSet.has(id)).length;
+    return [violet, new Set(J().referenceIds).size];
   }
   /* Portal energy (v3.3.15, Andrew): no segmented lines — a flow
      of energy mixing the colors already in the mix (violet ALL /
@@ -2938,8 +2968,7 @@ if (typeof document !== 'undefined') {
     const counts = portalCounts();
     const { power } = portalCharge(counts);
     document.documentElement.style.setProperty('--power', power.toFixed(3));
-    const frontKey = state.endOrder && state.endOrder[0];
-    const hue = END_HUES[frontKey] || PORTAL_HUES[0];
+    const hue = PORTAL_HUES[0];
     document.documentElement.style.setProperty('--hue', hue);
     portal.style.setProperty('--portalMix', portalMixGradient(counts));
     portal.dataset.energy = counts.some(n => n > 0) ? 'on' : 'off';
@@ -3072,7 +3101,7 @@ if (typeof document !== 'undefined') {
 
   /* ---- journey dealing ---- */
   /* Recommendation lenses (v3.3.3): Journey lens scores the full
-     context (same pool/context as final ALL); Songs/Vibes/
+     context (same pool/context as ALL); Songs/Vibes/
      Genre/Name/Image lenses score strictly that tab. */
   function ctxForLens(lens) {
     return journeyContext(J(), lensContextTab(lens || state.recLens),
@@ -3102,15 +3131,6 @@ if (typeof document !== 'undefined') {
     state.recByLens[l] = dealt.map(x => x.id);
     if (l === state.recLens) state.recIds = state.recByLens[l];
     J().seenRec = [...new Set([...J().seenRec, ...state.recByLens[l]])];
-    /* ALL card == ALL lens (v3.3.15, Andrew): same pool, context,
-       seen and set all the time. Refreshing ALL redeals the ALL
-       card (its first 8); selection mirrors finalIds both ways. */
-    if (l === 'journey' && state.endSections) {
-      state.endSections.new.ids = state.recByLens.journey.slice(0, 8);
-      state.endSections.new.selected =
-        state.endSections.new.ids.filter(id => J().finalIds.includes(id));
-      syncFinalFromSections();
-    }
     save();
   }
   function ensureDeals() {
@@ -3223,145 +3243,61 @@ if (typeof document !== 'undefined') {
   function statementsChanged() {
     ensureAddedTabs(); syncLensAvailability(); dealShelf(); save();
   }
-  /* ---- final stacked magic cards (v3.4.0) ----
-     ALL (full journey, 8, all selected by default) / Reference
-     (exactly the picked seeds, unselected). PLAYLIST = collected
-     selected; J().finalIds is that playlist, order kept. */
-  function syncFinalFromSections() {
-    if (!state.endSections) return;
-    const selected = new Set();
-    END_SECTIONS.forEach(({ key }) => {
-      const sec = state.endSections[key];
-      if (sec) sec.selected.forEach(id => selected.add(id));
-    });
-    const inSections = new Set(END_SECTIONS.flatMap(({ key }) =>
-      state.endSections[key] ? state.endSections[key].ids : []));
-    /* Playlist picks harvested outside the cards (a specific
-       filter lens) stay in the playlist; only deselecting a card
-       row removes its song. */
-    const kept = J().finalIds.filter(id =>
-      selected.has(id) || !inSections.has(id));
-    END_SECTIONS.forEach(({ key }) => {
-      const sec = state.endSections[key];
-      if (!sec) return;
-      sec.ids.forEach(id => {
-        if (selected.has(id) && !kept.includes(id)) kept.push(id);
-      });
-    });
-    J().finalIds = kept;
-    state.endNew = state.endSections.new ? [...state.endSections.new.ids] : [];
+  /* ---- clean journey end (v3.4.4, Andrew) ----
+     No magic cards, no threads/strings, no stack. Recommendations
+     are harvested into J().finalIds during the journey; the final
+     is the PLAYLIST only. Reference seeds live behind a small
+     always-visible Reference button beside both refresh buttons
+     (refresh reference / refresh recommendations), opening a
+     sheet where seeds are added to / removed from the playlist. */
+  function referenceButtonHtml() {
+    const n = J().referenceIds.length;
+    const inPl = J().referenceIds
+      .filter(id => J().finalIds.includes(id)).length;
+    return `<button class="refBtn${inPl ? ' on' : ''}"
+      data-act="openReferenceSheet" aria-haspopup="dialog"
+      aria-label="Reference songs, ${n} seeds, ${inPl} in playlist">` +
+      `Reference · ${n}</button>`;
   }
-  function endSectionPool(key, excludeIds) {
-    const ctx = journeyContext(J(), null, byId, store.fedArt);
-    return recommendPool(tracks, ctx, 'new', J(), excludeIds)
-      .filter(t => !store.neverIds.includes(t.id));
+  function dealRowHtml(act, label) {
+    return `<div class="dealRow"><button class="dealBtn" ` +
+      `data-act="${act}">↻ ${label}</button>${referenceButtonHtml()}</div>`;
   }
-  function dealEndIds(key, count, excludeIds) {
-    if (count <= 0) return [];
-    let dealt = dealRanked(endSectionPool(key, excludeIds), J().seenRec, count);
-    if (dealt.length < count) {
-      const more = dealRanked(endSectionPool(key,
-        [...(excludeIds || []), ...dealt.map(t => t.id)]), [], count - dealt.length);
-      dealt = dealt.concat(more);
-    }
-    const ids = dealt.map(t => t.id);
-    J().seenRec = [...new Set([...J().seenRec, ...ids])];
-    return ids;
+  function referenceSheetHtml() {
+    if (!state.referenceSheet) return '';
+    const seeds = J().referenceIds.map(id => byId.get(id)).filter(Boolean);
+    const inPl = seeds.filter(t => J().finalIds.includes(t.id)).length;
+    const rows = seeds.map(t => {
+      const on = J().finalIds.includes(t.id);
+      return `<div class="seedRow${on ? ' on' : ''}">
+        <button class="seedChk" data-act="seedToggle" data-id="${t.id}"
+          aria-pressed="${on}"
+          aria-label="${on ? 'Remove' : 'Add'} ${esc(t.title)} ` +
+          `${on ? 'from' : 'to'} playlist">${on ? '✓' : ''}</button>
+        ${artHtml('track', t.id, t.title, 'rowArt')}
+        <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
+          <span class="trowSub">${esc(t.artist)}</span></span>
+        <button class="micon" data-act="playSelected"
+          ${playerAttrs(t, { from: 'reference-sheet', mode: 'final',
+            listIds: J().referenceIds })}
+          aria-label="Play ${esc(t.title)}">▶</button>
+      </div>`;
+    }).join('');
+    return `<div class="sheetWrap" data-act="closeReferenceSheet">
+      <div class="sheet referenceSheet" role="dialog" aria-modal="true"
+        aria-label="Reference songs">
+        <div class="seedHead"><h3>Reference · ${seeds.length}</h3>
+          <span class="muted small">${inPl} in playlist</span></div>
+        <div class="seedRows">${rows || '<p class="muted">—</p>'}</div>
+        <div class="btnRow">
+          <button class="btnGhost grow" data-act="seedAddAll"
+            ${seeds.length && inPl < seeds.length ? '' : 'disabled'}>Add all</button>
+          <button class="btnGhost grow" data-act="seedClear"
+            ${inPl ? '' : 'disabled'}>Remove all</button>
+        </div>
+        <button class="btnGhost full" data-act="closeReferenceSheet">Done</button>
+      </div></div>`;
   }
-  /* Reference card = referenceIds, exactly (v3.3.17). Re-syncing
-     also drops any filler an older build dealt into the card. */
-  function syncReferenceSection() {
-    if (!state.endSections || !state.endSections.reference) return;
-    const sec = state.endSections.reference;
-    sec.ids = [...new Set(J().referenceIds)];
-    sec.selected = sec.selected.filter(id => sec.ids.includes(id));
-  }
-  function ensureEndSections(fromSaved) {
-    if (state.endSections) {
-      delete state.endSections.library;
-      state.endOrder = state.endOrder.filter(k =>
-        END_SECTIONS.some(x => x.key === k));
-      if (!state.endOrder.length) state.endOrder = ['new', 'reference'];
-      syncReferenceSection(); syncFinalFromSections(); return;
-    }
-    const finalSet = new Set(J().finalIds);
-    const used = new Set();
-    const sections = {};
-    /* ALL card IS the ALL lens: exact same dealt set (first 8
-       of the ALL grid), same seen pool, all selected by default
-       (saved playlists keep exactly their saved selection). */
-    if (!state.recByLens.journey || !state.recByLens.journey.length)
-      dealRecs('journey');
-    const newIds = state.recByLens.journey.slice(0, 8);
-    newIds.forEach(id => used.add(id));
-    sections.new = { ids: newIds,
-      selected: fromSaved ? newIds.filter(id => finalSet.has(id)) : [...newIds] };
-    /* Reference: exactly the picked seeds (0..many), no filler.
-       Unselected unless already in the final playlist. */
-    const refIds = [...new Set(J().referenceIds)];
-    refIds.forEach(id => used.add(id));
-    sections.reference = { ids: refIds,
-      selected: refIds.filter(id => finalSet.has(id)) };
-    state.endSections = sections;
-    state.endOrder = ['new', 'reference'];
-    state.endPanel = 0;
-    syncFinalFromSections();
-    save();
-  }
-  function regenerateEndSection(key) {
-    ensureEndSections();
-    if (key === 'new') {
-      /* Regenerating ALL refreshes the ALL lens — one set. */
-      dealRecs('journey');
-      state.endSections.new.selected = [...state.endSections.new.ids];
-      syncFinalFromSections();
-      save();
-      return;
-    }
-    const def = END_SECTIONS.find(x => x.key === key);
-    const others = END_SECTIONS.filter(x => x.key !== key)
-      .flatMap(x => state.endSections[x.key].ids);
-    let ids;
-    if (key === 'reference') {
-      /* No regenerate for Reference (button hidden): the card is
-         his picks; resync exactly, back to unselected default. */
-      ids = [...new Set(J().referenceIds)];
-    } else {
-      ids = dealEndIds(key, 8, others);
-    }
-    state.endSections[key] = { ids,
-      selected: def && def.def ? [...ids] : [] };
-    syncFinalFromSections();
-    save();
-  }
-  function replaceEndOne(key, id) {
-    /* Reference rows are his picks — never replaced with a deal. */
-    if (key === 'reference') return;
-    ensureEndSections();
-    const sec = state.endSections[key];
-    const idx = sec.ids.indexOf(id);
-    if (idx < 0) return;
-    const others = END_SECTIONS.flatMap(x => state.endSections[x.key].ids);
-    const [next] = dealEndIds(key, 1, others);
-    if (!next) { notice('—'); return; }
-    const wasSelected = sec.selected.includes(id);
-    sec.ids[idx] = next;
-    if (key === 'new' && state.recByLens.journey) {
-      const ai = state.recByLens.journey.indexOf(id);
-      if (ai >= 0) state.recByLens.journey[ai] = next;
-      if (state.recLens === 'journey')
-        state.recIds = state.recByLens.journey;
-    }
-    sec.selected = sec.selected.filter(x => x !== id);
-    if (wasSelected) {
-      sec.selected.push(next);
-      const fi = J().finalIds.indexOf(id);
-      if (fi >= 0) J().finalIds[fi] = next;
-    }
-    syncFinalFromSections();
-    save();
-  }
-  function dealEnd() { ensureEndSections(); }
 
   /* ---- shared pieces ---- */
   /* Clean song cards/rows: art, title, artist, origin only. Tap =
@@ -3430,7 +3366,7 @@ if (typeof document !== 'undefined') {
     return '';
   }
   const isRecContext = (t, o) => !!o && (o.from === 'rec' ||
-    o.context === 'rec' || o.from === 'end-new' ||
+    o.context === 'rec' ||
     (o.mode === 'final' && !isLibraryTrack(t)));
   function selectedActions(t, o) {
     const sel = state.selected;
@@ -3655,7 +3591,7 @@ if (typeof document !== 'undefined') {
       </div>` : ''}
       <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
-        <button class="dealBtn" data-act="dealRecs">↻ refresh recommendations</button>
+        ${dealRowHtml('dealRecs', 'refresh recommendations')}
       </div>
     </section>`;
   }
@@ -3851,9 +3787,6 @@ if (typeof document !== 'undefined') {
       J().referenceIds = [...(pending.referenceIds || [])];
       state.journeyOpen = true;
       state.view = { kind: 'end' };
-      state.endPanel = 0;
-      ensureEndSections(true);
-      J().finalIds = [...pending.ids];
     }
     const job = pending && pending.ids && pending.ids.length ? pending
       : { name: spotifyExportName(J().name), isPublic: false,
@@ -4173,7 +4106,7 @@ if (typeof document !== 'undefined') {
     } else if (state.songLayer === 'filtered') {
       top = `<div class="grid gridFit">${state.shelfIds.map(id => byId.get(id)).filter(Boolean)
         .map((t, i) => songCard(t, { index: i, from: 'shelf', listIds: state.shelfIds })).join('')}</div>
-        <button class="dealBtn" data-act="dealShelf">↻ refresh reference</button>`;
+        ${dealRowHtml('dealShelf', 'refresh reference')}`;
     } else if (state.songLayer === 'liked') {
       top = liked.slice(0, state.showCount).map(t => trackRow(t, { from: 'liked', listIds: liked.map(x => x.id) })).join('') +
         (liked.length > state.showCount ? '<button class="dealBtn" data-act="showMore">Show more</button>' : '');
@@ -4308,58 +4241,13 @@ if (typeof document !== 'undefined') {
           </button>`).join('')}</div>`
           : '<p class="muted small">—</p>'}` };
   }
-  function endRow(t, key) {
-    const sec = state.endSections[key];
-    const sel = sec.selected.includes(t.id);
-    /* v3.3.1 (Andrew): rows were crowded — huge select circle plus
-       three action circles truncated titles to two letters. Now a
-       small elegant select indicator, title/art get the room, and
-       Play/Replace/Remove reveal only when the row is tapped and
-       highlighted (action bar under the row). Tap again hides. */
-    const hl = state.endHighlight === key + ':' + t.id;
-    return `<div class="mrow${sel ? ' sel' : ''}${hl ? ' hl' : ''}"
-        data-end-row="${esc(t.id)}" data-act="endHighlight"
-        data-id="${t.id}" data-section="${key}" aria-expanded="${hl}">
-      <button class="mchk" data-act="endSelect" data-id="${t.id}" data-section="${key}"
-        aria-pressed="${sel}" aria-label="${sel ? 'Deselect' : 'Select'} ${esc(t.title)}">${sel ? '✓' : ''}</button>
-      ${artHtml('track', t.id, t.title, 'rowArt')}
-      <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
-        <span class="trowSub">${esc(t.artist)}</span></span>
-      <span class="mrowActions">
-        <button class="mact" data-act="playSelected"
-          ${playerAttrs(t, { from: 'end-' + key, mode: 'final', listIds: sec.ids })}
-          aria-label="Play ${esc(t.title)}">▶ Play</button>
-        ${key === 'reference' ? '' : `<button class="mact" data-act="endReplace" data-id="${t.id}" data-section="${key}"
-          aria-label="Replace ${esc(t.title)}">↻ Replace</button>`}
-        <button class="mact" data-act="endRemove" data-id="${t.id}" data-section="${key}"
-          aria-label="Remove ${esc(t.title)}">✕ Remove</button>
-      </span>
-    </div>`;
-  }
-  function magicCard(key, pos) {
-    const def = END_SECTIONS.find(x => x.key === key);
-    const sec = state.endSections[key];
-    const n = sec.selected.length, total = sec.ids.length;
-    const hue = END_HUES[key];
-    return `<section class="mcard" data-pos="${pos}" data-s="${key}"
-        style="--cardHue:${hue};--selFrac:${total ? n / total : 0}"
-        aria-label="${esc(def.name)}">
-      <span class="mtab" aria-hidden="true">${esc(def.short)} · ${n}/${total}</span>
-      <div class="mhead"><h3>${esc(def.name)} · ${n}/${total}</h3>
-        <button data-act="endSelectAll" data-section="${key}" ${total ? '' : 'disabled'}>${n === total && n ? 'Clear' : 'Select all'}</button>
-        ${key === 'reference' ? '' : `<button data-act="endRegen" data-section="${key}" aria-label="Regenerate ${esc(def.name)}">↻</button>`}
-      </div>
-      <div class="mrows">${sec.ids.map(id => byId.get(id)).filter(Boolean)
-        .map(t => endRow(t, key)).join('') || '<p class="muted">—</p>'}</div>
-    </section>`;
-  }
   function endView() {
-    ensureEndSections();
+    /* Clean journey end (v3.4.4): PLAYLIST only. What was
+       harvested during the journey is here; nothing auto-adds.
+       Hold-and-drag reorder, remove per row, Listen / Save /
+       Export / Copy links, End journey. Portal tap returns to
+       the panel he left. */
     const finalTracks = J().finalIds.map(id => byId.get(id)).filter(Boolean);
-    const front = state.endOrder[0];
-    const frontHue = END_HUES[front];
-    const dots = END_SECTIONS.map(def =>
-      `<i style="--dot:${END_HUES[def.key]}" class="${front === def.key ? 'on' : ''}"></i>`).join('');
     const playlistRows = finalTracks.map(t =>
       `<div data-reorder-item="${t.id}"><div class="mrow sel plRow">
         ${artHtml('track', t.id, t.title, 'rowArt')}
@@ -4368,41 +4256,23 @@ if (typeof document !== 'undefined') {
         <button class="micon" data-act="playSelected"
           ${playerAttrs(t, { from: 'final', mode: 'final', listIds: J().finalIds })}
           aria-label="Play ${esc(t.title)}">▶</button>
+        <button class="micon" data-act="finalRemove" data-id="${t.id}"
+          aria-label="Remove ${esc(t.title)} from playlist">✕</button>
       </div></div>`).join('');
-    /* Inverted final flow (v3.4.1, Andrew): clicking the portal
-       lands on the PLAYLIST on top; the ALL recommendations card
-       and Reference seeds card powering it live BELOW — swipe
-       down (sheet slides up) to the cards, swipe back up to the
-       playlist. Still one continuous sheet: the Final header
-       peeking at the bottom of the playlist view IS the stack
-       panel's own header, no duplicated peek, no black gap, and
-       the magic threads run from the cards up into the playlist
-       box the whole way. endPanel 0 = playlist, 1 = cards. */
-    return `<div id="finalWrap" style="--hue:${frontHue}">
-    <div id="finalPanels" style="transform:translateY(${state.endPanel ? 'calc(var(--peekH) - var(--panelH))' : '0px'})">
-      <div class="fpanel" id="playlistPanel">
-        <section class="playlistBox">
-          <button class="mhead peekHead" data-act="${state.endPanel ? 'endToPlaylist' : 'endToStack'}"
-            aria-label="${state.endPanel ? 'Back to playlist' : 'Open cards'}"><h3>Playlist · ${finalTracks.length}</h3><span class="pill">♪</span></button>
-          <div id="finalRows" data-reorder-list="final">${playlistRows || '<p class="muted">—</p>'}</div>
-          <div class="plActions">
-            <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
-            <button class="btnGhost" data-act="saveInApp" ${finalTracks.length ? '' : 'disabled'}>Save</button>
-            <button class="btnGhost" data-act="openExport" ${finalTracks.length ? '' : 'disabled'}>Export</button>
-            <button class="btnGhost" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy links</button>
-          </div>
-        </section>
-        <button class="btnDanger full endJourneyFinal" data-act="endJourney">End journey</button>
-      </div>
-      <div class="fpanel" id="stackPanel">
-        <div class="stackHint" data-act="${state.endPanel ? 'endToPlaylist' : 'endToStack'}"
-          role="button" aria-label="${state.endPanel ? 'Back to playlist' : 'Open cards'}"><h2>Final · ${finalTracks.length}</h2>
-          <span class="swipeCue" aria-hidden="true">${state.endPanel ? '⌃' : '⌄'}</span>
-          <div class="magicDots" data-act="endCycle" role="button" aria-label="Next card">${dots}</div></div>
-        <div id="stack">${state.endOrder.map((key, pos) => magicCard(key, pos)).join('')}</div>
-        <svg id="threads" aria-hidden="true"></svg>
-      </div>
-    </div></div>`;
+    return `<div id="finalWrap">
+      <section class="playlistBox">
+        <div class="mhead finalHead"><h3>Playlist · ${finalTracks.length}</h3>
+          <span class="pill">♪</span></div>
+        <div id="finalRows" data-reorder-list="final">${playlistRows || '<p class="muted">—</p>'}</div>
+        <div class="plActions">
+          <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
+          <button class="btnGhost" data-act="saveInApp" ${finalTracks.length ? '' : 'disabled'}>Save</button>
+          <button class="btnGhost" data-act="openExport" ${finalTracks.length ? '' : 'disabled'}>Export</button>
+          <button class="btnGhost" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy links</button>
+        </div>
+      </section>
+      <button class="btnDanger full endJourneyFinal" data-act="endJourney">End journey</button>
+    </div>`;
   }
 
   /* ---- render ---- */
@@ -4473,10 +4343,6 @@ if (typeof document !== 'undefined') {
     const focusId = active && active.id ? active.id : '';
     const sel = focusId && typeof active.selectionStart === 'number'
       ? active.selectionStart : null;
-    const endScrolls = {};
-    document.querySelectorAll('.mcard[data-s] .mrows').forEach(el => {
-      endScrolls[el.closest('.mcard').dataset.s] = el.scrollTop;
-    });
     const finalRowsEl = document.getElementById('finalRows');
     const finalRowsScroll = finalRowsEl ? finalRowsEl.scrollTop : 0;
     const tabScrollEl = document.querySelector('.tabScroll');
@@ -4490,11 +4356,7 @@ if (typeof document !== 'undefined') {
       try { anchorPanel = currentPanel(panelOffsets()); } catch (e) {}
     }
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet() +
-      exportSheetHtml();
-    document.querySelectorAll('.mcard[data-s] .mrows').forEach(el => {
-      const v = endScrolls[el.closest('.mcard').dataset.s];
-      if (v) el.scrollTop = v;
-    });
+      referenceSheetHtml() + exportSheetHtml();
     const fr = document.getElementById('finalRows');
     if (fr && finalRowsScroll) fr.scrollTop = finalRowsScroll;
     const ts = document.querySelector('.tabScroll');
@@ -4527,8 +4389,6 @@ if (typeof document !== 'undefined') {
       allowPullRefresh);
     document.body.classList.toggle('allowPullRefresh', allowPullRefresh);
     updatePortal();
-    if (state.journeyOpen && state.view.kind === 'end')
-      requestAnimationFrame(() => layoutThreads());
     document.body.dataset.journeyTab = snapJourney ? state.tab : '';
     document.body.dataset.songLayer = snapJourney ? state.songLayer : '';
     document.body.dataset.recLens = snapJourney ? state.recLens : '';
@@ -4606,11 +4466,8 @@ if (typeof document !== 'undefined') {
        Recommendations. */
     scrollToReference();
   }
-  /* ---- final magic stack mechanics ---- */
+  /* Portal to final / back (v3.3.15 return panel preserved). */
   function openEnd() {
-    /* Remember where he was (v3.3.15, Andrew): portal back
-       returns to that panel — Recommendations returns to
-       Recommendations, not Reference. */
     try {
       const panel = gesturePanel(panelOffsets());
       if (panel !== null && panel !== undefined)
@@ -4619,83 +4476,10 @@ if (typeof document !== 'undefined') {
     cancelPanelMotion();
     state.view = { kind: 'end' };
     state.selected = null;
-    state.endPanel = 0; state.endHighlight = '';
-    ensureEndSections();
+    state.referenceSheet = false;
     render(false);
     window.scrollTo(0, 0);
   }
-  function cycleEnd(dir) {
-    state.endHighlight = '';
-    if (dir > 0) state.endOrder.push(state.endOrder.shift());
-    else state.endOrder.unshift(state.endOrder.pop());
-    render(true);
-  }
-  function finalTravel() {
-    /* Playlist panel is panelH-peekH, stack panel below it is a
-       full panelH: travel = panelH - peekH (the Final header
-       peeking under the playlist becomes the stack header). */
-    const fw = document.getElementById('finalWrap');
-    const head = document.querySelector('.stackHint');
-    if (!fw) return 0;
-    return Math.max(0, fw.clientHeight - (head ? head.offsetHeight : 58));
-  }
-  function setEndPanel(panel) {
-    state.endPanel = panel;
-    const el = document.getElementById('finalPanels');
-    if (el) {
-      el.classList.remove('panelDragging');
-      el.style.transform = 'translateY(' +
-        (panel ? -finalTravel() : 0) + 'px)';
-      const head = document.querySelector('.peekHead');
-      if (head) head.dataset.act = panel ? 'endToPlaylist' : 'endToStack';
-      const hint = document.querySelector('.stackHint');
-      if (hint) hint.dataset.act = panel ? 'endToPlaylist' : 'endToStack';
-      const cue = document.querySelector('.stackHint .swipeCue');
-      if (cue) cue.textContent = panel ? '⌃' : '⌄';
-    }
-  }
-  const THREAD_OFF = [[0, 0, 0], [23, 15, 1.5]];
-  function threadPath(x1, y1, x2, y2, ang) {
-    const rad = ang * Math.PI / 180;
-    const tx = Math.sin(rad) * 46, ty = Math.cos(rad) * 46;
-    /* Cards below power the playlist above: threads run UP. */
-    return 'M' + x1 + ' ' + y1 + ' C ' + (x1 + tx) + ' ' + (y1 - ty) +
-      ', ' + x2 + ' ' + (y2 + 52) + ', ' + x2 + ' ' + y2;
-  }
-  function layoutThreads(dragDx, dragDy, dragRot) {
-    dragDx = dragDx || 0; dragDy = dragDy || 0; dragRot = dragRot || 0;
-    const panel = document.getElementById('stackPanel');
-    const stack = document.getElementById('stack');
-    const threads = document.getElementById('threads');
-    const peek = document.querySelector('.playlistBox');
-    if (!panel || !stack || !threads || !peek) return;
-    const pr = panel.getBoundingClientRect();
-    const st = stack.getBoundingClientRect();
-    const pk = peek.getBoundingClientRect();
-    threads.setAttribute('viewBox', '0 0 ' + pr.width + ' ' + pr.height);
-    const baseX = st.left - pr.left, baseY = st.top - pr.top;
-    const anchorY = pk.bottom - pr.top - 2;
-    threads.innerHTML = state.endOrder.map((key, pos) => {
-      const si = END_SECTIONS.findIndex(x => x.key === key);
-      const [ox, oy, rot] = THREAD_OFF[pos];
-      const fx = pos === 0 ? dragDx : 0;
-      const fy = pos === 0 ? dragDy : 0;
-      const fr = pos === 0 ? dragRot : 0;
-      const x1 = baseX + st.width * (0.34 + 0.30 * pos) + ox + fx;
-      const y1 = baseY + oy + fy + 4;
-      const x2 = baseX + st.width * (0.34 + 0.30 * si) + 22;
-      const d = threadPath(x1, y1, x2, anchorY, rot + fr);
-      return '<g data-pos="' + pos + '" data-s="' + key +
-        '" style="color:' + END_HUES[key] + '">' +
-        '<path class="halo" stroke="' + END_HUES[key] + '" d="' + d + '"/>' +
-        '<path class="core" stroke="' + END_HUES[key] + '" d="' + d + '"/></g>';
-    }).join('');
-  }
-  window.addEventListener('resize', () => {
-    if (state.journeyOpen && state.view.kind === 'end') {
-      setEndPanel(state.endPanel); layoutThreads();
-    }
-  });
   function askConfirm(title, body, label, fn) {
     state.confirm = { title, body, label, fn };
     render(true);
@@ -5024,31 +4808,6 @@ if (typeof document !== 'undefined') {
     if (mode === 'final') {
       J().finalIds = on ? addIdOnce(J().finalIds, id)
         : J().finalIds.filter(x => x !== id);
-      if (state.endSections) {
-        /* Harvesting an ALL song past the card's first 8 swaps it
-           into the ALL card (last unselected slot), so lens and
-           card selection never diverge. */
-        const newSec = state.endSections.new;
-        if (on && state.recByLens.journey &&
-            state.recByLens.journey.includes(id) &&
-            !newSec.ids.includes(id)) {
-          let slot = -1;
-          for (let i = newSec.ids.length - 1; i >= 0; i--)
-            if (!newSec.selected.includes(newSec.ids[i]) &&
-                !J().finalIds.includes(newSec.ids[i])) { slot = i; break; }
-          if (slot >= 0) newSec.ids[slot] = id;
-          else if (newSec.ids.length < 8) newSec.ids.push(id);
-        }
-        END_SECTIONS.forEach(({ key }) => {
-          const sec = state.endSections[key];
-          if (sec.ids.includes(id))
-            sec.selected = on ? addIdOnce(sec.selected, id)
-              : sec.selected.filter(x => x !== id);
-        });
-        syncFinalFromSections();
-        if (on && !J().finalIds.includes(id))
-          J().finalIds = addIdOnce(J().finalIds, id);
-      }
       if (on) state.lastPickId = id;
       return on ? 'Playlist ✓' : 'Playlist —';
     }
@@ -5058,9 +4817,7 @@ if (typeof document !== 'undefined') {
       delete J().kicked[id];
       state.lastPickId = id;
     }
-    /* Card mirrors the seeds exactly, seed and unseed alike.
-       Songs lens is born with the first seed, dies with the last. */
-    syncReferenceSection();
+    /* Songs lens is born with the first seed, dies with the last. */
     syncLensAvailability();
     return on ? 'Reference ✓' : 'Reference —';
   }
@@ -5108,15 +4865,6 @@ if (typeof document !== 'undefined') {
       if (next) J().seenRec.push(next.id);
     });
     state.recIds = state.recByLens[state.recLens] || state.recIds;
-    if (state.endSections) {
-      END_SECTIONS.forEach(({ key }) => {
-        if (key !== 'reference' &&
-            state.endSections[key].ids.includes(id))
-          replaceEndOne(key, id);
-      });
-      syncReferenceSection();
-      syncFinalFromSections();
-    }
     if (state.lastPickId === id) state.lastPickId = '';
     save();
     if (!keepPlayer) render(true);
@@ -5151,6 +4899,7 @@ if (typeof document !== 'undefined') {
   function snapModeOn() {
     return !!(state.journeyOpen && state.view.kind !== 'end' &&
       !state.player && !state.confirm && !state.sheet && !state.exportSheet &&
+      !state.referenceSheet &&
       !document.body.classList.contains('dragLock'));
   }
   function panelOffsets() {
@@ -5858,10 +5607,9 @@ if (typeof document !== 'undefined') {
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
-          endNew: [], endSections: null, addTabMenuOpen: false,
+          addTabMenuOpen: false, referenceSheet: false,
           tabBorn: '', lensBorn: '', knownLensKeys: [],
-          endOrder: ['new', 'reference'], endPanel: 0,
-          endHighlight: '', songLayersOpen: false,
+          songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
           songPlaylistId: null, songPlaylistQuery: '',
           songPlaylistDealIds: [], showCount: 80 });
@@ -5883,66 +5631,35 @@ if (typeof document !== 'undefined') {
         '. Saved playlists, listen-later and fed art stay saved.',
         'End journey', doEnd);
     },
-    endHighlight: el => {
-      const k = el.dataset.section + ':' + el.dataset.id;
-      state.endHighlight = state.endHighlight === k ? '' : k;
-      render(true);
+    openReferenceSheet: () => { state.referenceSheet = true; render(true); },
+    closeReferenceSheet: (el, ev) => {
+      if (el.classList.contains('sheetWrap') && ev.target !== el) return;
+      state.referenceSheet = false; render(true);
     },
-    endSelect: el => {
-      ensureEndSections();
-      const sec = state.endSections[el.dataset.section];
-      const on = !sec.selected.includes(el.dataset.id);
-      sec.selected = on ? addIdOnce(sec.selected, el.dataset.id)
-        : sec.selected.filter(x => x !== el.dataset.id);
-      if (on) state.lastPickId = el.dataset.id;
-      syncFinalFromSections(); save(); render(true);
+    seedToggle: el => {
+      const id = el.dataset.id;
+      const on = !J().finalIds.includes(id);
+      J().finalIds = on ? addIdOnce(J().finalIds, id)
+        : J().finalIds.filter(x => x !== id);
+      if (on) state.lastPickId = id;
+      save(); render(true);
     },
-    endSelectAll: el => {
-      ensureEndSections();
-      const sec = state.endSections[el.dataset.section];
-      const all = sec.ids.length && sec.selected.length === sec.ids.length;
-      sec.selected = all ? [] : [...sec.ids];
-      syncFinalFromSections(); save(); render(true);
+    seedAddAll: () => {
+      J().referenceIds.forEach(id => {
+        J().finalIds = addIdOnce(J().finalIds, id);
+      });
+      save(); render(true);
     },
-    endRemove: el => {
-      ensureEndSections();
-      const sec = state.endSections[el.dataset.section];
-      sec.ids = sec.ids.filter(x => x !== el.dataset.id);
-      sec.selected = sec.selected.filter(x => x !== el.dataset.id);
-      /* Removing a Reference row unseeds it (and drops it from
-         the playlist selection with the row). */
-      if (el.dataset.section === 'reference') {
-        J().referenceIds = J().referenceIds
-          .filter(x => x !== el.dataset.id);
-        J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
-        syncLensAvailability();
-      }
-      /* Removing from ALL card removes from ALL lens too — one set. */
-      if (el.dataset.section === 'new') {
-        J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
-        if (state.recByLens.journey)
-          state.recByLens.journey = state.recByLens.journey
-            .filter(x => x !== el.dataset.id);
-        if (state.recLens === 'journey')
-          state.recIds = state.recByLens.journey || state.recIds;
-      }
+    seedClear: () => {
+      const seeds = new Set(J().referenceIds);
+      J().finalIds = J().finalIds.filter(id => !seeds.has(id));
+      save(); render(true);
+    },
+    finalRemove: el => {
+      J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
       if (state.lastPickId === el.dataset.id) state.lastPickId = '';
-      state.endHighlight = '';
-      syncFinalFromSections(); save(); render(true);
+      save(); render(true);
     },
-    endReplace: el => {
-      state.endHighlight = '';
-      replaceEndOne(el.dataset.section, el.dataset.id);
-      render(true);
-    },
-    endRegen: el => {
-      state.endHighlight = '';
-      regenerateEndSection(el.dataset.section);
-      render(true);
-    },
-    endCycle: () => { cycleEnd(1); },
-    endToPlaylist: () => { setEndPanel(0); },
-    endToStack: () => { setEndPanel(1); },
     door: el => {
       const k = el.dataset.id;
       if (k === 'build') openJourney('song');
@@ -6010,7 +5727,7 @@ if (typeof document !== 'undefined') {
     },
     openEnd: () => { openEnd(); },
     backToJourney: () => { state.view = { kind: 'journey' };
-      state.endPanel = 0;
+      state.referenceSheet = false;
       const panel = state.journeyReturnPanel;
       /* Back to Recommendations: list/rest mode with the applied
          filter highlighted (not centered, not reset to ALL). */
@@ -6051,12 +5768,12 @@ if (typeof document !== 'undefined') {
       state.lensRevealed = true; state.lensScrewAnim = null;
       state.addTabMenuOpen = false;
       state.recByLens = {};
-      state.endSections = null; state.endPanel = 0;
+      state.referenceSheet = false;
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
       save();
       state.journeyOpen = true;
       state.view = { kind: 'end' };
-      ensureEndSections(true); render(false); window.scrollTo(0, 0);
+      render(false); window.scrollTo(0, 0);
     },
     deleteSaved: el => {
       const p = store.savedPlaylists.find(x => x.id === el.dataset.id);
@@ -6325,9 +6042,9 @@ if (typeof document !== 'undefined') {
       'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
       'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
-      'playerBackdrop', 'endSelect', 'endSelectAll', 'endRemove',
-      'endReplace', 'endRegen', 'endCycle', 'endToPlaylist', 'endToStack',
-      'playerRetryEmbed', 'dealSongPlaylist', 'endHighlight', 'tab', 'songLayer',
+      'playerBackdrop', 'openReferenceSheet', 'closeReferenceSheet',
+      'seedToggle', 'seedAddAll', 'seedClear', 'finalRemove',
+      'playerRetryEmbed', 'dealSongPlaylist', 'tab', 'songLayer',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !(ev.target.closest &&
         ev.target.closest('.cardWrap, .rowWrap, .sheetWrap')) &&
@@ -6485,137 +6202,6 @@ if (typeof document !== 'undefined') {
     };
     reader.readAsDataURL(file);
   }
-
-  /* Final magic stack gestures (preview-proven): direction locks
-     after ~6px; horizontal cycles cards; vertical interior scroll
-     first with overscroll feeding the PLAYLIST snap; vertical
-     elsewhere snaps stack <-> playlist. Taps still tap. */
-  document.addEventListener('pointerdown', ev => {
-    if (!state.journeyOpen || state.view.kind !== 'end' || state.player ||
-        state.confirm || state.sheet || state.exportSheet) return;
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    const wrap = ev.target.closest && ev.target.closest('#finalWrap');
-    if (!wrap || ev.target.closest('.finalBack, .mainNav, .sheetWrap')) return;
-    const stack = document.getElementById('stack');
-    const front = stack && stack.querySelector('[data-pos="0"]');
-    const rowsEl = ev.target.closest('.mrows');
-    const inPlaylist = !!ev.target.closest('#playlistPanel');
-    const finalRowsEl = ev.target.closest('#finalRows');
-    const inFinalRows = !!finalRowsEl;
-    const x0 = ev.clientX, y0 = ev.clientY;
-    let axis = null, lastDy = 0, over = 0;
-    let pts = [{ x: x0, y: y0, t: performance.now() }];
-    const panelVisual = dy => {
-      const el = document.getElementById('finalPanels');
-      const fw = document.getElementById('finalWrap');
-      if (!el || !fw) return;
-      const H = finalTravel(); /* one continuous sheet: stack
-         bottom == playlist header top, travel = panel - peek */
-      let t;
-      /* Playlist on top (0), cards below (1): drag up travels
-         down to the cards, drag down returns to the playlist. */
-      if (state.endPanel === 0)
-        t = dy < 0 ? Math.max(-H, dy) : Math.min(90, dy * 0.35);
-      else
-        t = dy > 0 ? Math.min(0, -H + dy) : Math.max(-H - 90, -H + dy * 0.35);
-      el.classList.add('panelDragging');
-      el.style.transform = 'translateY(' + t + 'px)';
-    };
-    const flick = (d, v) => Math.abs(d) > 36 ||
-      (Math.abs(d) > 16 && Math.abs(v) > 0.2);
-    const mv = e2 => {
-      const dx = e2.clientX - x0, dy = e2.clientY - y0;
-      pts.push({ x: e2.clientX, y: e2.clientY, t: performance.now() });
-      pts = pts.filter(q => performance.now() - q.t < 120);
-      if (!axis && Math.hypot(dx, dy) > 6) {
-        /* Interior scroll wins diagonals: cycling needs a clearly
-           horizontal drag when starting on the tracklist. */
-        if (Math.abs(dx) > Math.abs(dy) * (rowsEl ? 1.7 : 1.15)) axis = 'x';
-        else if (Math.abs(dy) > Math.abs(dx) * 1.15) axis = 'y';
-        else if (Math.hypot(dx, dy) > 14)
-          axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-      }
-      if (!axis) return;
-      if (drag && drag.lifted) return; /* reorder owns it */
-      e2.preventDefault();
-      if (axis === 'x' && !inPlaylist && front) {
-        front.classList.add('cardDragging');
-        front.style.transform = 'translate(' + dx + 'px,' + (dy * 0.2) +
-          'px) rotate(' + (dx * 0.045) + 'deg)';
-        layoutThreads(dx, dy * 0.2, dx * 0.045);
-      } else if (axis === 'y' && rowsEl && !inPlaylist) {
-        const delta = dy - lastDy;
-        const before = rowsEl.scrollTop;
-        rowsEl.scrollTop = before - delta;
-        const used = before - rowsEl.scrollTop;
-        over += delta - used;
-        /* Card interior overscroll at the top (drag down) feeds
-           the swipe back up to the playlist. */
-        if (over > 2) panelVisual(over);
-        else if (state.endPanel === 1) panelVisual(0);
-      } else if (axis === 'y' && inPlaylist && inFinalRows) {
-        /* Playlist body: interior scroll still works, but
-           overscroll at the bottom from ANYWHERE in the tracklist
-           feeds the swipe down to the cards below. */
-        const delta = dy - lastDy;
-        const before = finalRowsEl.scrollTop;
-        finalRowsEl.scrollTop = before - delta;
-        const used = before - finalRowsEl.scrollTop;
-        over += delta - used;
-        if (over < -2) panelVisual(over);
-        else if (state.endPanel === 0) panelVisual(0);
-      } else if (axis === 'y') {
-        panelVisual(dy);
-      }
-      lastDy = dy;
-    };
-    const up = e2 => {
-      document.removeEventListener('pointermove', mv);
-      document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', up);
-      const dx = e2.clientX - x0, dy = e2.clientY - y0;
-      const old = pts[0];
-      const dt = Math.max(1, performance.now() - old.t);
-      const vx = (e2.clientX - old.x) / dt;
-      const vy = (e2.clientY - old.y) / dt;
-      if (axis && Math.hypot(dx, dy) > 8)
-        suppressClickUntil = Date.now() + 350;
-      if (front) {
-        front.classList.remove('cardDragging');
-        front.style.transform = '';
-      }
-      if (e2.type === 'pointercancel') {
-        setEndPanel(state.endPanel); layoutThreads(); return;
-      }
-      if (axis === 'x' && !inPlaylist && flick(dx, vx)) {
-        cycleEnd(dx < 0 ? 1 : -1);
-        return;
-      }
-      if (axis === 'y' && rowsEl && !inPlaylist) {
-        if (over > 36 && flick(over, vy)) setEndPanel(0);
-        else setEndPanel(state.endPanel);
-        layoutThreads();
-        return;
-      }
-      if (axis === 'y' && inPlaylist && inFinalRows) {
-        if (over < -36 && flick(over, vy)) setEndPanel(1);
-        else setEndPanel(state.endPanel);
-        layoutThreads();
-        return;
-      }
-      if (axis === 'y' && flick(dy, vy) &&
-          ((state.endPanel === 0 && dy < 0) ||
-           (state.endPanel === 1 && dy > 0))) {
-        setEndPanel(state.endPanel === 0 ? 1 : 0);
-        return;
-      }
-      setEndPanel(state.endPanel);
-      layoutThreads();
-    };
-    document.addEventListener('pointermove', mv, { passive: false });
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', up);
-  });
 
   /* Horizontal swipe (v3.3.1 tabs; v3.3.3 lenses; v3.3.6 lens
      tabs): finger-follow drag (touch + mouse), release past

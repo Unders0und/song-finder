@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.4.3 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.4.4 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -26,7 +26,7 @@ Playlists can be sorted (my order / name / most songs), reordered by hold-and-dr
 my-order mode (never arrows — same for saved playlists, collections
 and their items, folders, and the final playlist), renamed in-app, and filed into folders. Collections hold
 playlists, artists, genres and vibes together. Saved app playlists sit
-at the top and reopen into the journey end. Honest gap: the snapshot has
+at the top and reopen into the final playlist. Honest gap: the snapshot has
 no album names, so Albums is parked until a refresh brings them.
 
 **Navigation** doors: Genre compass, Vibe compass, Floating toward
@@ -150,8 +150,7 @@ release position). On tab change the grid refocuses blur->sharp
 on the grid in the filter's tint (ALL clear/silver); cards
 and especially the **NEW** indicator take the tint too. Buttons
 read **refresh reference** / **refresh recommendations**. Swipe down from ANY reference tab lands
-on the **ALL camera lens** (everything stated combined — same
-pool/context as the final ALL card). A specific filter is strictly
+on the **ALL camera lens** (everything stated combined — full journey context). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference
 tabs, or changing statements, never redeals — only **refresh
 recommendations** refreshes that lens, using current statements.
@@ -162,29 +161,18 @@ library card. Kicking asks why
 (not for this playlist → floats toward its mood / too much of a stated
 vibe or genre / never / just deal another).
 
-**Journey end (final)**: the portal lands on the **PLAYLIST on
-top** first; below it, two stacked magic cards, left-to-right —
-**ALL** front (8, all selected by default, violet; same
-full-journey context as the ALL lens),
-**Reference** behind (exactly the picked reference seeds,
-however many, unselected, amber — never padded with filler
-candidates; no regenerate/replace there, Remove unseeds) — name
-tabs exposed on the right, swipe (touch or mouse) cycles,
-interiors scroll, select all/clear, individual select, tap a row
-to reveal Play/Replace/Remove (Reference: Play/Remove; small
-select indicator, titles get the room), regenerate resets
-ALL to defaults. One magic thread per
-card in its color, front highlighted, behind dimmed by level,
-connected at the card's angle including mid-drag; magic dots
-top-right follow the front card. The cards powering the playlist
-stay **below** it: swipe down (or playlist interior overscroll)
-slides **one continuous sheet** to the cards — the Final header
-peeking under the playlist is the stack panel's own header, no
-duplicated peek and no black gap mid-swipe, magic threads
-running from the cards up into the playlist box throughout.
-Collected selected songs, 8 rows visible at 412x915,
-hold-and-drag reorder, Listen / Save / Export / Copy links, End journey
-above the Final peek; swipe back up returns to the playlist.
+**Journey end (final)**: clean — **PLAYLIST only** (v3.4.4,
+Andrew: no more cards and strings stuff). No magic cards, no
+threads, no dots, no stack swipe, and nothing auto-adds:
+recommendations are harvested into the playlist during the
+journey, so the final is exactly what he collected.
+Hold-and-drag reorder, remove per row, Listen / Save / Export /
+Copy links, End journey. Portal tap returns to the panel he
+left. **Reference songs** live behind a small always-visible
+**Reference · N** button beside both refresh buttons
+(refresh reference and refresh recommendations); it opens a
+seeds sheet listing exactly the picked seeds, where each seed
+toggles in/out of the final playlist (Add all / Remove all).
 **Export is real Spotify playlist creation** (v3.4.3):
 Authorization Code + PKCE in the browser (no secret/backend),
 scopes `playlist-modify-private playlist-modify-public`, Client ID

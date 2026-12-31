@@ -940,3 +940,27 @@ Andrew's on-phone verdict on feel still pending.
   swipe back -> playlist top. Zero errors/overflow. Tests logic
   1,525 + DOM 241 + import 34, 0 failures. Test version inherits
   app.js/styles.css (cache v3.4.1).
+
+## v3.4.4 clean journey end (Andrew, 2026-12-30, shipped)
+
+- Andrew: "We gonna clean the journey end. No more cards and
+  the strings stuff. Reference songs will stay as a small
+  button always visible next to the refresh button (reference
+  refresh and recommendations refresh)."
+- Final = PLAYLIST only: no magic cards, threads, dots, stack
+  swipe, and no auto-selected ALL — recommendations harvest
+  into the playlist during the journey, final shows exactly
+  what was collected. Reorder, per-row remove, Listen / Save /
+  Export / Copy links, End journey. Portal back returns to
+  the panel he left (Recommendations list mode + filter
+  highlighted preserved).
+- Small **Reference · N** button beside refresh reference AND
+  refresh recommendations, always visible there; opens seeds
+  sheet (exactly picked seeds, toggle in/out of playlist,
+  Add all / Remove all, play).
+- Evidence audit/phone-v344 (412x915 + 390x844): Reference · 2
+  beside refresh reference and refresh recommendations, seeds
+  sheet 2 rows toggle 0->1 in playlist, final Playlist · 2
+  (1 seed + 1 harvested, nothing auto-added), no
+  mcard/threads/dots/stack, portal back to Recommendations.
+  Zero errors/overflow. Tests logic 1,541 + DOM 229, 0 failures.

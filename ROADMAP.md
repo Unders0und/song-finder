@@ -30,6 +30,11 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.4.4 (2026-12-30): clean journey end shipped — PLAYLIST
+  only, no magic cards/threads; Reference · N button beside
+  both refresh buttons opens seeds sheet. Andrew phone
+  verdict pending.
+
 - v3.4.3 (2026-12-30): real Spotify playlist export (PKCE) shipped;
   Andrew's first live export verdict pending (needs his Spotify
   app Client ID + redirect URI setup).

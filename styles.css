@@ -1151,3 +1151,51 @@ overflow:hidden;margin-top:7px}
 .exportBar i{display:block;height:100%;background:#1ed760;border-radius:999px;
 transition:width .3s ease}
 .exportOpen{text-decoration:none}
+
+/* ---- v3.4.4 clean journey end (Andrew) ---- */
+/* No magic cards, no threads/strings, no stack swipe: final is
+   the PLAYLIST only, harvested during the journey. Reference
+   seeds sit behind a small always-visible Reference button
+   beside both refresh buttons. */
+.dealRow{display:flex;gap:8px;align-items:stretch;flex:none;
+margin-top:2px;position:relative;z-index:4}
+.dealRow .dealBtn{flex:1;margin:0;min-width:0;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis}
+.refBtn{flex:none;min-height:48px;padding:0 14px;border-radius:999px;
+border:1px solid rgba(255,195,127,.55);background:rgba(255,195,127,.08);
+color:#ffc37f;font-size:13.5px;font-weight:750;white-space:nowrap}
+.refBtn.on{background:rgba(255,195,127,.2);
+box-shadow:0 0 14px rgba(255,195,127,.25)}
+.recLensBody .refBtn{border-color:rgba(255,195,127,.55)}
+.referenceSheet{max-height:92dvh;display:flex;flex-direction:column}
+.seedHead{display:flex;align-items:baseline;justify-content:space-between;
+gap:10px;margin-bottom:6px}
+.seedHead h3{margin:0}
+.seedRows{overflow-y:auto;min-height:0;overscroll-behavior:contain;
+margin:4px 0 8px}
+.seedRow{display:flex;align-items:center;gap:8px;padding:6px 2px;
+border-top:1px solid #1c1c22;min-height:60px;opacity:.62}
+.seedRow.on{opacity:1}
+.seedRow .rowArt{width:44px;height:44px;border-radius:10px;flex:none}
+.seedRow.on .rowArt{box-shadow:0 0 12px rgba(255,195,127,.45)}
+.seedChk{position:relative;width:42px;min-height:48px;flex:none;border:0;
+background:transparent;display:flex;align-items:center;justify-content:center;
+font-size:13px;font-weight:800;color:#111;z-index:1}
+.seedChk::before{content:"";position:absolute;left:50%;top:50%;
+transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;
+border:2px solid #4a4a55;z-index:-1}
+.seedRow.on .seedChk::before{background:#ffc37f;border-color:#ffc37f;
+box-shadow:0 0 10px rgba(255,195,127,.7)}
+#finalWrap{height:calc(100dvh - 88px - env(safe-area-inset-bottom));
+height:calc(100svh - 88px - env(safe-area-inset-bottom));
+display:flex;flex-direction:column;overflow:hidden}
+#finalWrap .playlistBox{flex:1;min-height:0;padding:0 12px 12px;
+margin-bottom:10px;border-color:var(--border2);box-shadow:none}
+.finalHead{height:58px;margin:0 -12px;padding:0 16px;
+border-bottom:1px solid rgba(255,255,255,.08)}
+.finalHead .pill{border-color:var(--border2);color:var(--muted);
+box-shadow:none}
+#finalRows{touch-action:pan-y}
+#finalRows .plRow{opacity:1}
+#finalRows>*{flex:0 0 auto}
+#finalRows .plRow{flex:none;min-height:60px}

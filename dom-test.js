@@ -551,107 +551,52 @@ ok([...document.querySelectorAll('#recSection .card')]
   'lens switch/reference switch does not redeal Genre lens');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS BASED ON',
   'rec header names current lens');
-// ALL == New for you: same set/selection both ways.
+// v3.4.4 clean journey end: no cards/strings; Reference button
+// beside refresh recommendations opens the seeds sheet.
 click('[data-act="recLens"][data-id="journey"]');
-const allIdsBeforeFinal = [...document.querySelectorAll('#recSection .card')]
-  .map(e => e.dataset.id);
-// final via portal: stacked magic cards
+ok(document.querySelector('#recSection .dealRow [data-act="dealRecs"]') &&
+   document.querySelector('#recSection .dealRow [data-act="openReferenceSheet"]'),
+  'Reference button beside refresh recommendations');
+const refBtnText = document.querySelector(
+  '#recSection [data-act="openReferenceSheet"]').textContent.trim();
+ok(/^Reference · \d+$/.test(refBtnText),
+  'Reference button shows seed count: ' + refBtnText);
+click('#recSection [data-act="openReferenceSheet"]');
+ok(document.querySelector('.referenceSheet') &&
+   document.querySelectorAll('.seedRow').length >= 1,
+  'seeds sheet lists picked reference songs only');
+const seedRowsBefore = document.querySelectorAll('.seedRow.on').length;
+click('.seedRow:not(.on) [data-act="seedToggle"]');
+ok(document.querySelectorAll('.seedRow.on').length === seedRowsBefore + 1,
+  'seed toggle adds seed to final playlist');
+click('.referenceSheet [data-act="closeReferenceSheet"]');
+ok(!document.querySelector('.referenceSheet'), 'seeds sheet closes');
+// Reference button beside refresh reference too (Song/Filtered).
+click('[data-act="tab"][data-id="song"]');
+ok(document.querySelector('.snapLayer1 .dealRow [data-act="dealShelf"]') &&
+   document.querySelector('.snapLayer1 .dealRow [data-act="openReferenceSheet"]'),
+  'Reference button beside refresh reference');
+// final via portal: PLAYLIST only, nothing auto-added
 click('.mainNav [data-main="build"]');
-ok([...document.querySelectorAll('.mcard[data-s="new"] .mrow')]
-    .map(e => e.dataset.endRow).join(',') ===
-   allIdsBeforeFinal.slice(0, 8).join(','),
-  'ALL card is the ALL lens set (first 8, same order)');
-ok(document.querySelectorAll('.mcard').length === 2 && !document.querySelector('.mcard[data-s="library"]') && !text().includes('More from your library') && !text().includes('New for you'), 'v3.4.0 two magic cards ALL + Reference');
-ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'new',
-  'ALL front');
-ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8,
-  'ALL card 8 songs');
-ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
-  'ALL all selected by default');
-ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 0,
-  'Reference unselected by default');
-ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 1 &&
-   document.querySelector('.mcard[data-s="reference"] .mhead h3')
-     .textContent.includes('0/1') &&
-   !document.querySelector('.mcard[data-s="reference"] [data-act="endRegen"]'),
-  'v3.3.17 Reference = only picked seed (1 row, no filler, no regenerate)');
-ok(document.querySelector('.mcard[data-pos="1"] .mtab') &&
-   !document.querySelector('.mcard[data-pos="2"]'),
-  'behind card shows name tab');
-ok(document.querySelectorAll('.magicDots i').length === 2 &&
-   document.querySelector('.magicDots i.on'),
-  'magic dots present');
-ok(document.querySelector('#threads') && !document.querySelector('#plThreads') &&
-   document.querySelectorAll('.peekHead').length === 1,
-  'v3.3.14 one thread layer to the single playlist header');
-ok(!document.querySelector('.mcard[data-s="new"] .mrow.hl'),
-  'magic rows: no highlighted row by default (actions hidden)');
-click('.mcard[data-s="new"] .mrow .trowMain');
-ok(document.querySelector('.mcard[data-s="new"] .mrow.hl .mrowActions [data-act="endReplace"]') &&
-   document.querySelector('.mcard[data-s="new"] .mrow.hl .mrowActions [data-act="endRemove"]'),
-  'tap magic row highlights, reveals Play/Replace/Remove');
-click('.mcard[data-s="new"] .mrow.hl .trowMain');
-ok(!document.querySelector('.mcard[data-s="new"] .mrow.hl'),
-  'tap highlighted row again hides actions');
+ok(!document.querySelector('.mcard') && !document.querySelector('#threads') &&
+   !document.querySelector('.magicDots') && !document.querySelector('#stack') &&
+   !document.querySelector('#finalPanels') &&
+   !text().includes('More from your library') &&
+   !text().includes('New for you'),
+  'v3.4.4 final: no magic cards, no threads/dots/stack');
 ok(text().includes('Playlist ·') &&
-   document.getElementById('playlistPanel').compareDocumentPosition(document.getElementById('stackPanel')) & 4 &&
-   document.getElementById('finalPanels').style.transform.includes('translateY(0px)'),
-  'v3.4.1 portal lands PLAYLIST on top, cards below');
-// select toggle + select all/clear
-click('.mcard[data-s="new"] [data-act="endSelect"]');
-ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 7,
-  'individual deselect');
-click('.mcard[data-s="new"] [data-act="endSelectAll"]');
-ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
-  'select all');
-// replace + remove + regenerate
-const firstNewTitle = document.querySelector(
-  '.mcard[data-s="new"] .trowTitle').textContent;
-click('.mcard[data-s="new"] [data-act="endReplace"]');
-ok(document.querySelector('.mcard[data-s="new"] .trowTitle').textContent !==
-   firstNewTitle, 'replace individual');
-click('.mcard[data-s="new"] [data-act="endRemove"]');
-ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 7,
-  'remove individual');
-click('.mcard[data-s="new"] [data-act="endRegen"]');
-ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8 &&
-   document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
-  'regenerate resets ALL to 8 all selected');
-// Reference remove unseeds; empty card stays empty (no filler deal)
-click('.mcard[data-s="reference"] [data-act="endSelect"]');
-ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 1,
-  'reference individual select');
-click('.mcard[data-s="reference"] .mrow .trowMain');
-ok(document.querySelector('.mcard[data-s="reference"] .mrow.hl [data-act="endRemove"]') &&
-   !document.querySelector('.mcard[data-s="reference"] [data-act="endReplace"]'),
-  'reference row reveals Play/Remove only, no Replace');
-click('.mcard[data-s="reference"] [data-act="endRemove"]');
-ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 0 &&
-   document.querySelector('.mcard[data-s="reference"] .mhead h3')
-     .textContent.includes('0/0') &&
-   document.querySelector('.mcard[data-s="reference"] [data-act="endSelectAll"]').disabled,
-  'v3.3.17 reference remove unseeds, card empty 0/0, select-all disabled');
-// cycle via dots
-click('[data-act="endCycle"]');
-ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'reference',
-  'cycle brings Reference front');
-// cards below, then back up to playlist
-click('.stackHint[data-act="endToStack"]');
-ok(document.querySelector('.peekHead').dataset.act === 'endToPlaylist' &&
-   document.querySelectorAll('.peekHead').length === 1 &&
-   !document.querySelector('.peek') && !document.getElementById('plThreads') &&
-   document.querySelector('.stackHint').dataset.act === 'endToPlaylist',
-  'v3.4.1 swipe down to cards below: one continuous sheet, single header, no duplicate peek/gap');
-click('[data-act="endToPlaylist"]');
-ok(document.getElementById('finalPanels').style.transform.includes('translateY(0px)'),
-  'v3.4.1 back up to PLAYLIST on top');
-ok(document.querySelectorAll('#finalRows .plRow').length >= 8,
-  'playlist collects selected');
+   document.querySelectorAll('#finalRows .plRow').length >= 1 &&
+   document.querySelectorAll('#finalRows .plRow').length < 8,
+  'final playlist = harvested + added seeds only, no auto-selected ALL');
 ok(document.querySelector('[data-act="listenFinal"]') &&
    document.querySelector('[data-act="saveInApp"]') &&
    document.querySelector('[data-act="copyLinks"]') &&
-   document.querySelector('#playlistPanel [data-act="endJourney"]'),
-  'Listen/Save/Copy/End journey in playlist');
+   document.querySelector('#finalWrap [data-act="endJourney"]'),
+  'Listen/Save/Copy/End journey in clean final');
+const finalRowsBefore = document.querySelectorAll('#finalRows .plRow').length;
+click('#finalRows [data-act="finalRemove"]');
+ok(document.querySelectorAll('#finalRows .plRow').length ===
+   finalRowsBefore - 1, 'final row remove');
 ok(document.querySelector('[data-act="openExport"]'),
   'v3.4.3 Export button in PLAYLIST');
 click('[data-act="openExport"]');
@@ -677,16 +622,13 @@ ok(!document.querySelector('.exportSheet'), 'export sheet cancels cleanly');
 click('#finalRows [data-act="playSelected"]');
 ok(document.querySelector('.playerSheet iframe'), 'playlist Play opens player');
 click('[data-act="closePlayer"]');
-click('.stackHint[data-act="endToStack"]');
-ok(document.querySelector('.stackHint').dataset.act === 'endToPlaylist',
-  'snap down to cards below playlist');
 ok(!document.querySelector('[data-act="backToJourney"]'),
   'final: no Journey back button (portal returns)');
 click('.mainNav [data-main="build"]');
 ok(document.querySelector('.pillBar'), 'portal in final returns to journey');
 // v3.1.2 Song tab Playlists: tap playlist opens tracklist in journey
 click('[data-act="tab"][data-id="song"]');
-click('.songPill');
+if (!document.querySelector('.seg.wide.unfolded')) click('.songPill');
 click('[data-act="songLayer"][data-id="playlists"]');
 ok(document.querySelector('[data-act="openSongPlaylist"]'),
   'song playlists layer lists playlists');
@@ -747,15 +689,15 @@ click('.snapLayer1 .gridFit .card:not(.picked)');
 ok(document.querySelector('.snapLayer1 .refCard.picked'),
   'tap seeds reference');
 click('.mainNav [data-main="build"]'); /* portal -> final PLAYLIST on top */
-ok(!!document.querySelector('#playlistPanel [data-act="endJourney"]'),
+ok(!!document.querySelector('#finalWrap [data-act="endJourney"]'),
   'end journey button in final PLAYLIST');
-click('#playlistPanel [data-act="endJourney"]');
+click('#finalWrap [data-act="endJourney"]');
 ok(text().includes('End this journey?') &&
    text().includes('Saved playlists, listen-later and fed art stay saved'),
   'end journey confirm names exact scope');
 click('.sheet button[data-act="confirmCancel"]');
-ok(document.querySelector('#playlistPanel'), 'cancel keeps journey (still final)');
-click('#playlistPanel [data-act="endJourney"]');
+ok(document.querySelector('#finalWrap'), 'cancel keeps journey (still final)');
+click('#finalWrap [data-act="endJourney"]');
 click('.sheet button[data-act="confirmYes"]');
 ok(!document.querySelector('.snapLayer1 .refCard.picked'), 'confirm ends: fresh journey');
 ok(text().includes('refresh reference'), 'fresh journey lands on Song tab');
@@ -841,7 +783,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.4.3 · 2026-12-30'), 'v3.4.3 footer');
+ok(document.body.textContent.includes('Active Listening v3.4.4 · 2026-12-30'), 'v3.4.4 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
