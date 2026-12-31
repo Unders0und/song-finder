@@ -698,10 +698,145 @@ function vibeWordKey(word) {
 }
 const COMPASS_WORDS = [...new Set(VIBE_COMPASS.flatMap(([, parents]) =>
   parents.flatMap(([p, flavors]) => [p, ...flavors])))];
+/* Extra vibe words not necessarily in his library (v3.9.1, Andrew,
+   preview-vibes-external/chill): the not-in-library layer for
+   Vibes, same shade as external genres — they surface in groups /
+   proximity / Based on your picks, never in Popular in your
+   library. "chill" was Andrew's explicit add. Display lowercase,
+   like compass flavors; scoring targets like every other word. */
+const VIBE_EXTERNAL_WORDS = ['chill', 'hazy', 'ethereal', 'liminal',
+  'wistful', 'nocturnal', 'brooding', 'eerie', 'blissful', 'tender',
+  'dusty', 'neon', 'hypnotic', 'shimmering'];
+Object.assign(VIBE_BY_NAME, {
+  'Hazy':       { target: [88, 40, 50, 30], genres: ['Dream pop', 'Shoegaze', 'Ambient'], situations: ['Zoning out'] },
+  'Ethereal':   { target: [95, 35, 55, 28], genres: ['Dream pop', 'Ambient', 'Shoegaze'], situations: ['Zoning out'] },
+  'Liminal':    { target: [82, 65, 30, 35], genres: ['Ambient', 'Electronic', 'Trip-hop'], situations: ['Night drive'] },
+  'Wistful':    { target: [78, 60, 35, 38], genres: ['Dream pop', 'Folk', 'Indie rock'], situations: ['Night drive'] },
+  'Nocturnal':  { target: [72, 85, 22, 48], genres: ['Trip-hop', 'Synthwave', 'Post-punk'], situations: ['Night drive'] },
+  'Brooding':   { target: [55, 90, 15, 50], genres: ['Post-punk', 'Goth', 'Trip-hop'], situations: ['Night drive'] },
+  'Eerie':      { target: [65, 92, 12, 42], genres: ['Goth', 'Ambient', 'Trip-hop'], situations: ['Night drive'] },
+  'Blissful':   { target: [72, 10, 95, 65], genres: ['Dream pop', 'Pop', 'Electronic'], situations: ['Shower'] },
+  'Tender':     { target: [82, 25, 68, 32], genres: ['Soul', 'Folk', 'Bossa nova'], situations: ['Zoning out'] },
+  'Dusty':      { target: [68, 45, 48, 38], genres: ['Blues', 'Folk', 'Lo-fi', 'Jazz'], situations: ['Zoning out'] },
+  'Neon':       { target: [55, 60, 70, 78], genres: ['Synthwave', 'Electronic', 'City pop'], situations: ['Night drive'] },
+  'Hypnotic':   { target: [78, 60, 40, 55], genres: ['Electronic', 'Trip-hop', 'Psychedelic'], situations: ['Zoning out'] },
+  'Shimmering': { target: [85, 25, 78, 52], genres: ['Dream pop', 'Jangle pop', 'Electronic'], situations: ['Shower'] },
+});
+const VIBE_WORDS_ALL = [...new Set([...COMPASS_WORDS,
+  ...VIBE_EXTERNAL_WORDS])];
+/* Display form of a vibe word: compass/external spelling wins, so
+   an old 'Dreamy' statement and the 'dreamy' bubble are one word. */
+function vibeDisplayWord(word) {
+  const w = String(word || '').trim();
+  return VIBE_WORDS_ALL.find(x => x.toLowerCase() === w.toLowerCase()) || w;
+}
+/* Vibe groups as one row per dimension (v3.9.1 preview): parents
+   in-row with their flavors, external words woven in shaded. */
+const VIBE_GROUP_ROWS = [
+  ['Mood', ['Dark', 'spooky', 'melancholy', 'lonely', 'mysterious',
+    'goth', 'brooding', 'eerie', 'wistful', 'Bright', 'sunny',
+    'playful', 'silly', 'euphoric', 'blissful']],
+  ['Energy', ['Calm', 'chill', 'relaxing', 'cozy', 'dreamy', 'mellow',
+    'sleepy', 'laid-back', 'hazy', 'ethereal', 'Energetic', 'groovy',
+    'upbeat', 'driving', 'hypnotic']],
+  ['Weight / texture', ['Soft', 'dreamy', 'cozy', 'tender', 'Heavy',
+    'raw', 'angry', 'weird', 'dusty']],
+  ['Temperature', ['Warm', 'romantic', 'nostalgic', 'cozy', 'sunny',
+    'tender', 'dusty', 'Cool', 'Cold', 'distant', 'nocturnal', 'neon']],
+  ['Aesthetic', ['cyberpunk', 'goth', 'oneiric', 'zef', 'weird',
+    'liminal', 'ethereal', 'hypnotic', 'neon', 'shimmering']],
+  ['Situations', ['shower', 'night', 'midnight', 'rainy', 'hot days',
+    'nocturnal']],
+];
+/* Curated vibe neighbors for proximity (v3.9.1): tapping a bubble
+   brings its close words beside it in the tapped region only,
+   external words included — dreamy brings chill/hazy/ethereal,
+   chill keeps expanding. Compass family + target distance fill
+   any word not listed. */
+const VIBE_NEIGHBORS = {
+  'dreamy': ['chill', 'hazy', 'ethereal', 'liminal', 'cozy', 'mellow', 'sleepy', 'oneiric'],
+  'chill': ['mellow', 'laid-back', 'cozy', 'hazy', 'ethereal', 'liminal', 'relaxing', 'dreamy'],
+  'hazy': ['wistful', 'nocturnal', 'shimmering', 'dreamy', 'ethereal', 'liminal', 'chill'],
+  'ethereal': ['dreamy', 'hazy', 'oneiric', 'liminal', 'shimmering', 'blissful'],
+  'liminal': ['ethereal', 'hazy', 'nocturnal', 'oneiric', 'hypnotic', 'eerie'],
+  'cozy': ['Warm', 'romantic', 'nostalgic', 'chill', 'mellow', 'tender', 'relaxing'],
+  'mellow': ['chill', 'laid-back', 'cozy', 'Warm', 'dusty', 'relaxing'],
+  'sleepy': ['dreamy', 'Calm', 'relaxing', 'hazy', 'oneiric'],
+  'laid-back': ['chill', 'mellow', 'sunny', 'groovy', 'dusty'],
+  'relaxing': ['Calm', 'chill', 'cozy', 'mellow', 'sleepy'],
+  'Calm': ['relaxing', 'chill', 'cozy', 'sleepy', 'Soft'],
+  'oneiric': ['dreamy', 'ethereal', 'liminal', 'hazy', 'mysterious'],
+  'wistful': ['melancholy', 'nostalgic', 'hazy', 'lonely', 'dreamy'],
+  'nocturnal': ['midnight', 'night', 'liminal', 'neon', 'mysterious', 'hazy'],
+  'brooding': ['Dark', 'goth', 'eerie', 'melancholy', 'mysterious'],
+  'eerie': ['spooky', 'brooding', 'goth', 'liminal', 'mysterious'],
+  'blissful': ['euphoric', 'Bright', 'ethereal', 'sunny', 'shimmering'],
+  'tender': ['romantic', 'Warm', 'cozy', 'Soft', 'wistful'],
+  'dusty': ['nostalgic', 'mellow', 'Warm', 'laid-back', 'wistful'],
+  'neon': ['cyberpunk', 'nocturnal', 'driving', 'hypnotic', 'Cool'],
+  'hypnotic': ['liminal', 'ethereal', 'neon', 'driving', 'oneiric'],
+  'shimmering': ['ethereal', 'blissful', 'dreamy', 'hazy', 'Bright'],
+  'Dark': ['spooky', 'brooding', 'goth', 'melancholy', 'eerie'],
+  'Bright': ['sunny', 'blissful', 'playful', 'euphoric', 'shimmering'],
+  'Warm': ['romantic', 'nostalgic', 'cozy', 'tender', 'sunny'],
+  'Cool': ['neon', 'distant', 'driving', 'mysterious'],
+  'Cold': ['distant', 'nocturnal', 'eerie', 'lonely'],
+  'goth': ['brooding', 'eerie', 'Dark', 'spooky', 'nocturnal'],
+  'cyberpunk': ['neon', 'hypnotic', 'driving', 'nocturnal'],
+  'weird': ['liminal', 'hypnotic', 'eerie', 'zef'],
+  'groovy': ['upbeat', 'driving', 'laid-back', 'sunny'],
+  'driving': ['neon', 'hypnotic', 'groovy', 'nocturnal', 'upbeat'],
+  'nostalgic': ['wistful', 'dusty', 'Warm', 'romantic', 'melancholy'],
+  'melancholy': ['wistful', 'lonely', 'brooding', 'rainy', 'dreamy'],
+  'romantic': ['tender', 'Warm', 'cozy', 'nostalgic', 'blissful'],
+  'euphoric': ['blissful', 'Bright', 'upbeat', 'shimmering'],
+  'sunny': ['Bright', 'blissful', 'playful', 'laid-back', 'Warm'],
+  'mysterious': ['eerie', 'liminal', 'nocturnal', 'Dark', 'oneiric'],
+  'lonely': ['melancholy', 'wistful', 'distant', 'rainy'],
+  'spooky': ['eerie', 'Dark', 'goth', 'brooding'],
+  'playful': ['silly', 'sunny', 'upbeat', 'blissful'],
+  'silly': ['playful', 'upbeat', 'Bright'],
+  'upbeat': ['groovy', 'playful', 'euphoric', 'driving'],
+  'Energetic': ['upbeat', 'groovy', 'driving', 'raw'],
+  'raw': ['Heavy', 'angry', 'weird', 'driving'],
+  'angry': ['Heavy', 'raw', 'brooding'],
+  'Heavy': ['raw', 'angry', 'brooding', 'Dark'],
+  'Soft': ['dreamy', 'cozy', 'tender', 'Calm', 'ethereal'],
+  'distant': ['Cold', 'lonely', 'liminal', 'nocturnal'],
+  'zef': ['weird', 'neon', 'raw'],
+  'shower': ['sunny', 'playful', 'groovy', 'Bright'],
+  'night': ['nocturnal', 'midnight', 'mysterious', 'Dark'],
+  'midnight': ['nocturnal', 'night', 'liminal', 'eerie'],
+  'rainy': ['melancholy', 'cozy', 'wistful', 'dreamy'],
+  'hot days': ['sunny', 'laid-back', 'groovy', 'Warm'],
+};
+function similarVibes(word, limit) {
+  const display = vibeDisplayWord(word);
+  const out = [...(VIBE_NEIGHBORS[display] || [])];
+  if (out.length < (limit || 4)) {
+    /* Compass family first, then closest scoring targets. */
+    VIBE_COMPASS.forEach(([, parents]) => parents.forEach(([p, flavors]) => {
+      const family = [p, ...flavors];
+      if (family.includes(display))
+        family.forEach(w => { if (!out.includes(w)) out.push(w); });
+    }));
+    const def = VIBE_BY_NAME[vibeWordKey(display)];
+    if (def && Array.isArray(def.target)) {
+      VIBE_WORDS_ALL
+        .filter(w => w !== display && !out.includes(w))
+        .map(w => ({ w, d: vibeDist(def.target,
+          (VIBE_BY_NAME[vibeWordKey(w)] || {}).target || [50, 50, 50, 50]) }))
+        .sort((a, b) => a.d - b.d)
+        .forEach(x => out.push(x.w));
+    }
+  }
+  return out.filter(w => w !== display).slice(0, limit || 4);
+}
 /* Lowercase word -> canonical scoring key, for name parsing. */
 const NAME_WORD_MAP = {};
 COMPASS_WORDS.forEach(w => { NAME_WORD_MAP[w.toLowerCase()] = vibeWordKey(w); });
 VIBES.forEach(w => { NAME_WORD_MAP[w.toLowerCase()] = w; });
+VIBE_EXTERNAL_WORDS.forEach(w => { NAME_WORD_MAP[w] = vibeWordKey(w); });
 Object.assign(NAME_WORD_MAP, {
   'rain': 'Rainy', 'shower': 'Shower', 'midnight': 'Midnight', 'night': 'Night',
   'dream': 'Dreamy', 'dark': 'Dark', 'sun': 'Sunny', 'summer': 'Sunny',
@@ -2235,12 +2370,14 @@ function basedOnPicks(pickTracks, catalog) {
     .map(([k]) => k).slice(0, 8);
   /* Vibes: average match across picks; recommended = compass
      neighbors (same dimension parent/flavors) of the matching. */
-  const vibeAvg = COMPASS_WORDS.map(w => {
+  const vibeAvg = VIBE_WORDS_ALL.map(w => {
     const key = vibeWordKey(w);
     return { word: w, score: picks.reduce((sum, t) =>
       sum + vibeMatch(t, key), 0) / picks.length };
   }).sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
-  const vibeMatching = vibeAvg.slice(0, 6).map(x => x.word);
+  const vibeMatching = vibeAvg
+    .filter(x => COMPASS_WORDS.includes(x.word)).slice(0, 6)
+    .map(x => x.word);
   const vibeRec = [];
   VIBE_COMPASS.forEach(([, parents]) => parents.forEach(([parent, flavors]) => {
     const family = [parent, ...flavors];
@@ -2250,9 +2387,16 @@ function basedOnPicks(pickTracks, catalog) {
           vibeRec.push(w);
       });
   }));
+  /* External extra words ride in as recommended (v3.9.1): picks
+     that read dreamy recommend chill/hazy/nocturnal shaded, the
+     same not-in-library layer as darkwave beside goth. */
+  vibeMatching.forEach(w => similarVibes(w, 6).forEach(sim => {
+    if (!vibeMatching.includes(sim) && !vibeRec.includes(sim))
+      vibeRec.push(sim);
+  }));
   const vibeRecommended = vibeRec
     .sort((a, b) => (vibeAvg.find(x => x.word === b) || {}).score -
-      (vibeAvg.find(x => x.word === a) || {}).score).slice(0, 6);
+      (vibeAvg.find(x => x.word === a) || {}).score).slice(0, 8);
   /* Region/Era */
   const languageMatching = count(picks, t => effectiveLang(t))
     .filter(l => LANGUAGES.includes(l));
@@ -2323,11 +2467,11 @@ function basedOnPicks(pickTracks, catalog) {
    not in his library in a different shade (violet-gray, same as
    external genre bubbles). YES still wins the fill. */
 function vibeCatalog(tracks) {
-  const byWord = new Map(COMPASS_WORDS.map(w => [w,
+  const byWord = new Map(VIBE_WORDS_ALL.map(w => [w,
     { word: w, library: 0, liked: 0, candidate: 0, external: false }]));
   (tracks || []).forEach(t => {
     const lib = isLibraryTrack(t);
-    COMPASS_WORDS.forEach(w => {
+    VIBE_WORDS_ALL.forEach(w => {
       /* Strong match only: vibeMatch is continuous, so a word is
          "in his library" when real library tracks sit right on it. */
       if (vibeMatch(t, vibeWordKey(w)) < 95) return;
@@ -2337,8 +2481,13 @@ function vibeCatalog(tracks) {
     });
   });
   const all = [...byWord.values()];
-  all.forEach(e => { e.external = e.library < 3; });
-  const popularLibrary = all.filter(e => e.library > 0)
+  /* External extra words are always shaded (v3.9.1), chill
+     included, however strongly library tracks match them;
+     Popular in your library stays pure library. */
+  all.forEach(e => { e.external = e.library < 3 ||
+    VIBE_EXTERNAL_WORDS.includes(e.word); });
+  const popularLibrary = all.filter(e => e.library > 0 &&
+      !VIBE_EXTERNAL_WORDS.includes(e.word))
     .sort((a, b) => b.library - a.library || b.liked - a.liked ||
       a.word.localeCompare(b.word)).slice(0, 10).map(e => e.word);
   return { all, byWord, popularLibrary };
@@ -2464,6 +2613,8 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, genreKey, trackGenreKeys, genreGroupOf,
     genreCatalog, similarGenres, genreMatchScore, genreFencedOut,
     basedOnPicks, vibeCatalog, regionCatalog, nameCatalog,
+    VIBE_EXTERNAL_WORDS, VIBE_WORDS_ALL, VIBE_GROUP_ROWS,
+    VIBE_NEIGHBORS, similarVibes, vibeDisplayWord,
     GENRE_NEIGHBORS, SPOTIFY_GENRE_UNIVERSE,
     GENRE_GROUP_ORDER, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
@@ -2586,7 +2737,8 @@ if (typeof document !== 'undefined') {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', genreSearchOpen: false,
-    genreProximity: [], regionQuery: '', openPlaylist: null, showCount: 80,
+    genreProximity: [], vibeProximity: [], regionQuery: '',
+    openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     lensBorn: '',
     knownLensKeys: [], addedModal: '', kickSheet: null, lastPickId: '',
@@ -4406,34 +4558,81 @@ if (typeof document !== 'undefined') {
     }
     return tabCatalogCache;
   }
+  function vibeBubble(word, opts) {
+    const { near, nearTo, region, recommended } = opts || {};
+    const name = vibeDisplayWord(word);
+    const vibes = J().vibes || {};
+    const st = vibes[name] || vibes[Object.keys(vibes)
+      .find(k => vibeDisplayWord(k) === name)];
+    const entry = tabCatalogsNow().vibes.byWord.get(name);
+    const external = !!(entry && entry.external);
+    const rec = (near || recommended) && !st;
+    const longest = Math.max(...name.split(/[\s-]/).map(w => w.length), 1);
+    const fs = Math.min(11.5, (66 - 14) / (longest * 0.58));
+    return `<button class="genreBubble vibeBubble${near || recommended ? ' near' : ''}${external ? ' external' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
+      data-hold="vibe" data-word="${esc(name)}" data-region="${esc(region || '')}"${nearTo ? ` data-near-to="${esc(nearTo)}"` : ''}${rec ? ' data-recommended="1"' : ''} aria-pressed="${st === 'yes'}"
+      aria-label="${esc(name)}${external ? ', not in your library' : ''}${nearTo ? ', close to ' + esc(nearTo) : rec ? ', recommended from your picks' : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}"
+      style="font-size:${fs.toFixed(1)}px"><span>${esc(name)}</span></button>`;
+  }
   function vibesTabParts() {
-    /* Based on your picks, Popular in your library, then vibe
-       groups (v3.8.1, Andrew — mirroring Genre). Words with
-       almost no strong matches in his library are shaded
-       not-in-library; YES still wins the fill. */
+    /* Vibes screen (v3.9.1, Andrew, preview-vibes-screen /
+       external / chill): same language as Genre — Based on your
+       picks, Popular in your library, then vibe groups, same-size
+       neutral circles, YES violet, NO struck, recommended dashed
+       violet ring, external extra words (chill, hazy, ethereal,
+       liminal…) shaded not-in-library. Proximity local to the
+       tapped region and keeps expanding from recommended bubbles;
+       distant groups get no insertion (YES fill syncs everywhere:
+       same statement, two doors). */
     const catalog = tabCatalogsNow().vibes;
-    const ext = w => !!(catalog.byWord.get(w) &&
-      catalog.byWord.get(w).external);
-    const vibeChip = (w, opts) => chip(w, J().vibes, 'vibe',
-      { ...(opts || {}), external: ext(w) });
+    const yes = statedWords(J().vibes, 'yes').map(vibeDisplayWord);
+    const arrangedRow = (names, region, recSet) => {
+      const anchors = (state.vibeProximity || [])
+        .filter(e => e.region === region && yes.includes(e.anchor))
+        .map(e => e.anchor);
+      if (!anchors.length)
+        return `<div class="bubbleRow">${names
+          .map(n => vibeBubble(n, { region,
+            recommended: !!(recSet && recSet.has(n)) })).join('')}</div>`;
+      const inRow = new Set(names);
+      const moved = new Set();
+      anchors.forEach(a => similarVibes(a, 6).forEach(sim => {
+        if (inRow.has(sim) && sim !== a && !anchors.includes(sim))
+          moved.add(sim);
+      }));
+      const emitted = new Set();
+      const out = [];
+      const emit = (name, opts) => {
+        if (emitted.has(name)) return;
+        emitted.add(name);
+        out.push(vibeBubble(name, { ...opts, region,
+          recommended: !!(recSet && recSet.has(name)) }));
+        if (!anchors.includes(name)) return;
+        similarVibes(name, 6).forEach(sim => {
+          if (sim !== name && !emitted.has(sim))
+            emit(sim, { near: true, nearTo: name });
+        });
+      };
+      names.forEach(name => { if (!moved.has(name)) emit(name); });
+      anchors.forEach(a => emit(a));
+      return `<div class="bubbleRow">${out.join('')}</div>`;
+    };
     const based = basedNow();
-    const basedHtml = based ? `<div class="basedSec">${basedHead()}
-        <div class="chipRow">${based.vibes.matching
-          .map(w => vibeChip(w)).join('')}${based.vibes.recommended
-          .map(w => vibeChip(w, { recommended: true })).join('')}</div></div>` : '';
-    const popularHtml = `<div class="popularSec">${popularHead()}
-        <div class="chipRow">${catalog.popularLibrary
-          .map(w => vibeChip(w)).join('')}</div></div>`;
+    const basedNames = based ? [...based.vibes.matching,
+      ...based.vibes.recommended] : [];
+    const groupsHtml = VIBE_GROUP_ROWS.map(([dim, words]) =>
+      `<div class="genreGroup"><h4 class="genreGroupHead">${esc(dim.toUpperCase())}</h4>
+        ${arrangedRow(words, 'group:' + dim)}</div>`).join('');
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
-      main: basedHtml + popularHtml +
-        `<h3 class="sec dimSec branchHead"><span>Vibe groups</span></h3>` +
-        VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
-        ${parents.map(([p, flavors]) => `<div class="chipRow">
-          ${vibeChip(p)}
-          ${[...flavors].sort((a, b) => ext(a) - ext(b))
-            .map(f => vibeChip(f)).join('')}
-        </div>`).join('')}`).join('') };
+      main: `${based ? `<div class="genreSec basedSec">${basedHead()}
+          ${arrangedRow(basedNames, 'picks',
+            new Set(based.vibes.recommended))}</div>` : ''}
+        <div class="genreSec popularSec">${popularHead()}
+          ${arrangedRow(catalog.popularLibrary, 'popular')}</div>
+        <div class="genreSec"><h3 class="sec dimSec branchHead"><span>Vibe groups</span></h3>
+          ${groupsHtml}</div>
+        <p class="genreHint">tap YES · hold NO · shaded = not in your library</p>` };
   }
   function genreBubble(name, opts) {
     const { near, nearTo, region, recommended } = opts || {};
@@ -6201,6 +6400,7 @@ if (typeof document !== 'undefined') {
         Object.assign(state, { journeyOpen: true, view: { kind: 'journey' },
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', genreSearchOpen: false, genreProximity: [],
+          vibeProximity: [],
           regionQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
           addedModal: '', kickSheet: null,
@@ -6689,7 +6889,31 @@ if (typeof document !== 'undefined') {
     if (ev.target.closest('[data-act="selectCard"]')) ev.preventDefault();
   });
   function applyExclusive(kind, word, action, el) {
-    if (kind === 'vibe') J().vibes = toggleExclusive(J().vibes, word, action);
+    if (kind === 'vibe') {
+      /* Canonical display keys (v3.9.1), same lesson as genres:
+         an old 'Dreamy' statement must not hide behind the
+         'dreamy' bubble, and a recommended bubble that does not
+         look YES becomes YES, never untaps. Proximity local to
+         the tapped region; un-YES / NO retracts that anchor. */
+      const canon = {};
+      Object.entries(J().vibes || {}).forEach(([k, v]) => {
+        canon[vibeDisplayWord(k)] = v;
+      });
+      const key = vibeDisplayWord(word);
+      if (action === 'tap' && el && el.dataset &&
+          el.dataset.recommended && canon[key] === 'yes' &&
+          !el.classList.contains('yes')) {
+        J().vibes = canon;
+      } else {
+        J().vibes = toggleExclusive(canon, key, action);
+      }
+      word = key;
+      const region = (el && el.dataset && el.dataset.region) || 'popular';
+      state.vibeProximity = (state.vibeProximity || [])
+        .filter(e => !(e.region === region && e.anchor === word));
+      if (J().vibes[word] === 'yes')
+        state.vibeProximity.push({ region, anchor: word });
+    }
     else if (kind === 'country') {
       J().countries = toggleExclusive(
         statementMap(J(), 'countries', 'country'), word, action);

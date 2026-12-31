@@ -1312,6 +1312,33 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      vCat.byWord.get('euphoric').external === true &&
      vCat.byWord.get('euphoric').candidate >= 3,
     'v3.8.1 vibe catalog: Popular in your library, euphoric not-in-library');
+  /* v3.9.1 Vibes screen: external extra words incl. chill shaded,
+     never in Popular; proximity neighbors keep expanding. */
+  ok(app.VIBE_EXTERNAL_WORDS.includes('chill') &&
+     app.VIBE_EXTERNAL_WORDS.includes('hazy') &&
+     app.VIBE_EXTERNAL_WORDS.includes('liminal') &&
+     vCat.byWord.get('chill').external === true &&
+     vCat.byWord.get('hazy').external === true &&
+     !vCat.popularLibrary.includes('chill') &&
+     app.VIBE_GROUP_ROWS.some(([dim, words]) =>
+       dim === 'Energy' && words.includes('chill') &&
+       words.includes('hazy') && words.includes('ethereal')) &&
+     app.similarVibes('dreamy', 6).includes('chill') &&
+     app.similarVibes('dreamy', 6).includes('hazy') &&
+     app.similarVibes('chill', 6).includes('mellow') &&
+     app.similarVibes('hazy', 6).includes('shimmering') &&
+     app.vibeDisplayWord('Dreamy') === 'dreamy' &&
+     app.vibeDisplayWord('CHILL') === 'chill' &&
+     app.vibeMatch(vTracks[0], 'Chill') > 0,
+    'v3.9.1 external vibes incl chill shaded, proximity neighbors');
+  const dreamyPick = { id: 'dp1', title: 'D', artist: 'A', saved: true,
+    library: true, genres: ['Dream pop'], lang: 'English',
+    vibe: [92, 45, 45, 35], situations: ['Shower'] };
+  const basedDreamy = app.basedOnPicks([dreamyPick], gCat);
+  ok(basedDreamy.vibes.recommended.includes('chill') ||
+     basedDreamy.vibes.recommended.includes('hazy'),
+    'v3.9.1 Based vibes recommend external chill/hazy: ' +
+    basedDreamy.vibes.recommended.join(','));
   const rTracks = [];
   for (let i = 0; i < 3; i++) rTracks.push({ id: 'rl' + i, title: 'R' + i,
     artist: 'A', saved: true, library: true, genres: ['Japanese indie'],

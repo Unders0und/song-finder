@@ -1097,3 +1097,12 @@ tabs, and the not-in-library layer shaded there too. Vibes,
 Region/Era and Name now mirror Genre: Based on your picks,
 Popular in your library, then groups/options mainly from his
 library with not-in-library options in the violet-gray shade.
+
+## 2026-12-31 — Vibes screen shipped v3.9.1
+Andrew picked Vibes from the roadmap, confirmed the Genre
+language for it, then: extra recommendations not necessarily in
+the library, and "also add chill". Shipped: Based on your picks /
+Popular in your library / Vibe groups as same-size neutral
+circles, proximity local to the tapped region and expanding from
+recommended bubbles, external words (chill, hazy, ethereal,
+liminal…) shaded not-in-library.

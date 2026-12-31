@@ -194,3 +194,6 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   Name mirror Genre — Based on your picks, Popular in your
   library, groups/options mainly library with not-in-library
   options shaded violet-gray. Andrew verdict pending.
+- Vibes screen (v3.9.1): Based/Popular/groups same-size neutral
+  circles, proximity local, external extra words incl. chill
+  shaded. Andrew verdict pending.

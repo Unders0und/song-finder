@@ -539,3 +539,18 @@ refresh buttons and beside End journey). Its modal has
 Reference / Added tabs and opens on the context tab; rows toggle
 in/out of the playlist and ✕ removes a song from the
 Reference/Added list entirely.
+
+## v3.9.1 — Vibes screen (2026-12-31)
+
+Vibes in the same language as Genre (confirmed previews
+preview-vibes-screen / external / chill): Based on your picks,
+Popular in your library, then Vibe groups — same-size 66px
+neutral circles, YES violet, NO struck, recommended dashed
+violet ring. Extra vibe words not necessarily in his library
+(chill — Andrew's add — hazy, ethereal, liminal, wistful,
+nocturnal, brooding, eerie, blissful, tender, dusty, neon,
+hypnotic, shimmering) are shaded not-in-library in groups /
+proximity / Based recommendations, never in Popular. Proximity
+is local to the tapped region and keeps expanding from
+recommended bubbles (dreamy → chill/hazy beside it; tap chill →
+mellow/laid-back/cozy/hazy/ethereal/liminal).

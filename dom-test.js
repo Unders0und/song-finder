@@ -458,7 +458,7 @@ ok(document.body.dataset.journeyTab === 'vibes' &&
 ok(!text().includes('Tap for YES'), 'descriptive vibes text cleaned');
 ok(document.querySelector('.basedSec') &&
    document.querySelector('.basedSec').textContent.includes('Based on your picks') &&
-   document.querySelector('.basedSec .chip'),
+   document.querySelector('.basedSec .vibeBubble'),
   'v3.8.0 Vibes Based on your picks on top');
 assertRecsNew('vibes tab');
 const dark = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
@@ -548,12 +548,37 @@ click('[data-act="tab"][data-id="vibes"]');
 ok([...document.querySelectorAll('.tabPanel .branchHead span')]
      .map(e => e.textContent).join('/') ===
      'Based on your picks/Popular in your library/Vibe groups' &&
-   document.querySelector('.popularSec .chip[data-hold="vibe"]') &&
-   document.querySelector('.chip.external[data-hold="vibe"]') &&
-   css.includes('.chip.external{background:#262233'),
-  'v3.8.1 Vibes: Based + Popular in your library + groups, external shade: ' +
-  [...document.querySelectorAll('.chip.external[data-hold="vibe"]')]
+   document.querySelector('.popularSec .vibeBubble[data-hold="vibe"]') &&
+   document.querySelector('.vibeBubble.external[data-word="chill"]') &&
+   document.querySelector('.vibeBubble.external[data-word="hazy"]') &&
+   !document.querySelector('.popularSec [data-word="chill"]') &&
+   ![...document.querySelectorAll('.vibeBubble')].some(e =>
+     /\bsmall\b/.test(e.className)) &&
+   css.includes('.vibeBubble.yes{background:#6d4bb0'),
+  'v3.9.1 Vibes: Based + Popular + groups same-size circles, ' +
+  'external chill/hazy shaded, Popular pure library: ' +
+  [...document.querySelectorAll('.vibeBubble.external')]
     .map(e => e.dataset.word).join(','));
+/* Proximity local: tap dreamy in Energy, chill/hazy appear beside
+   it there only; tap recommended chill, expands again there. */
+const energyRow = () => [...document.querySelectorAll('.genreGroup')]
+  .find(g => g.querySelector('.genreGroupHead').textContent === 'ENERGY');
+const moodRow = () => [...document.querySelectorAll('.genreGroup')]
+  .find(g => g.querySelector('.genreGroupHead').textContent === 'MOOD');
+const moodNearBefore = moodRow().querySelectorAll('.near').length;
+energyRow().querySelector('[data-word="dreamy"]')
+  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+ok(energyRow().querySelector('[data-word="dreamy"]').classList.contains('yes') &&
+   energyRow().querySelector('[data-word="chill"].near') &&
+   energyRow().querySelector('[data-word="hazy"].near') &&
+   moodRow().querySelectorAll('.near').length === moodNearBefore,
+  'v3.9.1 proximity: dreamy brings chill/hazy beside it in Energy only');
+energyRow().querySelector('[data-word="chill"]')
+  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+ok(energyRow().querySelector('[data-word="chill"]').classList.contains('yes') &&
+   energyRow().querySelector('[data-word="mellow"].near') &&
+   energyRow().querySelector('[data-word="liminal"].near'),
+  'v3.9.1 proximity keeps expanding from recommended chill');
 // genre tab: bubbles, popular sections, groups (v3.7.0)
 click('[data-act="tab"][data-id="genre"]');
 ok(text().includes('Based on your picks') &&
@@ -1023,7 +1048,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.9.0 · 2026-12-31'), 'v3.9.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.9.1 · 2026-12-31'), 'v3.9.1 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

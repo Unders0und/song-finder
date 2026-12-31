@@ -1,0 +1,56 @@
+{
+  "412opening": {
+    "heads": [
+      "Based on your picks",
+      "Popular in your library",
+      "Vibe groups"
+    ],
+    "bubbles": 91,
+    "sizes": [
+      66
+    ],
+    "chillExternal": true,
+    "hazyExternal": true,
+    "popularChill": false,
+    "overflow": 0
+  },
+  "412tapDreamy": {
+    "dreamyYes": true,
+    "chillNear": true,
+    "hazyNear": true,
+    "moodNear": 0
+  },
+  "412tapChill": {
+    "chillYes": true,
+    "mellowNear": true,
+    "liminalNear": true
+  },
+  "412errors": [],
+  "390opening": {
+    "heads": [
+      "Based on your picks",
+      "Popular in your library",
+      "Vibe groups"
+    ],
+    "bubbles": 91,
+    "sizes": [
+      66
+    ],
+    "chillExternal": true,
+    "hazyExternal": true,
+    "popularChill": false,
+    "overflow": 0
+  },
+  "390tapDreamy": {
+    "dreamyYes": true,
+    "chillNear": true,
+    "hazyNear": true,
+    "moodNear": 0
+  },
+  "390tapChill": {
+    "chillYes": true,
+    "mellowNear": true,
+    "liminalNear": true
+  },
+  "390errors": []
+}

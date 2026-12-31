@@ -1372,6 +1372,16 @@ font-size:14.5px;font-weight:750}
 .seedRemove{color:#ff8a8a}
 .kickWrap{z-index:58}
 .kickSheet{max-height:92dvh}
+
+/* ---- v3.9.1 Vibes screen (Andrew, preview-vibes-screen /
+   external / chill): same-size neutral circles as Genre, YES
+   violet, recommended dashed violet ring, external extra words
+   (chill, hazy, ethereal, liminal…) violet-gray shade. ---- */
+.vibeBubble.near{border:1.5px dashed #9a7bd0;color:#e2d4ff}
+.vibeBubble.yes{background:#6d4bb0;color:#f3edff;border:1px solid #6d4bb0}
+.vibeBubble.external.near{border:1.5px dashed #9a7bd0;color:#e2d4ff}
+.vibeBubble.external.yes{background:#6d4bb0;color:#f3edff;
+  border:1px solid #6d4bb0}
 .kickLabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
 color:var(--muted);margin:2px 0 12px}
 .kickSong{display:flex;gap:14px;align-items:center;margin-bottom:14px}
