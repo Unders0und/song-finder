@@ -30,6 +30,10 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.4.5 (2026-12-30): Reference · N moved LEFT of refresh
+  reference; Added · N LEFT of refresh recommendations shows
+  recommendations added so far (sheet toggle/remove/re-add).
+  Andrew phone verdict pending.
 - v3.4.4 (2026-12-30): clean journey end shipped — PLAYLIST
   only, no magic cards/threads; Reference · N button beside
   both refresh buttons opens seeds sheet. Andrew phone

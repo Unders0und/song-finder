@@ -964,3 +964,24 @@ Andrew's on-phone verdict on feel still pending.
   (1 seed + 1 harvested, nothing auto-added), no
   mcard/threads/dots/stack, portal back to Recommendations.
   Zero errors/overflow. Tests logic 1,541 + DOM 229, 0 failures.
+
+## v3.4.5 Reference left + Added recommendations (Andrew, 2026-12-30, shipped)
+
+- Andrew: "Reference to the left of the refresh. And on
+  recommendations it shows which recommendations I added so
+  far."
+- **Reference · N** sits LEFT of refresh reference (seeds sheet
+  unchanged: exactly picked seeds, toggle/Add all/Remove all).
+- Recommendations instead carries **Added · N** LEFT of refresh
+  recommendations: count currently in playlist; sheet lists
+  every recommendation harvested this journey (remembered in
+  `journey.addedRecIds`, saved with saved playlists), each
+  toggling in/out — toggled-out rows stay unchecked/re-addable,
+  Add all / Remove all, play. Kicking forgets a song from the
+  Added list. Clean PLAYLIST-only final unchanged.
+- Evidence audit/phone-v345 (412x915 + 390x844): Reference · 2
+  x16 w116 left of refresh reference x140; Added · 2 x16 w92
+  left of refresh recommendations x116; Added sheet 2 rows
+  toggle 2->1->2 (rows stay 2); seeds sheet 2 rows; final
+  Playlist · 2, no cards/threads. Zero errors/overflow.
+  Tests logic 1,541 + DOM 234, 0 failures.

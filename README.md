@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.4.4 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.4.5 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -168,11 +168,15 @@ recommendations are harvested into the playlist during the
 journey, so the final is exactly what he collected.
 Hold-and-drag reorder, remove per row, Listen / Save / Export /
 Copy links, End journey. Portal tap returns to the panel he
-left. **Reference songs** live behind a small always-visible
-**Reference · N** button beside both refresh buttons
-(refresh reference and refresh recommendations); it opens a
-seeds sheet listing exactly the picked seeds, where each seed
-toggles in/out of the final playlist (Add all / Remove all).
+left. **Reference songs** live behind a small **Reference · N**
+button to the **left of refresh reference**; it opens a seeds
+sheet listing exactly the picked seeds, where each seed toggles
+in/out of the final playlist (Add all / Remove all). On
+Recommendations, an **Added · N** button to the **left of
+refresh recommendations** shows the recommendations added so
+far; its sheet lists every harvested recommendation, each
+toggling in/out of the playlist (a toggled-out row stays,
+unchecked and re-addable; Add all / Remove all).
 **Export is real Spotify playlist creation** (v3.4.3):
 Authorization Code + PKCE in the browser (no secret/backend),
 scopes `playlist-modify-private playlist-modify-public`, Client ID

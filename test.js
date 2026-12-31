@@ -463,7 +463,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('cardLike') && appSrc.includes('openReferenceSheet') &&
      appSrc.includes('seedToggle') && appSrc.includes('finalRemove') &&
      !appSrc.includes('magicCard') && !appSrc.includes('endSections'),
-    'v3.4.4 card actions + reference sheet; magic cards gone');
+    'v3.4.5 card actions + reference/added sheets; magic cards gone');
   ok(app.spotifyEmbedUrl('abc', true).includes('autoplay=1'),
     'next/prev embed carries autoplay=1');
   ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
@@ -765,8 +765,14 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes("dealRowHtml('dealShelf', 'refresh reference')") &&
      appSrc.includes("dealRowHtml('dealRecs', 'refresh recommendations')") &&
      appSrc.includes('referenceButtonHtml') &&
-     appSrc.includes('referenceSheetHtml'),
-    'v3.4.4 clean end: no cards; Reference button beside both refresh buttons');
+     appSrc.includes('referenceSheetHtml') &&
+     appSrc.includes('addedButtonHtml') &&
+     appSrc.includes('addedSheetHtml') &&
+     appSrc.includes('addedRecommendationIds') &&
+     appSrc.includes('rememberAddedRecommendation') &&
+     appSrc.includes("const side = act === 'dealRecs' ? addedButtonHtml()") &&
+     appSrc.includes('return `<div class="dealRow">${side}<button class="dealBtn"'),
+    'v3.4.5 clean end: Reference/Added LEFT of refresh buttons');
   ok(appSrc.includes('state.recByLens') &&
      appSrc.includes('ensureAddedTabs(); syncLensAvailability(); dealShelf();'),
     'bottom recs frozen per lens; statements do not redeal');
@@ -926,7 +932,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      !appSrc.includes('id="stack"') &&
      appSrc.includes('allTrackLabel') &&
      appSrc.includes('fromAllLabelPos'),
-    'v3.4.4 no threads/dots/stack; ALL label floats in track');
+    'v3.4.5 no threads/dots/stack; ALL label floats in track');
   // v3.3.1: Song pill contains layers, pull-refresh Navigation-only,
   // interior containment.
   ok(appSrc.includes('journeyPillBar') && appSrc.includes('songLayersOpen') &&
@@ -949,14 +955,15 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes("state.view.kind === 'navigation'"),
     'pull-to-refresh allowed in Navigation only');
   ok(appSrc.includes('seedAddAll') && appSrc.includes('seedClear') &&
-     appSrc.includes('finalRemove'),
-    'seeds sheet add/remove all; final row remove');
+     appSrc.includes('addedToggle') && appSrc.includes('addedAddAll') &&
+     appSrc.includes('addedClear') && appSrc.includes('finalRemove'),
+    'seeds/added sheets toggle + add/remove all; final row remove');
   {
     const css = require('fs').readFileSync(__dirname + '/styles.css', 'utf8');
     ok(css.includes('html,body{overscroll-behavior:none}') &&
        css.includes('body.finalMode{overflow:hidden') &&
        css.includes('.dealRow{display:flex') &&
-       css.includes('.refBtn{flex:none') &&
+       css.includes('.refBtn{flex:none') && css.includes('.addedBtn{') &&
        css.includes('.seedRow{display:flex'),
       'overscroll lock + final containment in CSS');
     ok(css.includes('[data-reorder-item].dragging{position:fixed') &&

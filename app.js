@@ -765,6 +765,7 @@ const REF_TABS = [['song', 'Song'], ['vibes', 'Vibes'], ['genre', 'Genre'],
   ['name', 'Name'], ['image', 'Image']];
 function newJourney() {
   return { name: '', vibes: {}, genres: {}, referenceIds: [], finalIds: [],
+    addedRecIds: [],
     country: '', era: '', countries: {}, eras: {}, imageId: '', imageLabels: [], kicked: {},
     addedTabs: ['song'],
     seenShelf: [], seenRec: [], startedAt: Date.now() };
@@ -1533,7 +1534,7 @@ if (typeof document !== 'undefined') {
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     addTabMenuOpen: false, tabBorn: '', lensBorn: '',
-    knownLensKeys: [], referenceSheet: false, lastPickId: '',
+    knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     exportSheet: null,
     folderFilter: 'all', newFolder: '', newCollection: '',
@@ -2013,9 +2014,10 @@ if (typeof document !== 'undefined') {
      No magic cards, no threads/strings, no stack. Recommendations
      are harvested into J().finalIds during the journey; the final
      is the PLAYLIST only. Reference seeds live behind a small
-     always-visible Reference button beside both refresh buttons
-     (refresh reference / refresh recommendations), opening a
-     sheet where seeds are added to / removed from the playlist. */
+     Reference button to the LEFT of refresh reference (v3.4.5);
+     on Recommendations, an Added button to the left of refresh
+     recommendations shows the recommendations added so far.
+     Both open sheets where songs toggle in/out of the playlist. */
   function referenceButtonHtml() {
     const n = J().referenceIds.length;
     const inPl = J().referenceIds
@@ -2025,9 +2027,36 @@ if (typeof document !== 'undefined') {
       aria-label="Reference songs, ${n} seeds, ${inPl} in playlist">` +
       `Reference · ${n}</button>`;
   }
+  /* Recommendations added so far (v3.4.5, Andrew): every genuinely
+     new song harvested into the playlist this journey, remembered
+     in addedRecIds so toggling one out in the Added sheet keeps
+     its row (unchecked, re-addable). Current finalIds that are
+     genuinely new always count too (saved playlists reopened,
+     journeys started before this field existed). */
+  function addedRecommendationIds() {
+    const ids = [...(J().addedRecIds || []),
+      ...J().finalIds.filter(id => newIdSet.has(id))];
+    return ids.filter((id, i, a) => newIdSet.has(id) &&
+      byId.has(id) && a.indexOf(id) === i);
+  }
+  function rememberAddedRecommendation(id) {
+    if (!newIdSet.has(id)) return;
+    if (!Array.isArray(J().addedRecIds)) J().addedRecIds = [];
+    J().addedRecIds = addIdOnce(J().addedRecIds, id);
+  }
+  function addedButtonHtml() {
+    const ids = addedRecommendationIds();
+    const inPl = ids.filter(id => J().finalIds.includes(id)).length;
+    return `<button class="refBtn addedBtn${inPl ? ' on' : ''}"
+      data-act="openAddedSheet" aria-haspopup="dialog"
+      aria-label="Added recommendations, ${inPl} in playlist">` +
+      `Added · ${inPl}</button>`;
+  }
   function dealRowHtml(act, label) {
-    return `<div class="dealRow"><button class="dealBtn" ` +
-      `data-act="${act}">↻ ${label}</button>${referenceButtonHtml()}</div>`;
+    const side = act === 'dealRecs' ? addedButtonHtml()
+      : referenceButtonHtml();
+    return `<div class="dealRow">${side}<button class="dealBtn" ` +
+      `data-act="${act}">↻ ${label}</button></div>`;
   }
   function referenceSheetHtml() {
     if (!state.referenceSheet) return '';
@@ -2062,6 +2091,43 @@ if (typeof document !== 'undefined') {
             ${inPl ? '' : 'disabled'}>Remove all</button>
         </div>
         <button class="btnGhost full" data-act="closeReferenceSheet">Done</button>
+      </div></div>`;
+  }
+
+  function addedSheetHtml() {
+    if (!state.addedSheet) return '';
+    const ids = addedRecommendationIds();
+    const songs = ids.map(id => byId.get(id)).filter(Boolean);
+    const inPl = songs.filter(t => J().finalIds.includes(t.id)).length;
+    const rows = songs.map(t => {
+      const on = J().finalIds.includes(t.id);
+      return `<div class="seedRow addedRow${on ? ' on' : ''}">
+        <button class="seedChk addedChk" data-act="addedToggle" data-id="${t.id}"
+          aria-pressed="${on}"
+          aria-label="${on ? 'Remove' : 'Add'} ${esc(t.title)} ` +
+          `${on ? 'from' : 'to'} playlist">${on ? '✓' : ''}</button>
+        ${artHtml('track', t.id, t.title, 'rowArt')}
+        <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
+          <span class="trowSub">${esc(t.artist)}</span></span>
+        <button class="micon" data-act="playSelected"
+          ${playerAttrs(t, { from: 'added-sheet', mode: 'final',
+            listIds: ids })}
+          aria-label="Play ${esc(t.title)}">▶</button>
+      </div>`;
+    }).join('');
+    return `<div class="sheetWrap" data-act="closeAddedSheet">
+      <div class="sheet referenceSheet addedSheet" role="dialog" aria-modal="true"
+        aria-label="Added recommendations">
+        <div class="seedHead"><h3>Added · ${inPl}</h3>
+          <span class="muted small">${songs.length} picked</span></div>
+        <div class="seedRows">${rows || '<p class="muted">—</p>'}</div>
+        <div class="btnRow">
+          <button class="btnGhost grow" data-act="addedAddAll"
+            ${songs.length && inPl < songs.length ? '' : 'disabled'}>Add all</button>
+          <button class="btnGhost grow" data-act="addedClear"
+            ${inPl ? '' : 'disabled'}>Remove all</button>
+        </div>
+        <button class="btnGhost full" data-act="closeAddedSheet">Done</button>
       </div></div>`;
   }
 
@@ -3122,7 +3188,7 @@ if (typeof document !== 'undefined') {
       try { anchorPanel = currentPanel(panelOffsets()); } catch (e) {}
     }
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet() +
-      referenceSheetHtml() + exportSheetHtml();
+      referenceSheetHtml() + addedSheetHtml() + exportSheetHtml();
     const fr = document.getElementById('finalRows');
     if (fr && finalRowsScroll) fr.scrollTop = finalRowsScroll;
     const ts = document.querySelector('.tabScroll');
@@ -3243,6 +3309,7 @@ if (typeof document !== 'undefined') {
     state.view = { kind: 'end' };
     state.selected = null;
     state.referenceSheet = false;
+    state.addedSheet = false;
     render(false);
     window.scrollTo(0, 0);
   }
@@ -3574,7 +3641,7 @@ if (typeof document !== 'undefined') {
     if (mode === 'final') {
       J().finalIds = on ? addIdOnce(J().finalIds, id)
         : J().finalIds.filter(x => x !== id);
-      if (on) state.lastPickId = id;
+      if (on) { rememberAddedRecommendation(id); state.lastPickId = id; }
       return on ? 'Playlist ✓' : 'Playlist —';
     }
     J().referenceIds = on ? addIdOnce(J().referenceIds, id)
@@ -3612,6 +3679,7 @@ if (typeof document !== 'undefined') {
     J().referenceIds = J().referenceIds.filter(x => x !== id);
     syncLensAvailability();
     J().finalIds = J().finalIds.filter(x => x !== id);
+    J().addedRecIds = (J().addedRecIds || []).filter(x => x !== id);
     if (from === 'shelf' || state.shelfIds.includes(id)) {
       const ctx = journeyContext(J(), null, byId, store.fedArt);
       const [next] = dealRanked(recommendPool(libraryTracks, ctx, 'library', J()),
@@ -4373,7 +4441,7 @@ if (typeof document !== 'undefined') {
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
-          addTabMenuOpen: false, referenceSheet: false,
+          addTabMenuOpen: false, referenceSheet: false, addedSheet: false,
           tabBorn: '', lensBorn: '', knownLensKeys: [],
           songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
@@ -4400,7 +4468,8 @@ if (typeof document !== 'undefined') {
     openReferenceSheet: () => { state.referenceSheet = true; render(true); },
     closeReferenceSheet: (el, ev) => {
       if (el.classList.contains('sheetWrap') && ev.target !== el) return;
-      state.referenceSheet = false; render(true);
+      state.referenceSheet = false;
+      state.addedSheet = false; render(true);
     },
     seedToggle: el => {
       const id = el.dataset.id;
@@ -4419,6 +4488,31 @@ if (typeof document !== 'undefined') {
     seedClear: () => {
       const seeds = new Set(J().referenceIds);
       J().finalIds = J().finalIds.filter(id => !seeds.has(id));
+      save(); render(true);
+    },
+    openAddedSheet: () => { state.addedSheet = true; render(true); },
+    closeAddedSheet: (el, ev) => {
+      if (el.classList.contains('sheetWrap') && ev.target !== el) return;
+      state.addedSheet = false; render(true);
+    },
+    addedToggle: el => {
+      const id = el.dataset.id;
+      rememberAddedRecommendation(id);
+      const on = !J().finalIds.includes(id);
+      J().finalIds = on ? addIdOnce(J().finalIds, id)
+        : J().finalIds.filter(x => x !== id);
+      if (on) state.lastPickId = id;
+      save(); render(true);
+    },
+    addedAddAll: () => {
+      addedRecommendationIds().forEach(id => {
+        J().finalIds = addIdOnce(J().finalIds, id);
+      });
+      save(); render(true);
+    },
+    addedClear: () => {
+      const added = new Set(addedRecommendationIds());
+      J().finalIds = J().finalIds.filter(id => !added.has(id));
       save(); render(true);
     },
     finalRemove: el => {
@@ -4494,6 +4588,7 @@ if (typeof document !== 'undefined') {
     openEnd: () => { openEnd(); },
     backToJourney: () => { state.view = { kind: 'journey' };
       state.referenceSheet = false;
+      state.addedSheet = false;
       const panel = state.journeyReturnPanel;
       /* Back to Recommendations: list/rest mode with the applied
          filter highlighted (not centered, not reset to ALL). */
@@ -4508,6 +4603,7 @@ if (typeof document !== 'undefined') {
     saveInApp: () => {
       const entry = { id: 's' + Date.now(), name: J().name || 'Untitled journey',
         finalIds: [...J().finalIds], referenceIds: [...J().referenceIds],
+        addedRecIds: addedRecommendationIds(),
         vibes: { ...J().vibes }, genres: { ...J().genres },
         country: J().country, era: J().era,
         countries: { ...statementMap(J(), 'countries', 'country') },
@@ -4522,6 +4618,7 @@ if (typeof document !== 'undefined') {
       if (!p) return;
       Object.assign(J(), { name: p.name === 'Untitled journey' ? '' : p.name,
         finalIds: [...p.finalIds], referenceIds: [...p.referenceIds],
+        addedRecIds: [...(p.addedRecIds || [])],
         vibes: { ...p.vibes }, genres: { ...p.genres }, country: p.country || '',
         era: p.era || '',
         countries: { ...statementMap(p, 'countries', 'country') },
@@ -4535,6 +4632,7 @@ if (typeof document !== 'undefined') {
       state.addTabMenuOpen = false;
       state.recByLens = {};
       state.referenceSheet = false;
+      state.addedSheet = false;
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
       save();
       state.journeyOpen = true;
@@ -4810,6 +4908,8 @@ if (typeof document !== 'undefined') {
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
       'playerBackdrop', 'openReferenceSheet', 'closeReferenceSheet',
       'seedToggle', 'seedAddAll', 'seedClear', 'finalRemove',
+      'openAddedSheet', 'closeAddedSheet', 'addedToggle',
+      'addedAddAll', 'addedClear',
       'playerRetryEmbed', 'dealSongPlaylist', 'tab', 'songLayer',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !(ev.target.closest &&

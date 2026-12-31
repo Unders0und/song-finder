@@ -551,17 +551,52 @@ ok([...document.querySelectorAll('#recSection .card')]
   'lens switch/reference switch does not redeal Genre lens');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS BASED ON',
   'rec header names current lens');
-// v3.4.4 clean journey end: no cards/strings; Reference button
-// beside refresh recommendations opens the seeds sheet.
+// v3.4.5 buttons: Added left of refresh recommendations shows
+// recommendations added so far; Reference left of refresh reference.
 click('[data-act="recLens"][data-id="journey"]');
-ok(document.querySelector('#recSection .dealRow [data-act="dealRecs"]') &&
-   document.querySelector('#recSection .dealRow [data-act="openReferenceSheet"]'),
-  'Reference button beside refresh recommendations');
+{
+  const row = document.querySelector('#recSection .dealRow');
+  const acts = row ? [...row.querySelectorAll('button')]
+    .map(b => b.dataset.act) : [];
+  ok(acts.join(',') === 'openAddedSheet,dealRecs' &&
+     !row.querySelector('[data-act="openReferenceSheet"]'),
+    'Added button LEFT of refresh recommendations: ' + acts.join(','));
+}
+const addedBtnText = document.querySelector(
+  '#recSection [data-act="openAddedSheet"]').textContent.trim();
+ok(/^Added · [1-9]\d*$/.test(addedBtnText),
+  'Added button shows harvested count: ' + addedBtnText);
+click('#recSection [data-act="openAddedSheet"]');
+ok(document.querySelector('.addedSheet') &&
+   document.querySelectorAll('.addedRow').length >= 1 &&
+   document.querySelectorAll('.addedRow.on').length >= 1,
+  'Added sheet lists recommendations added so far');
+const addedOnBefore = document.querySelectorAll('.addedRow.on').length;
+click('.addedRow.on [data-act="addedToggle"]');
+ok(document.querySelectorAll('.addedRow.on').length ===
+     addedOnBefore - 1 &&
+   document.querySelectorAll('.addedRow').length >= addedOnBefore,
+  'Added toggle removes from playlist, row stays re-addable');
+click('.addedRow:not(.on) [data-act="addedToggle"]');
+ok(document.querySelectorAll('.addedRow.on').length === addedOnBefore,
+  'Added toggle re-adds recommendation');
+click('.addedSheet [data-act="closeAddedSheet"]');
+ok(!document.querySelector('.addedSheet'), 'Added sheet closes');
+// Reference button LEFT of refresh reference (Song/Filtered),
+// opening the seeds sheet.
+click('[data-act="tab"][data-id="song"]');
+{
+  const row = document.querySelector('.snapLayer1 .dealRow');
+  const acts = row ? [...row.querySelectorAll('button')]
+    .map(b => b.dataset.act) : [];
+  ok(acts.join(',') === 'openReferenceSheet,dealShelf',
+    'Reference button LEFT of refresh reference: ' + acts.join(','));
+}
 const refBtnText = document.querySelector(
-  '#recSection [data-act="openReferenceSheet"]').textContent.trim();
+  '.snapLayer1 [data-act="openReferenceSheet"]').textContent.trim();
 ok(/^Reference · \d+$/.test(refBtnText),
   'Reference button shows seed count: ' + refBtnText);
-click('#recSection [data-act="openReferenceSheet"]');
+click('.snapLayer1 [data-act="openReferenceSheet"]');
 ok(document.querySelector('.referenceSheet') &&
    document.querySelectorAll('.seedRow').length >= 1,
   'seeds sheet lists picked reference songs only');
@@ -571,11 +606,6 @@ ok(document.querySelectorAll('.seedRow.on').length === seedRowsBefore + 1,
   'seed toggle adds seed to final playlist');
 click('.referenceSheet [data-act="closeReferenceSheet"]');
 ok(!document.querySelector('.referenceSheet'), 'seeds sheet closes');
-// Reference button beside refresh reference too (Song/Filtered).
-click('[data-act="tab"][data-id="song"]');
-ok(document.querySelector('.snapLayer1 .dealRow [data-act="dealShelf"]') &&
-   document.querySelector('.snapLayer1 .dealRow [data-act="openReferenceSheet"]'),
-  'Reference button beside refresh reference');
 // final via portal: PLAYLIST only, nothing auto-added
 click('.mainNav [data-main="build"]');
 ok(!document.querySelector('.mcard') && !document.querySelector('#threads') &&
@@ -583,7 +613,7 @@ ok(!document.querySelector('.mcard') && !document.querySelector('#threads') &&
    !document.querySelector('#finalPanels') &&
    !text().includes('More from your library') &&
    !text().includes('New for you'),
-  'v3.4.4 final: no magic cards, no threads/dots/stack');
+  'v3.4.5 final: no magic cards, no threads/dots/stack');
 ok(text().includes('Playlist ·') &&
    document.querySelectorAll('#finalRows .plRow').length >= 1 &&
    document.querySelectorAll('#finalRows .plRow').length < 8,
@@ -783,7 +813,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.4.4 · 2026-12-30'), 'v3.4.4 footer');
+ok(document.body.textContent.includes('Active Listening v3.4.5 · 2026-12-30'), 'v3.4.5 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
