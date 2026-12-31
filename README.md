@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.3.17 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.4.0 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -12,8 +12,7 @@ Bottom bar: **Library** and **Navigation** as plain text (no shapes),
 circular **portal** center. Outside a journey the portal enters one;
 inside, it opens the final playlist in one tap (tap again to return).
 No counter on it — a flow of energy mixing the colors already in
-the mix (violet New / teal Library / amber Reference, weighted by
-picks), swirling like a portal; picked art flies into its center
+the mix (violet ALL / amber Reference, weighted by picks), swirling like a portal; picked art flies into its center
 and fades out after the fly-in instead of staying. Portal back
 from the final returns to the panel he left (Recommendations
 returns to Recommendations, list mode, applied filter
@@ -38,8 +37,11 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 
 ## Build a playlist — the journey
 
-Five swipeable/tappable pills over one shared state; start anywhere:
-**Song, Vibes, Genre, Name, Image** — same height (56px) as the
+Reference starts **Songs-only**. A dashed **+** button opens the
+add-tab menu (Vibes / Genre / Name / Image); the chosen tab
+materializes animated beside Song and becomes active. Tabs with
+existing statements auto-add (saved journeys, doors). Added tabs
+are swipeable/tappable pills over one shared state, same height (56px) as the
 merged layer stripe. The Song pill contains the library layers —
 tap it on Song to unfold the full stripe (Filtered / Liked, all /
 Playlists / Library), which turns violet so the region is obvious,
@@ -102,7 +104,10 @@ focusing only on what matters now. **ALL is the camera lens**
 always largest; its white outer ring is colored proportionally
 by stated reference material — songs amber / vibes violet /
 genre teal / name rose / image blue, plain white when nothing
-stated). Lenses with no reference material yet are dimmed. **Songs / Vibes /
+stated). Lenses exist **only when their reference material exists** — ALL
+always; Songs only with seeds, Vibes only with vibe statements,
+etc. A lens is born animated when material is first stated and
+disappears when it is cleared (fallback ALL). **Songs / Vibes /
 Genre / Name / Image are colored lens filters** (amber / violet /
 teal / rose / blue tinted glass in a knurled ring). Every scroll
 down to Recommendations lands with the tabs **side by side revealed
@@ -125,8 +130,7 @@ no filter screwed on. The **ALL label floats/cycles with the
 other lens labels** in track sequence (between Image and Songs)
 as the placeholder for the empty/no-filter space: filter applied,
 it sits in its side slot; ALL active, it sits center under the
-camera. Cycling wraps forever
-(ALL -> Songs -> Vibes -> Genre -> Name -> Image -> ALL).
+camera. Cycling wraps forever through the existing lenses only.
 **Each label stays fixed at the bottom of its respective lens**
 (active label lit): it translates horizontally with that lens,
 but only the glass rotates during screw/unscrew, so labels
@@ -143,20 +147,20 @@ on the grid in the filter's tint (ALL clear/silver); cards
 and especially the **NEW** indicator take the tint too. Buttons
 read **refresh reference** / **refresh recommendations**. Swipe down from ANY reference tab lands
 on the **ALL camera lens** (everything stated combined — same
-pool/context as final New for you). A specific filter is strictly
+pool/context as the final ALL card). A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference
 tabs, or changing statements, never redeals — only **refresh
 recommendations** refreshes that lens, using current statements.
-Every bottom grid is genuinely-new only (hard fence above); library
-songs appear as recommendations only at the journey end, under
-More from your library. Kicking asks why
+Every bottom grid is genuinely-new only (hard fence above).
+Library songs are reached through Reference (Filtered deals the
+library scored by the whole journey), so there is no separate
+library card. Kicking asks why
 (not for this playlist → floats toward its mood / too much of a stated
 vibe or genre / never / just deal another).
 
-**Journey end (final)**: three stacked magic cards, left-to-right —
-**New for you** front (8, all selected by default, violet; same
+**Journey end (final)**: two stacked magic cards, left-to-right —
+**ALL** front (8, all selected by default, violet; same
 full-journey context as the ALL lens),
-**More from your library** behind (8, unselected, teal),
 **Reference** behind (exactly the picked reference seeds,
 however many, unselected, amber — never padded with filler
 candidates; no regenerate/replace there, Remove unseeds) — name
@@ -164,7 +168,7 @@ tabs exposed on the right, swipe (touch or mouse) cycles,
 interiors scroll, select all/clear, individual select, tap a row
 to reveal Play/Replace/Remove (Reference: Play/Remove; small
 select indicator, titles get the room), regenerate resets
-New/Library to defaults. One magic thread per
+ALL to defaults. One magic thread per
 card in its color, front highlighted, behind dimmed by level,
 connected at the card's angle including mid-drag; magic dots
 top-right follow the front card. Swipe down (or interior overscroll)
@@ -213,7 +217,7 @@ regenerate `data.js`, rebuild, push.
 
 ## Tests
 
-`node test.js` — 1,448 checks: v2 logic (groups, counts, fence, angles,
+`node test.js` — 1,525 checks: v2 logic (groups, counts, fence, angles,
 rerolls, shelf, seeds, saved profiles) plus v3 journey logic (exclusive
 selection tap/hold, compass/branch coverage, name-word parsing,
 two-layer context isolation, genuinely-new fence by ID + title/artist

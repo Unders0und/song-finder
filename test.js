@@ -758,9 +758,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(app.portalCharge([16, 4, 0]).fracs[0] === 1 &&
      app.portalCharge([16, 4, 0]).fracs[1] === 0.5,
     'portal: arcs cap at 8 per source');
-  ok(JSON.stringify(app.END_SECTIONS.map(x => [x.key, x.def])) ===
-     JSON.stringify([['new', true], ['library', false], ['reference', false]]),
-    'end cards: New all-selected default, Library/Reference unselected');
+  ok(JSON.stringify(app.END_SECTIONS.map(x => [x.key, x.name, x.def])) ===
+     JSON.stringify([['new', 'ALL', true], ['reference', 'Reference', false]]) &&
+     !appSrc.includes('More from your library') &&
+     !appSrc.includes('New for you'),
+    'v3.4.0 end cards: ALL + Reference only, Library killed, ALL renamed');
   ok(appSrc.includes('syncReferenceSection') &&
      appSrc.includes('sec.ids = [...new Set(J().referenceIds)]') &&
      !appSrc.includes("dealEndIds('reference'") &&
@@ -769,7 +771,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes("key === 'reference' ? '' :"),
     'v3.3.17 Reference card exactly picked seeds: no filler deal, no replace/regenerate');
   ok(appSrc.includes('state.recByLens') &&
-     appSrc.includes('function statementsChanged() { dealShelf(); save(); }'),
+     appSrc.includes('ensureAddedTabs(); syncLensAvailability(); dealShelf();'),
     'bottom recs frozen per lens; statements do not redeal');
   ok(JSON.stringify(app.REC_LENSES.map(x => x[1])) ===
      JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Name', 'Image']) &&
@@ -825,9 +827,9 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(app.lensCandidateLens('journey', -61, 0, 61) === 'song' &&
        app.lensCandidateLens('journey', -122, 0, 61) === 'vibes' &&
        app.lensCandidateLens('journey', -183, 0, 61) === 'genre' &&
-       appSrc.includes('restCycling') && appSrc.includes('noMaterial') &&
+       appSrc.includes('restCycling') && !appSrc.includes('noMaterial') &&
        appSrc.includes('--allRing'),
-      'v3.3.13 rest swipe highlight cycles at revealed spacing, dim + ring wired');
+      'rest swipe highlight cycles at revealed spacing, ring wired');
   }
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
      appSrc.includes('lensFocusIn') &&
@@ -852,7 +854,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(appSrc.includes('portalMixGradient') && appSrc.includes('portalMixGradient') &&
        appSrc.includes('portalArtUntil') &&
        appSrc.includes('journeyReturnPanel') &&
-       appSrc.includes('lensGhost') && appSrc.includes('-516, 0, 516') &&
+       appSrc.includes('lensGhost') && appSrc.includes('[-cyclePx, 0, cyclePx]') &&
        appSrc.includes('finalRowsEl.scrollTop') &&
        !appSrc.includes("['discoverSong',") &&
        !appSrc.includes("['build', 'Build a playlist'") &&
@@ -868,6 +870,25 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        cssSrc.includes('.lensBar.lensDragging .lensPill.screwIn') &&
        cssSrc.includes('.lensBar.lensDragging .lensPill.carouselMove'),
       'v3.3.16 centered lens drag: no forwards fill overriding finger-follow transforms');
+  }
+  {
+    const onlySong = app.existingLenses(
+      { song: 2, vibes: 0, genre: 0, name: 0, image: 0 });
+    ok(JSON.stringify(onlySong.map(x => x[0])) ===
+       JSON.stringify(['journey', 'song']) &&
+       app.existingLenses({}).length === 1 &&
+       app.lensCandidateLens('journey', -86, 0, 86, onlySong) === 'song' &&
+       app.lensCandidateLens('song', -86, 0, 86, onlySong) === 'journey' &&
+       app.lensCandidateLens('song', 86, 0, 86, onlySong) === 'journey' &&
+       app.lensRelativeSlot('song', 'journey', onlySong) === 1 &&
+       app.lensRelativeSlot('journey', 'song', onlySong) === -1 &&
+       JSON.stringify(app.lensRevealedOffsets(onlySong)) ===
+         JSON.stringify([-30.5, 37.5]) &&
+       app.newJourney().addedTabs.join() === 'song' &&
+       appSrc.includes('addTabMenu') && appSrc.includes('tabBorn') &&
+       appSrc.includes('lensBorn') &&
+       appSrc.includes('syncLensAvailability'),
+      'v3.4.0 lenses only with material, Songs-only start, add-tab + birth');
   }
   ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
      appSrc.includes('peekHead') && !appSrc.includes('plThreads') &&

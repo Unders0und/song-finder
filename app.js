@@ -732,9 +732,12 @@ function parseNameWords(name) {
   return out;
 }
 
+const REF_TABS = [['song', 'Song'], ['vibes', 'Vibes'], ['genre', 'Genre'],
+  ['name', 'Name'], ['image', 'Image']];
 function newJourney() {
   return { name: '', vibes: {}, genres: {}, referenceIds: [], finalIds: [],
     country: '', era: '', imageId: '', imageLabels: [], kicked: {},
+    addedTabs: ['song'],
     seenShelf: [], seenRec: [], startedAt: Date.now() };
 }
 /* Unsaved in-progress work in a journey (v3.1.6): drives the End
@@ -745,7 +748,8 @@ function journeyHasProgress(j) {
   return !!(j.name || j.country || j.era || j.imageId ||
     (j.referenceIds || []).length || (j.finalIds || []).length ||
     Object.keys(j.vibes || {}).length || Object.keys(j.genres || {}).length ||
-    Object.keys(j.kicked || {}).length);
+    Object.keys(j.kicked || {}).length ||
+    (j.addedTabs || []).length > 1);
 }
 /* Journey panels (names adopted 2026-12-30): Setup (top: tabs,
    search, End journey), Reference (middle: the screenshot screen),
@@ -831,12 +835,36 @@ function lensStepsForDrag(dx, vx, slotPx) {
   const proj = Math.max(-70, Math.min(70, (vx || 0) * 70));
   return Math.round(-(dx + proj) / (slotPx || LENS_SLOT_PX));
 }
-function lensCandidateLens(activeLens, dx, vx, slotPx) {
-  const i = REC_LENSES.findIndex(([k]) => k === activeLens);
+function lensCandidateLens(activeLens, dx, vx, slotPx, lenses) {
+  const list = (lenses && lenses.length) ? lenses : REC_LENSES;
+  const i = list.findIndex(([k]) => k === activeLens);
   if (i < 0) return activeLens;
   const steps = lensStepsForDrag(dx, vx, slotPx);
-  return REC_LENSES[((i + steps) % REC_LENSES.length +
-    REC_LENSES.length) % REC_LENSES.length][0];
+  return list[((i + steps) % list.length + list.length) % list.length][0];
+}
+/* Lenses exist only with reference material (v3.4.0, Andrew):
+   ALL always; Songs only with seeds, Vibes only with vibe
+   statements, and so on. Absence is clearer than dimming. */
+function existingLenses(material) {
+  return REC_LENSES.filter(([k]) =>
+    k === 'journey' || ((material || {})[k] || 0) > 0);
+}
+function lensRelativeSlot(lens, activeLens, lenses) {
+  const list = (lenses && lenses.length) ? lenses : REC_LENSES;
+  const i = list.findIndex(([k]) => k === lens);
+  const a = list.findIndex(([k]) => k === activeLens);
+  if (i < 0 || a < 0 || i === a) return 0;
+  if (list.length === 2) return i < a ? -1 : 1;
+  let rel = ((i - a) % list.length + list.length) % list.length;
+  if (rel > list.length / 2) rel -= list.length;
+  return rel;
+}
+function lensRevealedOffsets(lenses) {
+  const list = (lenses && lenses.length) ? lenses : REC_LENSES;
+  const widths = list.map(([k]) => k === 'journey' ? 72 : 58);
+  const total = widths.reduce((n, w) => n + w, 0) + 3 * (list.length - 1);
+  let x = -total / 2;
+  return widths.map(w => { const c = x + w / 2; x += w + 3; return c; });
 }
 /* Reference material per lens (v3.3.13, Andrew): how much he has
    stated in each dimension. Empty lenses dim; the white ring
@@ -1098,21 +1126,21 @@ function cardTapAction(liked, buttonsVisible, isRecommendation) {
    source (violet = recommendation/New picks, teal = Library picks,
    amber = reference seeds/Reference picks), each capped at 8, and
    total charge brightens/opens the core. Deselecting reverses. */
-const PORTAL_HUES = ['#b79cff', '#7fd4c1', '#ffc37f'];
+const PORTAL_HUES = ['#b79cff', '#ffc37f'];
+const END_HUES = { new: '#b79cff', reference: '#ffc37f' };
 function portalCharge(counts) {
-  const fracs = [0, 1, 2].map(i =>
-    Math.min(1, Math.max(0, (counts && counts[i]) || 0) / 8));
-  return { fracs, power: fracs.reduce((a, b) => a + b, 0) / 3 };
+  const list = (counts && counts.length) ? counts : [0];
+  const fracs = list.map(n =>
+    Math.min(1, Math.max(0, n || 0) / 8));
+  return { fracs, power: fracs.reduce((a, b) => a + b, 0) / fracs.length };
 }
-/* Final stacked magic cards (v3.3.0): section order + selection
-   defaults. New for you front, ALL selected; More from your
-   library unselected candidates. 8 per card. Reference
-   (v3.3.17, Andrew: "only my picked references") shows exactly
-   the picked seeds, however many there are — never padded with
-   closest-candidate filler. Unselected by default. */
+/* Final stacked magic cards (v3.4.0, Andrew): ALL front (the
+   ALL lens set, all selected by default) + Reference (exactly
+   the picked seeds, unselected). The old library card is
+   killed — it duplicated the Filtered reference shelf, which
+   already reacts to everything stated. */
 const END_SECTIONS = [
-  { key: 'new', name: 'New for you', short: 'New', def: true },
-  { key: 'library', name: 'More from your library', short: 'Library', def: false },
+  { key: 'new', name: 'ALL', short: 'ALL', def: true },
   { key: 'reference', name: 'Reference', short: 'Reference', def: false },
 ];
 /* Art fetching discipline (v3.1.1, after a real 429): Spotify oEmbed is
@@ -1197,8 +1225,9 @@ if (typeof module !== 'undefined' && module.exports) {
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
-    cardTapAction, portalCharge, PORTAL_HUES, END_SECTIONS, REC_LENSES, lensContextTab, LENS_SLOT_PX,
-    lensStepsForDrag, lensCandidateLens, lensMaterial, allRingGradient,
+    cardTapAction, portalCharge, PORTAL_HUES, END_HUES, END_SECTIONS, REC_LENSES, REF_TABS, lensContextTab, LENS_SLOT_PX,
+    lensStepsForDrag, lensCandidateLens, existingLenses, lensRelativeSlot,
+    lensRevealedOffsets, lensMaterial, allRingGradient,
     LENS_RING_COLORS,
     journeyHasProgress, PANEL_NAMES, panelResistance,
     panelSwitchThreshold, panelSwitchDecision, panelReleaseTarget,
@@ -1267,10 +1296,11 @@ if (typeof document !== 'undefined') {
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
-    endLib: [], endNew: [],
+    endNew: [], addTabMenuOpen: false, tabBorn: '', lensBorn: '',
+    knownLensKeys: ['journey'],
     /* Final stacked magic cards: per-section ids + selected ids,
        stack order (front first), stack/playlist panel. */
-    endSections: null, endOrder: ['new', 'library', 'reference'],
+    endSections: null, endOrder: ['new', 'reference'],
     endPanel: 0, endHighlight: '', lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     folderFilter: 'all', newFolder: '', newCollection: '',
@@ -1433,20 +1463,19 @@ if (typeof document !== 'undefined') {
     if (el) { el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
     if (msg) setTimeout(() => { if (state.notice === msg) notice(''); }, 4200);
   }
-  /* Portal evolution (v3.3.0): no counter — arcs by source, core
-     brightens/opens, last picked art inside. */
+  /* Portal evolution: no counter — energy by source (violet ALL
+     harvests, amber reference seeds), core brightens/opens. */
   function portalCounts() {
     const sec = state.endSections;
     const violet = sec ? sec.new.selected.length
       : J().finalIds.filter(id => newIdSet.has(id)).length;
-    const teal = sec ? sec.library.selected.length : 0;
     const amberIds = new Set(J().referenceIds);
     if (sec) sec.reference.selected.forEach(id => amberIds.add(id));
-    return [violet, teal, amberIds.size];
+    return [violet, amberIds.size];
   }
   /* Portal energy (v3.3.15, Andrew): no segmented lines — a flow
-     of energy mixing the colors already in the mix (violet New /
-     teal Library / amber Reference, weighted by picks), swirling
+     of energy mixing the colors already in the mix (violet ALL /
+     amber Reference, weighted by picks), swirling
      like a portal. The picked card copy in the center is neat
      but transient: it fades out after the fly-in instead of
      staying forever. */
@@ -1477,8 +1506,7 @@ if (typeof document !== 'undefined') {
     const { power } = portalCharge(counts);
     document.documentElement.style.setProperty('--power', power.toFixed(3));
     const frontKey = state.endOrder && state.endOrder[0];
-    const hue = PORTAL_HUES[Math.max(0,
-      END_SECTIONS.findIndex(x => x.key === frontKey))];
+    const hue = END_HUES[frontKey] || PORTAL_HUES[0];
     document.documentElement.style.setProperty('--hue', hue);
     portal.style.setProperty('--portalMix', portalMixGradient(counts));
     portal.dataset.energy = counts.some(n => n > 0) ? 'on' : 'off';
@@ -1554,9 +1582,48 @@ if (typeof document !== 'undefined') {
     save();
   }
 
+  /* Reference tabs (v3.4.0, Andrew): journey starts Songs-only;
+     Vibes/Genre/Name/Image materialize via the + menu (animated),
+     and existing statements auto-add their tab. No removal. */
+  function ensureAddedTabs() {
+    const material = lensMaterial(J(), store.fedArt);
+    const added = new Set(['song', ...(J().addedTabs || [])]);
+    REF_TABS.forEach(([k]) => { if (material[k] > 0) added.add(k); });
+    J().addedTabs = REF_TABS.map(([k]) => k).filter(k => added.has(k));
+    if (!J().addedTabs.includes(state.tab)) state.tab = 'song';
+    return J().addedTabs;
+  }
+  function addedRefTabs() {
+    ensureAddedTabs();
+    return REF_TABS.filter(([k]) => J().addedTabs.includes(k));
+  }
+  /* Lenses only with material (v3.4.0): a lens is born animated
+     when its material first appears; if material clears while it
+     is active, fall back to ALL revealed. */
+  function currentLenses() {
+    return existingLenses(lensMaterial(J(), store.fedArt));
+  }
+  function syncLensAvailability() {
+    const lenses = currentLenses();
+    const keys = lenses.map(([k]) => k);
+    const born = keys.find(k => k !== 'journey' &&
+      !state.knownLensKeys.includes(k));
+    if (born) state.lensBorn = born;
+    state.knownLensKeys = keys;
+    if (!keys.includes(state.recLens)) {
+      state.recLens = 'journey';
+      state.lensRevealed = true;
+      state.lensScrewAnim = null;
+      state.selected = null;
+      if (state.recByLens.journey)
+        state.recIds = state.recByLens.journey;
+    }
+    return lenses;
+  }
+
   /* ---- journey dealing ---- */
   /* Recommendation lenses (v3.3.3): Journey lens scores the full
-     context (same pool/context as final New for you); Songs/Vibes/
+     context (same pool/context as final ALL); Songs/Vibes/
      Genre/Name/Image lenses score strictly that tab. */
   function ctxForLens(lens) {
     return journeyContext(J(), lensContextTab(lens || state.recLens),
@@ -1586,8 +1653,8 @@ if (typeof document !== 'undefined') {
     state.recByLens[l] = dealt.map(x => x.id);
     if (l === state.recLens) state.recIds = state.recByLens[l];
     J().seenRec = [...new Set([...J().seenRec, ...state.recByLens[l]])];
-    /* ALL == New for you (v3.3.15, Andrew): same pool, context,
-       seen and set all the time. Refreshing ALL redeals the New
+    /* ALL card == ALL lens (v3.3.15, Andrew): same pool, context,
+       seen and set all the time. Refreshing ALL redeals the ALL
        card (its first 8); selection mirrors finalIds both ways. */
     if (l === 'journey' && state.endSections) {
       state.endSections.new.ids = state.recByLens.journey.slice(0, 8);
@@ -1620,39 +1687,30 @@ if (typeof document !== 'undefined') {
      +-172, opposite +-258 (offscreen, wraps to the other end).
      Each label sits at the bottom of its own lens and
      translates horizontally with it, but never rotates. */
-  const LENS_REVEALED_OFFSETS = [-152.5, -84.5, -23.5, 37.5, 98.5, 159.5];
-  function lensSlotOffset(lens, activeLens) {
-    const i = REC_LENSES.findIndex(([k]) => k === lens);
-    const a = REC_LENSES.findIndex(([k]) => k === activeLens);
-    if (i < 0 || a < 0 || i === a) return 0;
-    let rel = ((i - a) % REC_LENSES.length + REC_LENSES.length) %
-      REC_LENSES.length;
-    if (rel > 3) rel -= REC_LENSES.length; /* -2..3 */
-    return { '-2': -172, '-1': -86, '1': 86, '2': 172, '3': 258 }[rel] ?? 0;
+  function lensSlotOffset(lens, activeLens, lenses) {
+    return lensRelativeSlot(lens, activeLens,
+      lenses || currentLenses()) * LENS_SLOT_PX;
   }
-  function lensFromOffset(lens, anim) {
+  function lensFromOffset(lens, anim, lenses) {
     if (!anim) return null;
     /* Continuous swipe: animate from the ACTUAL finger position at
        release, so the snap is only the residual distance and the
        outgoing/incoming timing stays balanced (v3.3.12). */
     if (anim.fromPositions && anim.fromPositions[lens] !== undefined)
       return anim.fromPositions[lens];
-    const i = REC_LENSES.findIndex(([k]) => k === lens);
-    if (anim.fromRevealed) return LENS_REVEALED_OFFSETS[i];
+    const list = lenses || currentLenses();
+    const i = list.findIndex(([k]) => k === lens);
+    if (anim.fromRevealed)
+      return i >= 0 ? lensRevealedOffsets(list)[i] : 0;
     if (lens === anim.from) return 0; /* was screwed on center */
-    return lensSlotOffset(lens, anim.from);
+    return lensSlotOffset(lens, anim.from, list);
   }
   function switchRecLens(lens, dir, animExtra) {
-    if (!REC_LENSES.some(([k]) => k === lens)) return;
-    const fromI = REC_LENSES.findIndex(([k]) => k === state.recLens);
-    const toI = REC_LENSES.findIndex(([k]) => k === lens);
+    const lenses = syncLensAvailability();
+    if (!lenses.some(([k]) => k === lens)) return;
     let d = dir || 0;
-    if (!d && toI !== fromI) {
-      let rel = ((toI - fromI) % REC_LENSES.length +
-        REC_LENSES.length) % REC_LENSES.length;
-      if (rel > 3) rel -= REC_LENSES.length;
-      d = rel > 0 ? 1 : -1;
-    }
+    if (!d && lens !== state.recLens)
+      d = lensRelativeSlot(lens, state.recLens, lenses) > 0 ? 1 : -1;
     state.lensAnimDir = d;
     if (lens !== state.recLens) state.lensFocus = 1;
     /* Snap without flicker (v3.3.15, Andrew): release positions
@@ -1660,20 +1718,22 @@ if (typeof document !== 'undefined') {
        (modulo the 516px cycle), so no tab traverses the track
        or jumps to find its place when the right lens snaps in. */
     if (animExtra && animExtra.fromPositions) {
+      const cycle = lenses.length * LENS_SLOT_PX;
       const norm = {};
-      REC_LENSES.forEach(([k]) => {
+      lenses.forEach(([k]) => {
         const from = animExtra.fromPositions[k];
         if (from === undefined) return;
-        const target = k === lens ? 0 : lensSlotOffset(k, lens);
-        let delta = ((from - target + 258) % 516 + 516) % 516 - 258;
+        const target = k === lens ? 0 : lensSlotOffset(k, lens, lenses);
+        let delta = ((from - target + cycle / 2) % cycle + cycle) %
+          cycle - cycle / 2;
         norm[k] = target + delta;
       });
       animExtra = Object.assign({}, animExtra, { fromPositions: norm });
       if (animExtra.fromAllLabelPos !== undefined &&
           animExtra.fromAllLabelPos !== null) {
-        const target = lensSlotOffset('journey', lens);
-        let delta = ((animExtra.fromAllLabelPos - target + 258) %
-          516 + 516) % 516 - 258;
+        const target = lensSlotOffset('journey', lens, lenses);
+        let delta = ((animExtra.fromAllLabelPos - target + cycle / 2) %
+          cycle + cycle) % cycle - cycle / 2;
         animExtra.fromAllLabelPos = target + delta;
       }
     }
@@ -1710,12 +1770,13 @@ if (typeof document !== 'undefined') {
   }
   /* Statements feed the Reference shelf + final; lens sets stay
      frozen until refresh on that lens (v3.3.3). */
-  function statementsChanged() { dealShelf(); save(); }
-  /* ---- final stacked magic cards (v3.3.0) ----
-     New for you (full journey, 8, ALL selected by default) /
-     More from your library (8, unselected) / Reference (exactly
-     the picked seeds, unselected). PLAYLIST = collected selected
-     across sections; J().finalIds is that playlist, order kept. */
+  function statementsChanged() {
+    ensureAddedTabs(); syncLensAvailability(); dealShelf(); save();
+  }
+  /* ---- final stacked magic cards (v3.4.0) ----
+     ALL (full journey, 8, all selected by default) / Reference
+     (exactly the picked seeds, unselected). PLAYLIST = collected
+     selected; J().finalIds is that playlist, order kept. */
   function syncFinalFromSections() {
     if (!state.endSections) return;
     const selected = new Set();
@@ -1739,12 +1800,10 @@ if (typeof document !== 'undefined') {
     });
     J().finalIds = kept;
     state.endNew = state.endSections.new ? [...state.endSections.new.ids] : [];
-    state.endLib = state.endSections.library ? [...state.endSections.library.ids] : [];
   }
   function endSectionPool(key, excludeIds) {
     const ctx = journeyContext(J(), null, byId, store.fedArt);
-    const section = key === 'new' ? 'new' : 'library';
-    return recommendPool(tracks, ctx, section, J(), excludeIds)
+    return recommendPool(tracks, ctx, 'new', J(), excludeIds)
       .filter(t => !store.neverIds.includes(t.id));
   }
   function dealEndIds(key, count, excludeIds) {
@@ -1769,34 +1828,24 @@ if (typeof document !== 'undefined') {
   }
   function ensureEndSections(fromSaved) {
     if (state.endSections) {
+      delete state.endSections.library;
+      state.endOrder = state.endOrder.filter(k =>
+        END_SECTIONS.some(x => x.key === k));
+      if (!state.endOrder.length) state.endOrder = ['new', 'reference'];
       syncReferenceSection(); syncFinalFromSections(); return;
     }
     const finalSet = new Set(J().finalIds);
     const used = new Set();
     const sections = {};
-    /* New for you IS the ALL lens (v3.3.15, Andrew): the exact
-       same dealt set (first 8 of the ALL grid), same seen pool.
-       All selected by default (saved playlists keep exactly
-       their saved selection); after that, harvesting in ALL and
-       selecting in New are the same selection, synced live. */
+    /* ALL card IS the ALL lens: exact same dealt set (first 8
+       of the ALL grid), same seen pool, all selected by default
+       (saved playlists keep exactly their saved selection). */
     if (!state.recByLens.journey || !state.recByLens.journey.length)
       dealRecs('journey');
     const newIds = state.recByLens.journey.slice(0, 8);
     newIds.forEach(id => used.add(id));
     sections.new = { ids: newIds,
       selected: fromSaved ? newIds.filter(id => finalSet.has(id)) : [...newIds] };
-    /* More from your library: full-journey library suggestions. */
-    const libFinal = J().finalIds.filter(id => {
-      const t = byId.get(id); return t && isLibraryTrack(t) &&
-        !J().referenceIds.includes(id);
-    });
-    libFinal.forEach(id => used.add(id));
-    const libIds = [...libFinal,
-      ...dealEndIds('library', Math.max(0, 8 - libFinal.length),
-        [...used, ...J().referenceIds])];
-    libIds.forEach(id => used.add(id));
-    sections.library = { ids: libIds,
-      selected: libIds.filter(id => finalSet.has(id)) };
     /* Reference: exactly the picked seeds (0..many), no filler.
        Unselected unless already in the final playlist. */
     const refIds = [...new Set(J().referenceIds)];
@@ -1804,7 +1853,7 @@ if (typeof document !== 'undefined') {
     sections.reference = { ids: refIds,
       selected: refIds.filter(id => finalSet.has(id)) };
     state.endSections = sections;
-    state.endOrder = ['new', 'library', 'reference'];
+    state.endOrder = ['new', 'reference'];
     state.endPanel = 0;
     syncFinalFromSections();
     save();
@@ -1812,7 +1861,7 @@ if (typeof document !== 'undefined') {
   function regenerateEndSection(key) {
     ensureEndSections();
     if (key === 'new') {
-      /* Regenerating New refreshes ALL — they are one set. */
+      /* Regenerating ALL refreshes the ALL lens — one set. */
       dealRecs('journey');
       state.endSections.new.selected = [...state.endSections.new.ids];
       syncFinalFromSections();
@@ -1870,7 +1919,7 @@ if (typeof document !== 'undefined') {
      column) + Play below; tap with buttons visible = undo Like.
      Play opens the modal player. */
   function originLabel(t) {
-    return isLibraryTrack(t) ? 'From your library' : 'New for you';
+    return isLibraryTrack(t) ? 'From your library' : 'ALL';
   }
   function playerAttrs(t, o) {
     const list = (o.listIds && o.listIds.length ? o.listIds : [t.id]).join(',');
@@ -1998,6 +2047,7 @@ if (typeof document !== 'undefined') {
       aria-label="${esc(word)}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}">${esc(word)}</button>`;
   }
   function recSection() {
+    const lenses = syncLensAvailability();
     ensureDeals();
     const lensLabel = (REC_LENSES.find(([k]) => k === state.recLens) ||
       ['', 'ALL'])[1];
@@ -2031,47 +2081,53 @@ if (typeof document !== 'undefined') {
        never spin during screw/unscrew. */
     const anim = state.lensScrewAnim;
     state.lensScrewAnim = null;
+    const bornLens = state.lensBorn;
+    state.lensBorn = '';
+    const cyclePx = lenses.length * LENS_SLOT_PX;
+    const revealedOffsets = lensRevealedOffsets(lenses);
     const lensBtn = (k, label, cls, style, ariaExtra, slot, ghost) => {
-      const empty = k !== 'journey' && !material[k];
+      if (k === bornLens && !ghost) cls += ' lensBorn';
       const fullStyle = [k === 'journey' ? ringStyle : '', style || '']
         .filter(Boolean).join(';');
       return `<button role="tab" data-act="recLens" data-id="${k}"
         aria-selected="${state.recLens === k}"
         aria-expanded="${state.recLens === k ? state.lensRevealed : false}"
         ${ghost ? 'aria-hidden="true" tabindex="-1"' :
-          `aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${empty ? ', no reference material yet' : ''}${ariaExtra || ''}"`}
-        class="lensPill ${cls}${empty ? ' noMaterial' : ''}${ghost ? ' lensGhost' : ''}" data-lens="${k}"${slot !== undefined && slot !== null ? ` data-slot="${slot}"` : ''}${fullStyle ? ` style="${fullStyle}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
+          `aria-label="${esc(label)} ${k === 'journey' ? 'camera lens' : 'filter'}${ariaExtra || ''}"`}
+        class="lensPill ${cls}${ghost ? ' lensGhost' : ''}" data-lens="${k}"${slot !== undefined && slot !== null ? ` data-slot="${slot}"` : ''}${fullStyle ? ` style="${fullStyle}"` : ''}><span class="lensGlass${k === 'journey' ? ' cameraLens' : ' filterGlass'}" aria-hidden="true"><i></i></span><span class="lensLabel${k === 'journey' ? ' journeyLabel' : ''}" aria-hidden="true">${esc(label)}</span></button>`;
     };
     let lensBarInner;
     if (state.lensRevealed) {
-      lensBarInner = `<div class="lensTrack">${REC_LENSES.map(([k, label], i) => {
+      const trackW = lenses.reduce((n, [k]) =>
+        n + (k === 'journey' ? 72 : 58), 0) + 3 * (lenses.length - 1);
+      lensBarInner = `<div class="lensTrack" style="transform:translateX(${-trackW / 2}px) scale(var(--lensRevealScale,1))">${lenses.map(([k, label], i) => {
         let cls = (k === 'journey' ? 'journeyLens' : 'filterLens') +
           (state.recLens === k ? ' on' : '');
         let style = '';
         if (anim && anim.toRevealed) {
           const prev = k === 'journey'
-            ? (anim.fromRevealed ? LENS_REVEALED_OFFSETS[i]
-              : lensSlotOffset('journey', anim.from))
+            ? (anim.fromRevealed ? revealedOffsets[i]
+              : lensSlotOffset('journey', anim.from, lenses))
             : (k === anim.from && !anim.fromRevealed ? 0
-              : lensSlotOffset(k, anim.from));
+              : lensSlotOffset(k, anim.from, lenses));
           cls += ' revealMove';
           style = `--fromDelta:${Math.round((prev -
-            LENS_REVEALED_OFFSETS[i]) * 10) / 10}px`;
+            revealedOffsets[i]) * 10) / 10}px`;
         }
         return lensBtn(k, label, cls, style,
           state.recLens === k ? ', active, tap to collapse' : '');
       }).join('')}</div>`;
     } else {
-      /* Endless track (v3.3.15, Andrew): every filter also renders
-         duplicate copies one full cycle (516px) to each side, so
+      /* Endless track: every filter also renders duplicate
+         copies one full cycle to each side, so
          holding a long swipe never reaches nothingness — lenses
          that disappear through the left reappear through the
          right, forever. Ghosts are aria-hidden, untappable. */
-      const sideFilters = REC_LENSES.slice(1)
+      const sideFilters = lenses.slice(1)
         .filter(([k]) => k !== state.recLens)
         .flatMap(([k, label]) => {
-          const baseSlot = lensSlotOffset(k, state.recLens);
-          return [-516, 0, 516].map(copy => {
+          const baseSlot = lensSlotOffset(k, state.recLens, lenses);
+          return [-cyclePx, 0, cyclePx].map(copy => {
             const slot = baseSlot + copy;
             const dist = Math.abs(slot) > 200 ? 3 :
               Math.abs(slot) > 100 ? 2 : 1;
@@ -2079,7 +2135,7 @@ if (typeof document !== 'undefined') {
               (dist === 3 && !copy ? ' offTrack' : '');
             let style = `--slotX:${slot}px`;
             if (anim && !copy) {
-              const from = lensFromOffset(k, anim);
+              const from = lensFromOffset(k, anim, lenses);
               if (from !== null) {
                 cls += (k === anim.from && anim.from !== anim.to)
                   ? ' unscrewOut' : ' carouselMove';
@@ -2102,7 +2158,7 @@ if (typeof document !== 'undefined') {
          Filter applied -> ALL sits in its side slot; ALL active ->
          it sits center under the camera. The Journey button's own
          label is hidden in centered mode so ALL shows once. */
-      const allSlot = lensSlotOffset('journey', state.recLens);
+      const allSlot = lensSlotOffset('journey', state.recLens, lenses);
       const allDist = Math.abs(allSlot) > 200 ? 3 :
         Math.abs(allSlot) > 100 ? 2 : Math.abs(allSlot) > 0 ? 1 : 0;
       let allCls = 'allTrackLabel dist' + allDist +
@@ -2111,12 +2167,12 @@ if (typeof document !== 'undefined') {
       if (anim) {
         const fromAll = anim.fromAllLabelPos !== undefined &&
             anim.fromAllLabelPos !== null ? anim.fromAllLabelPos
-          : anim.fromRevealed ? LENS_REVEALED_OFFSETS[0]
-          : lensSlotOffset('journey', anim.from);
+          : anim.fromRevealed ? revealedOffsets[0]
+          : lensSlotOffset('journey', anim.from, lenses);
         allCls += ' allLabelMove';
         allStyle += `;--fromDelta:${Math.round((fromAll - allSlot) * 10) / 10}px`;
       }
-      const allLabel = [-516, 0, 516].map(copy => copy
+      const allLabel = [-cyclePx, 0, cyclePx].map(copy => copy
         ? `<span class="allTrackLabel lensGhost dist3" data-slot="${allSlot + copy}" style="--slotX:${allSlot + copy}px" aria-hidden="true">ALL</span>`
         : `<span class="${allCls}" data-slot="${allSlot}" style="${allStyle}" aria-hidden="true">ALL</span>`).join('');
       let screwed = '';
@@ -2124,7 +2180,7 @@ if (typeof document !== 'undefined') {
         let cls = 'filterLens on screwedFilter';
         let style = '';
         if (anim) {
-          const from = lensFromOffset(state.recLens, anim);
+          const from = lensFromOffset(state.recLens, anim, lenses);
           if (from !== null) {
             cls += ' screwIn';
             style = `--fromDelta:${Math.round(from * 10) / 10}px` +
@@ -2133,7 +2189,7 @@ if (typeof document !== 'undefined') {
         }
         screwed = lensBtn(state.recLens, lensLabel, cls, style,
           ', active, screwed onto ALL camera lens, tap to reveal all filters', 0) +
-          [-516, 516].map(copy => lensBtn(state.recLens, lensLabel,
+          [-cyclePx, cyclePx].map(copy => lensBtn(state.recLens, lensLabel,
             'filterLens on screwedFilter dist3',
             `--slotX:${copy}px`, '', copy, true)).join('');
       }
@@ -2382,10 +2438,9 @@ if (typeof document !== 'undefined') {
   }
 
   /* ---- Journey ---- */
-  const TABS = [['song', 'Song'], ['vibes', 'Vibes'], ['genre', 'Genre'],
-    ['name', 'Name'], ['image', 'Image']];
+  const TABS = REF_TABS;
   function journeyView() {
-    ensureDeals();
+    ensureAddedTabs(); syncLensAvailability(); ensureDeals();
     /* Three panels (names adopted 2026-12-30), same on every tab:
        Setup (pull-to-reveal above: search / statements overview),
        Reference (resting screen: pill bar + this tab, interior
@@ -2406,13 +2461,10 @@ if (typeof document !== 'undefined') {
         </div></section>
       ${recSection()}</div>`;
   }
-  /* Journey pill bar (v3.3.1, Andrew): Song/Vibes/Genre/Name/Image
-     pills replace the old top tabs. The Song pill contains the
-     library layers: tap it while on Song and it unfolds into the
-     full stripe (Filtered / Liked, all / Playlists / Library);
-     picking a layer collapses back to the single Song pill, with
-     the current layer as a quiet sub-label. Swipe left/right
-     between tabs with finger-follow (see tab swipe gesture). */
+  /* Journey pill bar (v3.4.0, Andrew): starts Songs-only. The +
+     menu materializes Vibes/Genre/Name/Image tabs one by one
+     (animated birth, then switch to it); existing statements
+     auto-add their tab. Song pill still contains the layers. */
   const SONG_LAYERS = [['filtered', 'Filtered'], ['liked', 'Liked, all'],
     ['playlists', 'Playlists'], ['library', 'Library']];
   function journeyPillBar() {
@@ -2425,15 +2477,27 @@ if (typeof document !== 'undefined') {
     }
     const layerLabel = (SONG_LAYERS.find(([k]) => k === state.songLayer) || [])[1];
     const anim = state.stripeAnim; state.stripeAnim = '';
-    return `<div class="pillBar${anim === 'close' ? ' stripeClose' : ''}" role="tablist" aria-label="Journey tabs">
-      ${TABS.map(([k, label]) => k === 'song'
+    const tabs = addedRefTabs();
+    const missing = TABS.filter(([k]) => !J().addedTabs.includes(k));
+    const born = state.tabBorn; state.tabBorn = '';
+    return `<div class="pillWrap">
+    <div class="pillBar${anim === 'close' ? ' stripeClose' : ''}" role="tablist" aria-label="Journey tabs">
+      ${tabs.map(([k, label]) => k === 'song'
         ? `<button role="tab" data-act="tab" data-id="song"
             aria-selected="${state.tab === 'song'}" aria-expanded="false"
             aria-label="Song, ${esc(layerLabel)} layer. Tap to unfold layers"
             class="pillTab songPill${state.tab === 'song' ? ' on' : ''}"><span>Song</span><small>${esc(layerLabel)}</small></button>`
         : `<button role="tab" data-act="tab" data-id="${k}"
             aria-selected="${state.tab === k}"
-            class="pillTab${state.tab === k ? ' on' : ''}">${label}</button>`).join('')}
+            class="pillTab tab-${k}${state.tab === k ? ' on' : ''}${k === born ? ' tabBorn' : ''}">${label}</button>`).join('')}
+      ${missing.length ? `<button class="pillTab addTabBtn${state.addTabMenuOpen ? ' on' : ''}"
+          data-act="addTabMenu" aria-expanded="${state.addTabMenuOpen}"
+          aria-label="Add a reference tab">+</button>` : ''}
+    </div>
+    ${state.addTabMenuOpen && missing.length ? `<div class="addTabMenu" role="menu" aria-label="Add tab">
+      ${missing.map(([k, label]) => `<button class="addTabOption tab-${k}"
+        data-act="addTab" data-id="${k}" role="menuitem">+ ${label}</button>`).join('')}
+    </div>` : ''}
     </div>`;
   }
   function songTabParts() {
@@ -2610,7 +2674,7 @@ if (typeof document !== 'undefined') {
     const def = END_SECTIONS.find(x => x.key === key);
     const sec = state.endSections[key];
     const n = sec.selected.length, total = sec.ids.length;
-    const hue = PORTAL_HUES[END_SECTIONS.findIndex(x => x.key === key)];
+    const hue = END_HUES[key];
     return `<section class="mcard" data-pos="${pos}" data-s="${key}"
         style="--cardHue:${hue};--selFrac:${total ? n / total : 0}"
         aria-label="${esc(def.name)}">
@@ -2627,9 +2691,9 @@ if (typeof document !== 'undefined') {
     ensureEndSections();
     const finalTracks = J().finalIds.map(id => byId.get(id)).filter(Boolean);
     const front = state.endOrder[0];
-    const frontHue = PORTAL_HUES[END_SECTIONS.findIndex(x => x.key === front)];
-    const dots = END_SECTIONS.map((def, i) =>
-      `<i style="--dot:${PORTAL_HUES[i]}" class="${front === def.key ? 'on' : ''}"></i>`).join('');
+    const frontHue = END_HUES[front];
+    const dots = END_SECTIONS.map(def =>
+      `<i style="--dot:${END_HUES[def.key]}" class="${front === def.key ? 'on' : ''}"></i>`).join('');
     const playlistRows = finalTracks.map(t =>
       `<div data-reorder-item="${t.id}"><div class="mrow sel plRow">
         ${artHtml('track', t.id, t.title, 'rowArt')}
@@ -2835,6 +2899,8 @@ if (typeof document !== 'undefined') {
   /* Tab switches keep the panel you are on: Setup stays open if you
      are setting up, otherwise you land back on Reference. */
   function switchTabKeepingPanel(tab) {
+    ensureAddedTabs();
+    if (!J().addedTabs.includes(tab)) return;
     const fromI = TABS.findIndex(([k]) => k === state.tab);
     const toI = TABS.findIndex(([k]) => k === tab);
     state.tabAnimDir = toI > fromI ? 1 : toI < fromI ? -1 : 0;
@@ -2842,6 +2908,7 @@ if (typeof document !== 'undefined') {
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
     state.tab = tab; state.songLayersOpen = false;
+    state.addTabMenuOpen = false;
     resetRecLensForLanding();
     ensureDeals(); render(false);
     scrollToPanel(setupOpen ? 0 : 1);
@@ -2849,8 +2916,18 @@ if (typeof document !== 'undefined') {
   function openJourney(tab) {
     state.journeyOpen = true;
     state.view = { kind: 'journey' };
-    if (tab) state.tab = tab;
+    if (tab) {
+      /* Explicit entry (genre/vibe door) materializes its tab. */
+      if (!J().addedTabs.includes(tab)) {
+        J().addedTabs = TABS.map(([k]) => k)
+          .filter(k => k === tab || J().addedTabs.includes(k));
+        state.tabBorn = tab;
+      }
+      state.tab = tab;
+    }
+    ensureAddedTabs();
     state.songLayersOpen = false;
+    state.addTabMenuOpen = false;
     resetRecLensForLanding();
     ensureDeals();
     render(false);
@@ -2899,7 +2976,7 @@ if (typeof document !== 'undefined') {
       if (head) head.dataset.act = panel ? 'endToStack' : 'endToPlaylist';
     }
   }
-  const THREAD_OFF = [[0, 0, 0], [23, 15, 1.5], [44, 30, 3]];
+  const THREAD_OFF = [[0, 0, 0], [23, 15, 1.5]];
   function threadPath(x1, y1, x2, y2, ang) {
     const rad = ang * Math.PI / 180;
     const tx = Math.sin(rad) * 46, ty = Math.cos(rad) * 46;
@@ -2925,14 +3002,14 @@ if (typeof document !== 'undefined') {
       const fx = pos === 0 ? dragDx : 0;
       const fy = pos === 0 ? dragDy : 0;
       const fr = pos === 0 ? dragRot : 0;
-      const x1 = baseX + st.width * (0.30 + 0.20 * pos) + ox + fx;
+      const x1 = baseX + st.width * (0.34 + 0.30 * pos) + ox + fx;
       const y1 = baseY + st.height + oy + fy - 4;
-      const x2 = baseX + st.width * (0.30 + 0.20 * si) + 22;
+      const x2 = baseX + st.width * (0.34 + 0.30 * si) + 22;
       const d = threadPath(x1, y1, x2, anchorY, rot + fr);
       return '<g data-pos="' + pos + '" data-s="' + key +
-        '" style="color:' + PORTAL_HUES[si] + '">' +
-        '<path class="halo" stroke="' + PORTAL_HUES[si] + '" d="' + d + '"/>' +
-        '<path class="core" stroke="' + PORTAL_HUES[si] + '" d="' + d + '"/></g>';
+        '" style="color:' + END_HUES[key] + '">' +
+        '<path class="halo" stroke="' + END_HUES[key] + '" d="' + d + '"/>' +
+        '<path class="core" stroke="' + END_HUES[key] + '" d="' + d + '"/></g>';
     }).join('');
   }
   window.addEventListener('resize', () => {
@@ -3269,9 +3346,9 @@ if (typeof document !== 'undefined') {
       J().finalIds = on ? addIdOnce(J().finalIds, id)
         : J().finalIds.filter(x => x !== id);
       if (state.endSections) {
-        /* Harvesting an ALL song that sits past New's first 8
-           swaps it into the New card (last unselected slot), so
-           ALL selection and New selection never diverge. */
+        /* Harvesting an ALL song past the card's first 8 swaps it
+           into the ALL card (last unselected slot), so lens and
+           card selection never diverge. */
         const newSec = state.endSections.new;
         if (on && state.recByLens.journey &&
             state.recByLens.journey.includes(id) &&
@@ -3302,8 +3379,10 @@ if (typeof document !== 'undefined') {
       delete J().kicked[id];
       state.lastPickId = id;
     }
-    /* Card mirrors the seeds exactly, seed and unseed alike. */
+    /* Card mirrors the seeds exactly, seed and unseed alike.
+       Songs lens is born with the first seed, dies with the last. */
     syncReferenceSection();
+    syncLensAvailability();
     return on ? 'Reference ✓' : 'Reference —';
   }
   function kickSheet(id, from) {
@@ -3329,6 +3408,7 @@ if (typeof document !== 'undefined') {
   function doKick(id, from, why, keepPlayer) {
     if (why) J().kicked[id] = why;
     J().referenceIds = J().referenceIds.filter(x => x !== id);
+    syncLensAvailability();
     J().finalIds = J().finalIds.filter(x => x !== id);
     if (from === 'shelf' || state.shelfIds.includes(id)) {
       const ctx = journeyContext(J(), null, byId, store.fedArt);
@@ -4099,8 +4179,9 @@ if (typeof document !== 'undefined') {
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
-          endLib: [], endNew: [], endSections: null,
-          endOrder: ['new', 'library', 'reference'], endPanel: 0,
+          endNew: [], endSections: null, addTabMenuOpen: false,
+          tabBorn: '', lensBorn: '', knownLensKeys: ['journey'],
+          endOrder: ['new', 'reference'], endPanel: 0,
           endHighlight: '', songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
           songPlaylistId: null, songPlaylistQuery: '',
@@ -4155,8 +4236,9 @@ if (typeof document !== 'undefined') {
         J().referenceIds = J().referenceIds
           .filter(x => x !== el.dataset.id);
         J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
+        syncLensAvailability();
       }
-      /* Removing from New removes from ALL too — one set. */
+      /* Removing from ALL card removes from ALL lens too — one set. */
       if (el.dataset.section === 'new') {
         J().finalIds = J().finalIds.filter(x => x !== el.dataset.id);
         if (state.recByLens.journey)
@@ -4206,6 +4288,19 @@ if (typeof document !== 'undefined') {
       }
       switchTabKeepingPanel(el.dataset.id);
     },
+    addTabMenu: () => {
+      state.addTabMenuOpen = !state.addTabMenuOpen; render(true);
+    },
+    addTab: el => {
+      const k = el.dataset.id;
+      if (!J().addedTabs.includes(k)) {
+        J().addedTabs = TABS.map(([x]) => x)
+          .filter(x => x === k || J().addedTabs.includes(x));
+        state.tabBorn = k;
+      }
+      state.addTabMenuOpen = false;
+      switchTabKeepingPanel(k);
+    },
     songLayer: el => { state.songLayer = el.dataset.id; state.showCount = 80;
       state.songLayersOpen = false; state.stripeAnim = 'close';
       if (el.dataset.id !== 'playlists') state.songPlaylistId = null;
@@ -4226,7 +4321,7 @@ if (typeof document !== 'undefined') {
     },
     era: el => {
       J().era = J().era === el.dataset.id ? '' : el.dataset.id;
-      save(); render(true);
+      statementsChanged(); render(true);
     },
     setName: el => { J().name = el.dataset.id; statementsChanged(); render(true); },
     pickArt: el => {
@@ -4261,7 +4356,8 @@ if (typeof document !== 'undefined') {
         finalIds: [...J().finalIds], referenceIds: [...J().referenceIds],
         vibes: { ...J().vibes }, genres: { ...J().genres },
         country: J().country, era: J().era, imageId: J().imageId,
-        imageLabels: [...J().imageLabels], savedAt: Date.now() };
+        imageLabels: [...J().imageLabels],
+        addedTabs: [...J().addedTabs], savedAt: Date.now() };
       store.savedPlaylists.unshift(entry);
       save(); notice('Saved');
     },
@@ -4271,9 +4367,13 @@ if (typeof document !== 'undefined') {
       Object.assign(J(), { name: p.name === 'Untitled journey' ? '' : p.name,
         finalIds: [...p.finalIds], referenceIds: [...p.referenceIds],
         vibes: { ...p.vibes }, genres: { ...p.genres }, country: p.country || '',
-        era: p.era || '', imageId: p.imageId || '', imageLabels: [...(p.imageLabels || [])] });
+        era: p.era || '', imageId: p.imageId || '',
+        imageLabels: [...(p.imageLabels || [])],
+        addedTabs: [...(p.addedTabs || ['song'])] });
+      ensureAddedTabs(); syncLensAvailability();
       state.shelfIds = []; state.recIds = []; state.recLens = 'journey';
       state.lensRevealed = true; state.lensScrewAnim = null;
+      state.addTabMenuOpen = false;
       state.recByLens = {};
       state.endSections = null; state.endPanel = 0;
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
@@ -4307,6 +4407,7 @@ if (typeof document !== 'undefined') {
     journeyFromArtist: el => {
       const top = libraryTracks.filter(t => t.artist === el.dataset.id).slice(0, 3);
       top.forEach(t => { if (!J().referenceIds.includes(t.id)) J().referenceIds.push(t.id); });
+      syncLensAvailability();
       statementsChanged(); openJourney('song');
     },
     journeyFromGenre: el => {
@@ -4862,7 +4963,7 @@ if (typeof document !== 'undefined') {
     requestAnimationFrame(step);
   }
   function previewSwipePill(dx, mode) {
-    const list = mode === 'lens' ? REC_LENSES : TABS;
+    const list = mode === 'lens' ? currentLenses() : addedRefTabs();
     const cur = mode === 'lens' ? state.recLens : state.tab;
     const i = list.findIndex(([k]) => k === cur);
     const dir = dx < 0 ? 1 : -1;
@@ -4873,7 +4974,7 @@ if (typeof document !== 'undefined') {
     const rest = !!(bar && bar.dataset.mode === 'revealed');
     const next = mode === 'lens'
       ? (Math.abs(dx) > 12
-        ? [lensCandidateLens(cur, dx, 0, rest ? 61 : LENS_SLOT_PX)] : null)
+        ? [lensCandidateLens(cur, dx, 0, rest ? 61 : LENS_SLOT_PX, list)] : null)
       : (Math.abs(dx) > 24 ? list[i + dir] : null);
     document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
       .forEach(b => {
@@ -4896,22 +4997,23 @@ if (typeof document !== 'undefined') {
     const active = bar.dataset.lens;
     const revealed = bar.dataset.mode === 'revealed';
     const morph = revealed ? Math.min(1, Math.abs(dx) / 90) : 1;
+    const lenses = currentLenses();
+    const offsets = lensRevealedOffsets(lenses);
     const positions = {};
-    REC_LENSES.forEach(([k], i) => {
+    lenses.forEach(([k], i) => {
       if (k === 'journey') {
-        positions[k] = revealed
-          ? LENS_REVEALED_OFFSETS[i] * (1 - morph) : 0;
+        positions[k] = revealed ? offsets[i] * (1 - morph) : 0;
         return;
       }
-      const slot = k === active ? 0 : lensSlotOffset(k, active);
+      const slot = k === active ? 0 :
+        lensSlotOffset(k, active, lenses);
       const centeredPos = slot + dx;
       positions[k] = revealed
-        ? (LENS_REVEALED_OFFSETS[i] + dx) * (1 - morph) +
-          centeredPos * morph
+        ? (offsets[i] + dx) * (1 - morph) + centeredPos * morph
         : centeredPos;
     });
     return { positions, morph, active, revealed,
-      candidate: lensCandidateLens(active, dx, 0) };
+      candidate: lensCandidateLens(active, dx, 0, LENS_SLOT_PX, lenses) };
   }
   function setLensDragX(dx, sw) {
     const bar = document.querySelector('.lensBar');
@@ -4920,8 +5022,9 @@ if (typeof document !== 'undefined') {
     bar.classList.add('lensDragging');
     const restStage = bar.dataset.mode === 'revealed';
     bar.classList.toggle('restCycling', restStage);
+    const lenses = currentLenses();
     const cand = lensCandidateLens(bar.dataset.lens, dx, 0,
-      restStage ? 61 : LENS_SLOT_PX);
+      restStage ? 61 : LENS_SLOT_PX, lenses);
     bar.classList.toggle('candidateFilter', cand !== 'journey');
     bar.classList.toggle('candidateAll', cand === 'journey');
     if (restStage) {
@@ -4933,9 +5036,8 @@ if (typeof document !== 'undefined') {
          next is highlighted. */
       bar.style.setProperty('--lensDrag', '0px');
       const positions = {};
-      REC_LENSES.forEach(([k], i) => {
-        positions[k] = LENS_REVEALED_OFFSETS[i];
-      });
+      const offsets = lensRevealedOffsets(lenses);
+      lenses.forEach(([k], i) => { positions[k] = offsets[i]; });
       if (sw) { sw.lensPositions = positions;
         sw.lensCandidate = cand; sw.lensRest = true; }
       return { positions, morph: 0, active: bar.dataset.lens,
@@ -4966,7 +5068,7 @@ if (typeof document !== 'undefined') {
       Math.round(dx * 100) / 100 + 'px');
     /* ALL placeholder label rides the track (between Image and
        Songs) while the camera itself stays fixed center. */
-    const allPos = lensSlotOffset('journey', info.active) + dx;
+    const allPos = lensSlotOffset('journey', info.active, lenses) + dx;
     bar.querySelectorAll('.allTrackLabel').forEach(allLab => {
       const pos = Number(allLab.dataset.slot || 0) + dx;
       allLab.style.transform = 'translateX(calc(-50% + ' +
@@ -4978,7 +5080,7 @@ if (typeof document !== 'undefined') {
     if (sw) sw.lensAllLabelPos = allPos;
     bar.querySelectorAll('.lensPill').forEach(b => {
       const k = b.dataset.id;
-      /* Duplicate copies ride their own slot (+-516px cycle), so
+      /* Duplicate copies ride their own cycle slot, so
          a long hold-drag cycles endlessly instead of emptying. */
       const pos = k === 'journey' ? 0
         : (b.dataset.slot !== undefined
@@ -5066,7 +5168,7 @@ if (typeof document !== 'undefined') {
       } else return;
     }
     ev.preventDefault();
-    const list = sw.mode === 'lens' ? REC_LENSES : TABS;
+    const list = sw.mode === 'lens' ? currentLenses() : addedRefTabs();
     const cur = sw.mode === 'lens' ? state.recLens : state.tab;
     const i = list.findIndex(([k]) => k === cur);
     /* Lens carousel wraps forever — no edge resistance. */
@@ -5092,7 +5194,7 @@ if (typeof document !== 'undefined') {
       const old = sw.samples[0];
       const vx = old ? (ev.clientX - old.x) /
         Math.max(1, performance.now() - old.t) : 0;
-      const list = sw.mode === 'lens' ? REC_LENSES : TABS;
+      const list = sw.mode === 'lens' ? currentLenses() : addedRefTabs();
       const cur = sw.mode === 'lens' ? state.recLens : state.tab;
       const i = list.findIndex(([k]) => k === cur);
       const dir = sw.dx < 0 ? 1 : -1;
@@ -5104,7 +5206,7 @@ if (typeof document !== 'undefined') {
         const restStage = !!sw.lensRest;
         const slotPx = restStage ? 61 : LENS_SLOT_PX;
         const candidate = type === 'pointercancel' ? cur
-          : lensCandidateLens(cur, sw.dx, vx, slotPx);
+          : lensCandidateLens(cur, sw.dx, vx, slotPx, list);
         /* Rest stage: release locks the highlighted option in —
            even the current one — and only then centered view
            applies it to the camera. A tiny drag springs back and

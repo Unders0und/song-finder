@@ -930,15 +930,6 @@ box-shadow:inset 0 0 0 2px rgba(0,0,0,.9),
  inset 0 6px 10px rgba(255,255,255,.25),
  0 0 20px rgba(235,240,248,.5),0 3px 10px rgba(0,0,0,.6)}
 
-/* v3.3.13: lenses with no reference material yet are dimmed
-   (still tappable/swipeable; highlight/active brightens them). */
-.lensPill.noMaterial{opacity:.5}
-.lensPill.noMaterial .lensGlass{opacity:.34;filter:saturate(.22) brightness(.72)}
-.lensPill.noMaterial .lensLabel{opacity:.4}
-.lensPill.noMaterial.on{opacity:1}
-.lensPill.noMaterial.on .lensGlass{opacity:.78;filter:saturate(.55) brightness(.95)}
-.lensPill.noMaterial.swipeTarget{opacity:1}
-.lensPill.noMaterial.swipeTarget .lensGlass{opacity:.9;filter:saturate(.8) brightness(1.05)}
 /* Rest-stage swipe (v3.3.13): highlight cycles, lenses stay put.
    Highlighted tab grows/glows; the previously active tab dims. */
 .lensBar.restCycling .lensPill.on:not(.swipeTarget){opacity:.45}
@@ -1067,3 +1058,43 @@ to{transform:translateX(var(--lensDrag))}}
 /* Playlist rows: custom scroll so overscroll anywhere in the
    playlist feeds the return-to-cards swipe (Andrew). */
 #finalRows{touch-action:none}
+
+/* ---- v3.4.0 alpha ---- */
+/* Reference starts Songs-only; + menu materializes extra tabs. */
+.pillWrap{position:relative;flex:none;margin:0 0 10px}
+.pillWrap .pillBar{margin:0}
+.pillTab.addTabBtn{flex:0 0 52px;font-size:24px;font-weight:500;
+border-style:dashed;color:var(--muted)}
+.pillTab.addTabBtn.on{background:rgba(183,156,255,.28);color:var(--text);
+border-color:rgba(183,156,255,.75)}
+.addTabMenu{display:flex;gap:6px;margin-top:6px;
+animation:addTabMenuIn .28s cubic-bezier(.2,.9,.25,1.12);transform-origin:100% 0}
+.addTabOption{flex:1;min-height:48px;border-radius:999px;
+border:1px dashed var(--border2);background:var(--surface);
+font-weight:700;font-size:13.5px;color:var(--muted)}
+.addTabOption.tab-vibes{color:#b79cff;border-color:rgba(183,156,255,.55)}
+.addTabOption.tab-genre{color:#7fd4c1;border-color:rgba(127,212,193,.55)}
+.addTabOption.tab-name{color:#ff9ec4;border-color:rgba(255,158,196,.55)}
+.addTabOption.tab-image{color:#8fc7ff;border-color:rgba(143,199,255,.55)}
+@keyframes addTabMenuIn{from{opacity:0;transform:translateY(-8px) scale(.96)}
+to{opacity:1;transform:none}}
+.pillTab.tabBorn{animation:tabBorn .55s cubic-bezier(.2,.9,.25,1.25)}
+@keyframes tabBorn{0%{opacity:0;transform:scale(.55) translateY(8px);
+box-shadow:0 0 0 rgba(255,255,255,0)}
+55%{opacity:1;transform:scale(1.08);
+box-shadow:0 0 24px rgba(255,255,255,.35)}
+100%{transform:scale(1);box-shadow:none}}
+/* Lens born when its reference material first exists. */
+.lensPill.lensBorn .lensGlass{animation:lensBorn .6s cubic-bezier(.2,.9,.25,1.25)}
+.lensPill.lensBorn .lensLabel{animation:lensBornLabel .6s ease}
+@keyframes lensBorn{0%{transform:scale(.3) rotate(-70deg);opacity:0}
+55%{transform:scale(1.22) rotate(12deg);opacity:1}
+100%{transform:scale(1) rotate(0)}}
+@keyframes lensBornLabel{0%{opacity:0;transform:translateY(6px)}
+100%{opacity:1;transform:none}}
+/* Final: two magic cards (ALL + Reference), two threads/dots. */
+#stack{margin-right:28px}
+.mcard[data-pos="1"]{transform:translate(23px,15px) rotate(1.5deg)}
+@media (prefers-reduced-motion:reduce){
+.addTabMenu,.pillTab.tabBorn,.lensPill.lensBorn .lensGlass,
+.lensPill.lensBorn .lensLabel{animation:none}}

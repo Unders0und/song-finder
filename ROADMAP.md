@@ -102,3 +102,17 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   pass-through, endless wrap, no flicker); v3.3.15 portal return,
   ring graying, ALL == New, playlist body swipe, portal energy,
   Navigation cleanup still to judge.
+- **Alpha roadmap (Andrew, 2026-12-30)**: app starting to see alpha phase.
+  - Improve kicking considerably: tap to like, hold to kick, kicking undoes
+    like no matter what; kick screen massive revamp.
+  - Genre area massive revamp; language filter screen sucks.
+  - Vibes screen massive revamp.
+  - Country/language + era perhaps quick filters.
+  - Journey end still feels off: recommendations cool stuff not talking
+    enough to final yet.
+- **Final model (Andrew, 2026-12-30)**: recommendations area is end game;
+  harvest to final during process. Final playlist moment: add seeds too.
+  More from your library has no clear purpose (legacy, duplicates Filtered
+  reference shelf) — likely kill. Algorithm review needed.
+  Lenses maybe only when reference material exists; reference starts
+  Songs-only, satisfying way to add extra tabs.

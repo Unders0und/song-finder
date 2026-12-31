@@ -81,7 +81,7 @@ ok(css.includes('.lensBar{') && css.includes('.lensGlass.cameraLens{') &&
    css.includes('.lensPill{flex:none;width:58px;height:90px') &&
    css.includes('place-items:center;cursor:pointer') &&
    css.includes('radial-gradient(circle at 50% 50%,transparent 54%') &&
-   css.includes('width:118%') && css.includes('var(--allRing') && css.includes('.lensPill.noMaterial') && css.includes('.lensBar.restCycling') &&
+   css.includes('width:118%') && css.includes('var(--allRing') && !css.includes('.lensPill.noMaterial') && css.includes('.lensBar.restCycling') &&
    css.includes('.lensPill.sideFilter{width:58px;z-index:5') &&
    css.includes('.snapRecs.tint-vibes{--lensTint:#b79cff') &&
    css.includes('.snapRecs .newPill{border-color:var(--lensTint)') &&
@@ -96,7 +96,7 @@ ok(['song','vibes','genre','name','image'].every(k =>
      css.includes('.lensPill[data-lens="' + k + '"]{--filter:')),
   'v3.3.6: filter tints amber/violet/teal/rose/blue');
 ok(css.includes('.lensTrack{') && css.includes('left:50%') &&
-   css.includes('translateX(-188.5px)') &&
+   css.includes('.addTabMenu') && css.includes('@keyframes tabBorn') && css.includes('@keyframes lensBorn') &&
    css.includes('.lensPill{flex:none;width:58px') &&
    css.includes('.lensPill.journeyLens{width:72px') &&
    css.includes('.lensPill.sideFilter{') &&
@@ -115,9 +115,11 @@ ok(css.includes('body.panelPulling #journeyBody{will-change:transform}') &&
 ok(css.includes('.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))'),
   'snap: 3x3 grid fills its layer exactly');
 
-ok(document.querySelectorAll('.pillBar .pillTab').length === 5 &&
+ok(document.querySelectorAll('.pillBar .pillTab').length === 2 &&
+   document.querySelector('.pillBar .songPill') &&
+   document.querySelector('[data-act="addTabMenu"]') &&
    text().includes('refresh reference'),
-  'default view: Build a playlist journey (Song tab)');
+  'v3.4.0 default: Songs-only reference + add-tab button');
 ok(document.querySelectorAll('.mainNav button').length === 3 &&
    document.querySelector('.mainNav button:nth-child(2)').dataset.main === 'build' &&
    document.querySelector('.mainNav .navPortal img') &&
@@ -154,42 +156,32 @@ click('[data-act="back"]');
 click('.mainNav [data-main="build"]');
 ok(!document.documentElement.classList.contains('allowPullRefresh'),
   'journey blocks pull-to-refresh');
-ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'five journey pills');
+ok(document.querySelectorAll('.pillBar .pillTab').length === 2, 'Songs-only pills at journey start');
 ok(text().includes('refresh reference'), 'song tab deal button');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS' && !document.querySelector('.headPill') &&
-   document.querySelectorAll('.lensBar .lensPill').length === 6 &&
-   [...document.querySelectorAll('.lensPill .lensLabel')].map(e => e.textContent.trim()).join('/') ===
-     'ALL/Songs/Vibes/Genre/Name/Image' &&
-   [...document.querySelectorAll('.lensPill')].every(e =>
-     e.querySelectorAll(':scope > .lensLabel').length === 1) &&
+   document.querySelectorAll('.lensBar .lensPill').length === 1 &&
    document.querySelector('.lensPill.on').dataset.id === 'journey' &&
-   document.querySelectorAll('.lensBar .lensGlass').length === 6 &&
    document.querySelectorAll('.lensGlass.cameraLens').length === 1 &&
-   document.querySelectorAll('.lensGlass.filterGlass').length === 5 &&
-   document.querySelector('.lensPill.on .cameraLens') &&
-   !document.querySelector('.lensLabels,.lensFixedLabel') &&
+   document.querySelectorAll('.lensGlass.filterGlass').length === 0 &&
    document.querySelector('.lensPill.on .lensLabel').textContent.trim() === 'ALL',
-  'recommendation lenses: Journey first/default, glass + labels');
+  'v3.4.0 lenses only with material: ALL alone at start');
 ok(document.querySelector('.lensBar.revealed') &&
    [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
-     'journey/song/vibes/genre/name/image' &&
+     'journey' &&
    document.querySelector('.lensPill.on').getAttribute('aria-expanded') === 'true' &&
    document.querySelector('.recLensBody.tint-journey'),
-  'v3.3.8: landing shows tabs side by side revealed, Journey active');
-ok([...document.querySelectorAll('.lensPill.noMaterial')].map(e => e.dataset.id).join('/') ===
-     'song/vibes/genre/name/image' &&
+  'landing revealed: only existing lenses, ALL active');
+ok(!document.querySelector('.lensPill.noMaterial') &&
    document.querySelector('.lensPill.journeyLens').style.getPropertyValue('--allRing').includes('#f2f5f7'),
-  'v3.3.13: empty lenses dimmed, ALL ring plain white with no material');
+  'v3.4.0 empty lenses absent (not dimmed), ALL ring plain white');
 // Tap tabs area collapses to centered; tap again reveals once again.
 click('[data-act="recLens"][data-id="journey"]');
 ok(!document.querySelector('.lensBar.revealed') &&
    document.querySelector('.lensBar.centered') &&
    document.querySelector('.lensPill.centerLens.on')?.dataset.id === 'journey' &&
    !document.querySelector('.screwedFilter') &&
-   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 5 &&
-   document.querySelector('.sideFilter.offTrack')?.dataset.id === 'genre' &&
-   !document.querySelector('.behindLens'),
-  'v3.3.9: tap active Journey -> fixed center, no filter, filters on sides');
+   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 0,
+  'tap active ALL -> fixed center, no filters exist yet');
 click('.lensBar');
 ok(document.querySelector('.lensBar.revealed'),
   'v3.3.9: tap tabs area reveals tab list once again');
@@ -412,8 +404,8 @@ ok(document.querySelector('.pillBar') && document.getElementById('songSearch') &
    !document.querySelector('[data-act="openEnd"]'),
   'layer 0 reveals search only, pill bar in Reference; no back/top playlist button');
 ok(text().includes('Song') && text().includes('Filtered') &&
-   text().includes('Vibes') && text().includes('Image'),
-  'layer 1 pill bar: Song contains layers, Vibes/Genre/Name/Image beside');
+   document.querySelector('[data-act="addTabMenu"]'),
+  'layer 1 pill bar: Song + add-tab');
 ok(document.querySelector('.snapLayer1 .grid .card'),
   'layer 1 keeps song cards');
 ok(text().includes('refresh reference'),
@@ -426,14 +418,23 @@ ok(!document.documentElement.classList.contains('snapClean') &&
 ok(document.querySelector('.mainNav .navPortal .portalEnergy') &&
    !document.querySelector('.mainNav .navPortal .ringSeg'),
   'v3.3.15 portal energy flow, no segmented lines/counter');
-// vibes tab: tap YES
-click('[data-act="tab"][data-id="vibes"]');
+// vibes tab materializes via + menu, then tap YES
+click('[data-act="addTabMenu"]');
+ok(document.querySelectorAll('.addTabOption').length === 4,
+  'add-tab menu offers Vibes/Genre/Name/Image');
+click('[data-act="addTab"][data-id="vibes"]');
+ok(document.querySelector('[data-act="tab"][data-id="vibes"]') &&
+   document.body.dataset.journeyTab === 'vibes',
+  'added Vibes tab materializes and switches to it');
 ok(!text().includes('Tap for YES'), 'descriptive vibes text cleaned');
 assertRecsNew('vibes tab');
 const dark = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
 dark.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(document.querySelector('[data-hold="vibe"][data-word="Dark"]').classList.contains('yes'),
   'tap fills YES chip');
+ok([...document.querySelectorAll('.lensBar.revealed .lensPill')]
+    .map(e => e.dataset.id).join('/') === 'journey/song/vibes',
+  'v3.4.0 Vibes lens born with first vibe statement (Songs from seed)');
 // v3.1.7: multiple moods — parents, flavors, other dimensions all stick
 // (flavor defs used to throw mid-redeal and poison later taps).
 const recsBeforeMoods = [...document.querySelectorAll('#recSection .card')]
@@ -464,23 +465,22 @@ ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS
 ok(document.querySelector('.lensPill.on').dataset.id === 'vibes' &&
    document.querySelector('.screwedFilter.screwIn')?.dataset.id === 'vibes' &&
    document.querySelector('.lensPill.centerLens.underFilter')?.dataset.id === 'journey' &&
-   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 4 &&
-   document.querySelectorAll('.lensGhost').length >= 10 &&
+   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 1 &&
+   document.querySelectorAll('.lensGhost').length >= 4 &&
    [...document.querySelectorAll('.sideFilter:not(.lensGhost)')].map(e => e.dataset.id).join('/') ===
-     'song/genre/name/image',
-  'v3.3.9: Vibes filter screws onto fixed Journey center, rest on sides');
+     'song',
+  'Vibes filter screws onto fixed ALL center, existing Songs on side');
 ok(document.querySelector('.recLensBody.tint-vibes'),
   'v3.3.9: Vibes filter applies discrete violet vignette class');
 ok(document.querySelector('.screwedFilter .lensLabel').textContent.trim() === 'Vibes' &&
    [...document.querySelectorAll('.lensPill:not(.lensGhost)')].map(e => e.dataset.id).join('/') ===
-     'song/genre/name/image/journey/vibes' &&
+     'song/journey/vibes' &&
    [...document.querySelectorAll('.lensPill:not(.lensGhost)')].every(e =>
      e.querySelector(':scope > .lensLabel')?.textContent.trim()),
   'v3.3.12: label under each lens travels with it, Vibes active label lit');
 ok(document.querySelector('.allTrackLabel:not(.lensGhost)')?.textContent.trim() === 'ALL' &&
-   document.querySelector('.allTrackLabel:not(.lensGhost)').style.getPropertyValue('--slotX') === '-172px' &&
-   document.querySelector('.allTrackLabel.dist2:not(.lensGhost)'),
-  'v3.3.14: ALL label floats in track slot left of Songs while Vibes applied');
+   document.querySelector('.allTrackLabel:not(.lensGhost)').style.getPropertyValue('--slotX') === '86px',
+  'ALL label floats in next track slot while Vibes applied (3-lens cycle)');
 click('[data-act="recLens"][data-id="vibes"]');
 ok(document.querySelector('.lensBar.revealed'),
   'v3.3.9: tap screwed Vibes reveals all');
@@ -508,8 +508,9 @@ assertRecsNew('Vibes lens deal more');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') !== vibesLensRecs,
   'Refresh redeals only the current lens');
-// genre tab: close neighbors around tap
-click('[data-act="tab"][data-id="genre"]');
+// genre tab via + menu: close neighbors around tap
+click('[data-act="addTabMenu"]');
+click('[data-act="addTab"][data-id="genre"]');
 const alt = document.querySelector('[data-hold="genre"][data-word="Alternative rock"]');
 alt.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(text().includes('close to Alternative rock'), 'close neighbors appear around tap');
@@ -523,13 +524,18 @@ ok(['Alternative rock', 'Dream pop', 'Jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
 ok(text().includes('Country') && text().includes('Era'), 'country + era filters');
 assertRecsNew('genre reference, Journey lens landing');
-// name tab
-click('[data-act="tab"][data-id="name"]');
+// name tab via + menu
+click('[data-act="addTabMenu"]');
+click('[data-act="addTab"][data-id="name"]');
 ok(document.getElementById('journeyName'), 'name field');
 assertRecsNew('name reference, Journey lens landing');
 ok(text().includes('Your naming style'), 'naming style suggestions');
-// image tab
-click('[data-act="tab"][data-id="image"]');
+// image tab via + menu (last missing tab; + disappears after)
+click('[data-act="addTabMenu"]');
+click('[data-act="addTab"][data-id="image"]');
+ok(!document.querySelector('[data-act="addTabMenu"]') &&
+   document.querySelectorAll('.pillBar .pillTab').length === 5,
+  'all tabs added: five pills, + menu gone');
 ok(text().includes('Feed an image'), 'image feed');
 ok(document.getElementById('feedImage'), 'file input present');
 assertRecsNew('image reference, Journey lens landing');
@@ -560,16 +566,14 @@ click('.mainNav [data-main="build"]');
 ok([...document.querySelectorAll('.mcard[data-s="new"] .mrow')]
     .map(e => e.dataset.endRow).join(',') ===
    allIdsBeforeFinal.slice(0, 8).join(','),
-  'v3.3.15 New for you is the ALL set (first 8, same order)');
-ok(document.querySelectorAll('.mcard').length === 3, 'three magic cards');
+  'ALL card is the ALL lens set (first 8, same order)');
+ok(document.querySelectorAll('.mcard').length === 2 && !document.querySelector('.mcard[data-s="library"]') && !text().includes('More from your library') && !text().includes('New for you'), 'v3.4.0 two magic cards ALL + Reference');
 ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'new',
-  'New for you front');
+  'ALL front');
 ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8,
-  'New card 8 songs');
+  'ALL card 8 songs');
 ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
-  'New all selected by default');
-ok(document.querySelectorAll('.mcard[data-s="library"] .mrow.sel').length === 0,
-  'Library unselected by default');
+  'ALL all selected by default');
 ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 0,
   'Reference unselected by default');
 ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 1 &&
@@ -578,9 +582,9 @@ ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 1 &&
    !document.querySelector('.mcard[data-s="reference"] [data-act="endRegen"]'),
   'v3.3.17 Reference = only picked seed (1 row, no filler, no regenerate)');
 ok(document.querySelector('.mcard[data-pos="1"] .mtab') &&
-   document.querySelector('.mcard[data-pos="2"] .mtab'),
-  'behind cards show name tabs');
-ok(document.querySelectorAll('.magicDots i').length === 3 &&
+   !document.querySelector('.mcard[data-pos="2"]'),
+  'behind card shows name tab');
+ok(document.querySelectorAll('.magicDots i').length === 2 &&
    document.querySelector('.magicDots i.on'),
   'magic dots present');
 ok(document.querySelector('#threads') && !document.querySelector('#plThreads') &&
@@ -603,9 +607,6 @@ ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 7,
 click('.mcard[data-s="new"] [data-act="endSelectAll"]');
 ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
   'select all');
-click('.mcard[data-s="library"] [data-act="endSelectAll"]');
-ok(document.querySelectorAll('.mcard[data-s="library"] .mrow.sel').length === 8,
-  'library select all');
 // replace + remove + regenerate
 const firstNewTitle = document.querySelector(
   '.mcard[data-s="new"] .trowTitle').textContent;
@@ -618,7 +619,7 @@ ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 7,
 click('.mcard[data-s="new"] [data-act="endRegen"]');
 ok(document.querySelectorAll('.mcard[data-s="new"] .mrow').length === 8 &&
    document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 8,
-  'regenerate resets New to 8 all selected');
+  'regenerate resets ALL to 8 all selected');
 // Reference remove unseeds; empty card stays empty (no filler deal)
 click('.mcard[data-s="reference"] [data-act="endSelect"]');
 ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow.sel').length === 1,
@@ -635,8 +636,8 @@ ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 0 &&
   'v3.3.17 reference remove unseeds, card empty 0/0, select-all disabled');
 // cycle via dots
 click('[data-act="endCycle"]');
-ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'library',
-  'cycle brings Library front');
+ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'reference',
+  'cycle brings Reference front');
 // playlist panel
 click('[data-act="endToPlaylist"]');
 ok(document.querySelector('.peekHead').dataset.act === 'endToStack' &&
@@ -779,7 +780,8 @@ setTimeout(() => {
 {
   if (!document.querySelector('.pillBar'))
     click('.mainNav [data-main="build"]');
-  click('[data-act="tab"][data-id="vibes"]');
+  click('[data-act="addTabMenu"]');
+  click('[data-act="addTab"][data-id="vibes"]');
   const chip = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
   const tev = (type, x, y) => {
     const e = new window.Event(type, { bubbles: true });
@@ -818,7 +820,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.3.17 · 2026-12-30'), 'v3.3.17 footer');
+ok(document.body.textContent.includes('Active Listening v3.4.0 · 2026-12-30'), 'v3.4.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

@@ -893,3 +893,28 @@ Andrew's on-phone verdict on feel still pending.
   row from playlist selection. Seeding/unseeding/kicking re-syncs
   the card exactly, dropping any older filler.
 - Evidence audit/phone-v3317: 2 picked references -> 2 rows.
+
+## v3.4.0 alpha model (Andrew, 2026-12-30, shipped)
+
+- Andrew: app is "starting to see the alpha phase." Recommendations
+  are the end game; songs harvested during the process go to the
+  final playlist, and at the end he adds his reference seeds too.
+- **More from your library killed**: Reference Filtered already
+  deals the library scored by everything stated, so a second
+  library output had no purpose. Final = **ALL** card (renamed
+  from New for you, same set as the ALL lens) + **Reference**
+  seeds card + PLAYLIST. Two threads/dots.
+- **Reference starts Songs-only.** Extra tabs (Vibes/Genre/Name/
+  Image) are added via a dashed + menu and materialize animated;
+  existing statements auto-add their tab.
+- **Lenses only exist with reference material**: ALL always;
+  Songs/Vibes/Genre/Name/Image appear (animated birth) when that
+  material is first stated, disappear when cleared (fallback
+  ALL). Rest row and centered cycle contain existing lenses only.
+- Evidence audit/phone-v340 (412x915 + 390x844): Songs-only +
+  add menu, ALL+Songs lenses, final ALL 8/8 + Reference 0/1,
+  2 dots/threads, zero overflow/errors. Tests logic 1,525 +
+  DOM 243, 0 failures.
+- Still parked alpha revamps: kicking (tap-like/hold-kick, kick
+  screen), genre + language filter, vibes screen, country/era
+  quick filters, recommendation algorithm review.
