@@ -652,6 +652,27 @@ ok(document.querySelector('[data-act="listenFinal"]') &&
    document.querySelector('[data-act="copyLinks"]') &&
    document.querySelector('#playlistPanel [data-act="endJourney"]'),
   'Listen/Save/Copy/End journey in playlist');
+ok(document.querySelector('[data-act="openExport"]'),
+  'v3.4.3 Export button in PLAYLIST');
+click('[data-act="openExport"]');
+ok(document.querySelector('.exportSheet') &&
+   document.getElementById('exportName') &&
+   /^Active Listening \d{4}-\d{2}-\d{2}$/.test(
+     document.getElementById('exportName').value) &&
+   document.querySelector('[data-act="exportVis"][data-id="private"]').classList.contains('yes') &&
+   document.getElementById('exportClientId') &&
+   text().includes('developer.spotify.com/dashboard') &&
+   document.querySelector('[data-act="startExport"]') &&
+   document.querySelector('[data-act="copyLinks"]'),
+  'export sheet: date name, private default, Client ID setup, Copy links remains');
+click('[data-act="exportVis"][data-id="public"]');
+ok(document.querySelector('[data-act="exportVis"][data-id="public"]').classList.contains('yes'),
+  'export visibility toggles to Public');
+click('[data-act="startExport"]');
+ok(text().includes('Paste the Spotify Client ID first'),
+  'export without Client ID: plain setup error, no navigation');
+click('.exportSheet [data-act="exportCancel"]');
+ok(!document.querySelector('.exportSheet'), 'export sheet cancels cleanly');
 // play from playlist, Like there, close stops
 click('#finalRows [data-act="playSelected"]');
 ok(document.querySelector('.playerSheet iframe'), 'playlist Play opens player');
@@ -820,7 +841,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.4.2 · 2026-12-30'), 'v3.4.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.4.3 · 2026-12-30'), 'v3.4.3 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.4.2 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.4.3 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -183,13 +183,30 @@ peeking under the playlist is the stack panel's own header, no
 duplicated peek and no black gap mid-swipe, magic threads
 running from the cards up into the playlist box throughout.
 Collected selected songs, 8 rows visible at 412x915,
-hold-and-drag reorder, Listen / Save / Copy links, End journey
-above the Final peek; swipe back up returns to the playlist. Real Spotify playlist creation needs
-an auth route this static app doesn't have. The journey stays open —
+hold-and-drag reorder, Listen / Save / Export / Copy links, End journey
+above the Final peek; swipe back up returns to the playlist.
+**Export is real Spotify playlist creation** (v3.4.3):
+Authorization Code + PKCE in the browser (no secret/backend),
+scopes `playlist-modify-private playlist-modify-public`, Client ID
+entered once in the export sheet and saved on-device, token kept
+only in sessionStorage for the export session. Name defaults to
+the journey name, else `Active Listening YYYY-MM-DD`; private by
+default (Public toggle in the sheet). Creates via
+`POST /me/playlists`, adds tracks in order in batches of 100 via
+`POST /playlists/{id}/items`, progress in the sheet, success shows
+**Open in Spotify**; plain errors, Copy links remains the fallback.
+The OAuth redirect reloads the app, so the pending playlist is
+stashed in sessionStorage and restored on return before exporting.
+One-time setup: create an app at developer.spotify.com/dashboard
+with redirect URI exactly
+`https://unders0und.github.io/song-finder/` (Web API), paste its
+Client ID in the export sheet. If the app was created by someone
+else / is in development mode, the exporting Spotify account must
+be listed under the app's Settings → User Management. The journey stays open —
 step back in anytime. Journeys can also start from the library
 (playlist, artist, genre, vibe).
 
-## Data model (honest snapshot, no live auth)
+## Data model (honest snapshot; export-only live auth)
 
 `data.js`: library snapshot 2026-12-28, fully paginated — 202 playlists,
 2,163 liked songs, 5,391 unique library tracks — plus 589 new-song

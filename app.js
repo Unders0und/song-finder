@@ -1188,6 +1188,162 @@ function spotifyEmbedUrl(id, autoplay) {
     '?utm_source=generator' + (autoplay ? '&autoplay=1' : '');
 }
 function spotifyTrackUri(id) { return 'spotify:track:' + id; }
+
+/* ---- Real Spotify playlist export (v3.4.3) ----
+   Authorization Code + PKCE, no secret, no backend (same pattern as
+   the test-version import). Scopes only modify playlists; the token
+   lives in memory/sessionStorage for the export session, never in
+   localStorage. Create = POST /me/playlists, add =
+   POST /playlists/{id}/items in batches of 100 (current endpoints;
+   the /users/{id}/playlists and /tracks forms are deprecated). */
+const SPOTIFY_EXPORT_SCOPES =
+  'playlist-modify-private playlist-modify-public';
+const SPOTIFY_EXPORT_REDIRECT =
+  'https://unders0und.github.io/song-finder/';
+function spotifyExportName(journeyName, date) {
+  const name = String(journeyName || '').trim();
+  if (name) return name.slice(0, 100);
+  let d = date instanceof Date ? date : new Date(date || Date.now());
+  if (isNaN(d)) d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' +
+    pad(d.getDate()); /* local date, not UTC */
+  return 'Active Listening ' + iso;
+}
+function chunkIds(ids, size) {
+  const n = Math.max(1, size || 100), out = [];
+  const list = [...(ids || [])];
+  for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+  return out;
+}
+function base64UrlEncode(bytes) {
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  const b64 = typeof btoa !== 'undefined' ? btoa(bin)
+    : Buffer.from(bin, 'binary').toString('base64');
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function pkceRandomString(len, cryptoObj) {
+  const c = cryptoObj || (typeof crypto !== 'undefined' ? crypto : null);
+  const chars =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+  const buf = new Uint8Array(len);
+  c.getRandomValues(buf);
+  return [...buf].map(b => chars[b % chars.length]).join('');
+}
+function pkceChallenge(verifier, cryptoObj) {
+  const c = cryptoObj || (typeof crypto !== 'undefined' ? crypto : null);
+  return c.subtle.digest('SHA-256', new TextEncoder().encode(verifier))
+    .then(buf => base64UrlEncode(new Uint8Array(buf)));
+}
+function buildSpotifyAuthUrl(clientId, redirectUri, challenge, state) {
+  const p = new URLSearchParams({
+    client_id: clientId, response_type: 'code', redirect_uri: redirectUri,
+    code_challenge_method: 'S256', code_challenge: challenge,
+    state: state, scope: SPOTIFY_EXPORT_SCOPES,
+  });
+  return 'https://accounts.spotify.com/authorize?' + p.toString();
+}
+function spotifyErrorMessage(status) {
+  if (status === 401)
+    return 'Spotify login expired or was not approved. Connect again.';
+  if (status === 403)
+    return 'Spotify refused access (403). If the app is in development ' +
+      'mode, this Spotify account must be added under User Management ' +
+      'in the Spotify dashboard.';
+  if (status === 429)
+    return 'Spotify is rate-limiting right now (429). Wait a minute and ' +
+      'export again — Copy links still works.';
+  return 'Spotify request failed (' + status + '). Try again in a ' +
+    'minute — Copy links still works.';
+}
+function spotifyApi(fetchFn, token, method, url, body, sleepFn) {
+  let attempt = 0;
+  const sleep = sleepFn ||
+    (ms => new Promise(r => setTimeout(r, ms)));
+  const go = () => fetchFn(url, {
+    method: method,
+    headers: Object.assign({ Authorization: 'Bearer ' + token },
+      body ? { 'Content-Type': 'application/json' } : {}),
+    body: body ? JSON.stringify(body) : undefined,
+  }).then(res => {
+    if (res.status === 429 && attempt < 3) {
+      attempt++;
+      const wait = Math.min(15, Number(
+        (res.headers && res.headers.get &&
+          res.headers.get('Retry-After')) || 2)) * 1000;
+      return sleep(wait).then(go);
+    }
+    if (!res.ok) {
+      const err = new Error(spotifyErrorMessage(res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return res.status === 204 ? {} : res.json();
+  });
+  return go();
+}
+function exchangeSpotifyCode(fetchFn, clientId, redirectUri, code, verifier) {
+  const body = new URLSearchParams({
+    grant_type: 'authorization_code', code: code,
+    redirect_uri: redirectUri, client_id: clientId,
+    code_verifier: verifier,
+  });
+  return fetchFn('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  }).then(res => {
+    if (!res.ok) throw new Error('Spotify login could not be completed (' +
+      res.status + '). Check the Client ID and that the redirect URI in ' +
+      'the Spotify dashboard matches exactly, then connect again.');
+    return res.json();
+  }).then(data => {
+    if (!data.access_token)
+      throw new Error('Spotify did not return a token. Connect again.');
+    return { token: data.access_token,
+      expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000 };
+  });
+}
+/* Create the playlist, then add every track in order, 100 per call.
+   onProgress(label, fraction). Resolves {id, url, name, added}. */
+function exportPlaylistToSpotify(opts) {
+  const fetchFn = opts.fetchFn, token = opts.token;
+  const ids = [...new Set(opts.ids || [])];
+  const name = spotifyExportName(opts.name, opts.date);
+  const progress = opts.onProgress || (() => {});
+  if (!ids.length)
+    return Promise.reject(new Error('Playlist is empty — nothing to export.'));
+  progress('Creating playlist…', 0.05);
+  return spotifyApi(fetchFn, token, 'POST',
+    'https://api.spotify.com/v1/me/playlists',
+    { name: name, public: !!opts.isPublic,
+      description: 'Made with Active Listening' }, opts.sleepFn)
+    .then(pl => {
+      if (!pl || !pl.id)
+        throw new Error('Spotify did not return the new playlist. ' +
+          'Check your Spotify library before exporting again.');
+      const batches = chunkIds(ids, 100);
+      let added = 0;
+      let chain = Promise.resolve();
+      batches.forEach((batch, i) => {
+        chain = chain.then(() => {
+          progress('Adding songs… ' + added + ' / ' + ids.length,
+            0.1 + 0.85 * (ids.length ? added / ids.length : 1));
+          return spotifyApi(fetchFn, token, 'POST',
+            'https://api.spotify.com/v1/playlists/' + pl.id + '/items',
+            { uris: batch.map(spotifyTrackUri) }, opts.sleepFn)
+            .then(() => { added += batch.length; });
+        });
+      });
+      return chain.then(() => {
+        progress('Done', 1);
+        return { id: pl.id, name: name, added: added,
+          url: (pl.external_urls && pl.external_urls.spotify) ||
+            'https://open.spotify.com/playlist/' + pl.id };
+      });
+    });
+}
 /* Card tap state machine (v3.3.0 redesign):
    reference/library cards: tap = seed (Like); tap already-seeded =
    show buttons (Like/Kick/Play — NO Later on reference songs);
@@ -1317,7 +1473,11 @@ if (typeof module !== 'undefined' && module.exports) {
     LENS_RING_COLORS,
     journeyHasProgress, PANEL_NAMES, panelResistance,
     panelSwitchThreshold, panelSwitchDecision, panelReleaseTarget,
-    tapDecision, TAP_SLOP_PX, TAP_MAX_MS };
+    tapDecision, TAP_SLOP_PX, TAP_MAX_MS,
+    SPOTIFY_EXPORT_SCOPES, SPOTIFY_EXPORT_REDIRECT, spotifyExportName,
+    chunkIds, base64UrlEncode, pkceRandomString, pkceChallenge,
+    buildSpotifyAuthUrl, spotifyErrorMessage, spotifyApi,
+    exchangeSpotifyCode, exportPlaylistToSpotify };
 }
 
 /* ---------------- Browser UI (Active Listening v3.2.1) ----------------
@@ -1389,6 +1549,7 @@ if (typeof document !== 'undefined') {
     endSections: null, endOrder: ['new', 'reference'],
     endPanel: 0, endHighlight: '', lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
+    exportSheet: null,
     folderFilter: 'all', newFolder: '', newCollection: '',
     selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
@@ -2334,6 +2495,217 @@ if (typeof document !== 'undefined') {
       </div></div>`;
   }
 
+  /* ---- Spotify playlist export (v3.4.3) ---- */
+  const LS_SPOTIFY_CLIENT = 'activeListeningSpotifyClientId';
+  const SS_SPOTIFY_PKCE = 'activeListeningSpotifyPkce';
+  const SS_SPOTIFY_TOKEN = 'activeListeningSpotifyToken';
+  const SS_SPOTIFY_PENDING = 'activeListeningSpotifyPendingExport';
+  function spotifyRedirectUri() {
+    let path = location.pathname.replace(/index\.html$/, '');
+    if (!path.endsWith('/')) path += '/';
+    return location.origin + path;
+  }
+  function storedSpotifyToken() {
+    try {
+      const t = JSON.parse(sessionStorage.getItem(SS_SPOTIFY_TOKEN) || 'null');
+      return (t && t.token && t.expiresAt > Date.now() + 30000)
+        ? t.token : '';
+    } catch (e) { return ''; }
+  }
+  function exportSheetHtml() {
+    const s = state.exportSheet;
+    if (!s) return '';
+    const redirect = spotifyRedirectUri();
+    const busy = !!s.busy;
+    return `<div class="sheetWrap" data-act="exportCancel">
+      <div class="sheet exportSheet" role="dialog" aria-label="Export to Spotify">
+        <h3>Export to Spotify</h3>
+        <p>${J().finalIds.length} songs · creates a new playlist in your Spotify.</p>
+        <label class="fieldLab">Playlist name
+          <input id="exportName" class="search" type="text" maxlength="100"
+            value="${esc(s.name)}" ${busy ? 'disabled' : ''}></label>
+        <div class="exportVis" role="group" aria-label="Visibility">
+          <button class="chip${s.isPublic ? '' : ' yes'}" data-act="exportVis"
+            data-id="private" aria-pressed="${!s.isPublic}" ${busy ? 'disabled' : ''}>Private</button>
+          <button class="chip${s.isPublic ? ' yes' : ''}" data-act="exportVis"
+            data-id="public" aria-pressed="${!!s.isPublic}" ${busy ? 'disabled' : ''}>Public</button>
+        </div>
+        ${s.result ? `<div class="exportDone">✓ “${esc(s.result.name)}” · ${s.result.added} songs added</div>
+          <a class="btnPrimary full exportOpen" href="${esc(s.result.url)}"
+            target="_blank" rel="noopener">Open in Spotify</a>` : `
+        <label class="fieldLab">Spotify Client ID
+          <input id="exportClientId" class="search" type="text" autocomplete="off"
+            spellcheck="false" placeholder="Paste Client ID"
+            value="${esc(s.clientId || '')}" ${busy ? 'disabled' : ''}></label>
+        <ol class="exportSteps">
+          <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, create an app (any name).</li>
+          <li>Redirect URI, exactly: <code class="exportCode">${esc(redirect)}</code> Select <strong>Web API</strong>, save.</li>
+          <li>Paste its Client ID above. It is saved on this device only; the login token stays in this session.</li>
+        </ol>
+        ${s.error ? `<div class="exportErr">${esc(s.error)}</div>` : ''}
+        ${busy || s.status ? `<div class="exportProgress">
+          <div class="muted">${esc(s.status || '')}</div>
+          <div class="exportBar"><i style="width:${Math.round((s.progress || 0) * 100)}%"></i></div>
+        </div>` : ''}
+        <button class="btnPrimary full" data-act="startExport" ${busy ? 'disabled' : ''}>${
+          busy ? 'Exporting…' : storedSpotifyToken()
+            ? 'Export to Spotify' : 'Connect Spotify & export'}</button>`}
+        <button class="btnGhost full" data-act="exportCancel" ${busy ? 'disabled' : ''}>${
+          s.result ? 'Done' : 'Cancel'}</button>
+      </div></div>`;
+  }
+  function readExportInputs() {
+    const s = state.exportSheet;
+    if (!s) return;
+    const nameEl = document.getElementById('exportName');
+    const clientEl = document.getElementById('exportClientId');
+    if (nameEl) s.name = nameEl.value;
+    if (clientEl) s.clientId = clientEl.value.trim();
+  }
+  function openExportSheet(prefill) {
+    state.exportSheet = Object.assign({
+      name: spotifyExportName(J().name), isPublic: false,
+      clientId: localStorage.getItem(LS_SPOTIFY_CLIENT) || '',
+      status: '', progress: 0, error: '', result: null, busy: false,
+    }, prefill || {});
+    render(true);
+  }
+  function runSpotifyExport(token, job) {
+    const s = state.exportSheet;
+    if (s) { s.busy = true; s.error = ''; s.result = null; }
+    render(true);
+    return exportPlaylistToSpotify({
+      fetchFn: fetch.bind(window), token: token, name: job.name,
+      isPublic: job.isPublic, ids: job.ids,
+      onProgress: (label, frac) => {
+        if (!state.exportSheet) return;
+        state.exportSheet.status = label;
+        state.exportSheet.progress = frac;
+        render(true);
+      },
+    }).then(result => {
+      if (!state.exportSheet) openExportSheet({ name: job.name,
+        isPublic: job.isPublic });
+      Object.assign(state.exportSheet,
+        { busy: false, status: '', progress: 1, result: result, error: '' });
+      render(true);
+      notice('Exported · ' + result.added);
+      return result;
+    }).catch(err => {
+      if (err && err.status === 401)
+        sessionStorage.removeItem(SS_SPOTIFY_TOKEN);
+      if (!state.exportSheet) openExportSheet({ name: job.name,
+        isPublic: job.isPublic });
+      Object.assign(state.exportSheet, { busy: false, status: '',
+        progress: 0, result: null,
+        error: (err && err.message) || 'Export failed. Copy links still works.' });
+      render(true);
+      return null;
+    });
+  }
+  function startSpotifyExport() {
+    readExportInputs();
+    const s = state.exportSheet;
+    if (!s || s.busy) return;
+    const job = { name: spotifyExportName(s.name), isPublic: !!s.isPublic,
+      ids: [...J().finalIds] };
+    if (!job.ids.length) { s.error = 'Playlist is empty.'; render(true); return; }
+    const token = storedSpotifyToken();
+    if (token) { runSpotifyExport(token, job); return; }
+    const clientId = (s.clientId || '').trim();
+    if (!clientId) {
+      s.error = 'Paste the Spotify Client ID first (setup steps above).';
+      render(true); return;
+    }
+    localStorage.setItem(LS_SPOTIFY_CLIENT, clientId);
+    /* The OAuth redirect reloads the app and journeys are
+       session-only: stash the exact playlist so the return lands
+       back on this final playlist, then exports it. */
+    const pending = Object.assign({}, job, {
+      journeyName: J().name || '', referenceIds: [...J().referenceIds] });
+    const verifier = pkceRandomString(64);
+    const authState = pkceRandomString(24);
+    try {
+      sessionStorage.setItem(SS_SPOTIFY_PENDING, JSON.stringify(pending));
+      sessionStorage.setItem(SS_SPOTIFY_PKCE, JSON.stringify(
+        { verifier: verifier, state: authState, clientId: clientId }));
+    } catch (e) {
+      s.error = 'This browser blocked session storage, so the Spotify ' +
+        'login cannot return here. Copy links still works.';
+      render(true); return;
+    }
+    s.busy = true; s.error = ''; s.status = 'Opening Spotify login…';
+    render(true);
+    pkceChallenge(verifier).then(challenge => {
+      location.href = buildSpotifyAuthUrl(clientId, spotifyRedirectUri(),
+        challenge, authState);
+    }).catch(() => {
+      s.busy = false; s.status = '';
+      s.error = 'This browser could not start the secure login ' +
+        '(crypto unavailable). Try a current browser over HTTPS.';
+      render(true);
+    });
+  }
+  /* Boot: a Spotify return (?code= / ?error=) restores the pending
+     final playlist and finishes (or reports) the export; anything
+     else boots normally to Reference. */
+  function handleSpotifyReturn() {
+    const params = new URLSearchParams(location.search);
+    const code = params.get('code'), authError = params.get('error');
+    if (!code && !authError) { render(false); scrollToReference(); return; }
+    history.replaceState(null, '', location.pathname);
+    let saved = null, pending = null;
+    try { saved = JSON.parse(sessionStorage.getItem(SS_SPOTIFY_PKCE) || 'null'); } catch (e) {}
+    try { pending = JSON.parse(sessionStorage.getItem(SS_SPOTIFY_PENDING) || 'null'); } catch (e) {}
+    sessionStorage.removeItem(SS_SPOTIFY_PKCE);
+    sessionStorage.removeItem(SS_SPOTIFY_PENDING);
+    if (pending && Array.isArray(pending.ids) && pending.ids.length) {
+      J().name = pending.journeyName || '';
+      J().finalIds = [...pending.ids];
+      J().referenceIds = [...(pending.referenceIds || [])];
+      state.journeyOpen = true;
+      state.view = { kind: 'end' };
+      state.endPanel = 0;
+      ensureEndSections(true);
+      J().finalIds = [...pending.ids];
+    }
+    const job = pending && pending.ids && pending.ids.length ? pending
+      : { name: spotifyExportName(J().name), isPublic: false,
+          ids: [...J().finalIds] };
+    openExportSheet({ name: job.name, isPublic: !!job.isPublic,
+      clientId: (saved && saved.clientId) ||
+        localStorage.getItem(LS_SPOTIFY_CLIENT) || '' });
+    window.scrollTo(0, 0);
+    if (authError) {
+      state.exportSheet.error = 'Spotify login was cancelled or refused (' +
+        authError + '). Your playlist is restored — try again, or Copy links.';
+      render(true); return;
+    }
+    if (!saved || saved.state !== params.get('state')) {
+      state.exportSheet.error = 'The login reply did not match this ' +
+        'browser session. Your playlist is restored — connect again.';
+      render(true); return;
+    }
+    state.exportSheet.busy = true;
+    state.exportSheet.status = 'Finishing Spotify login…';
+    render(true);
+    exchangeSpotifyCode(fetch.bind(window), saved.clientId,
+      spotifyRedirectUri(), code, saved.verifier)
+      .then(auth => {
+        try {
+          sessionStorage.setItem(SS_SPOTIFY_TOKEN, JSON.stringify(auth));
+        } catch (e) { /* token still usable from memory this run */ }
+        return runSpotifyExport(auth.token, job);
+      })
+      .catch(err => {
+        if (!state.exportSheet) return;
+        Object.assign(state.exportSheet, { busy: false, status: '',
+          error: (err && err.message) ||
+            'Spotify login failed. Copy links still works.' });
+        render(true);
+      });
+  }
+
   /* ---- Library ---- */
   function libraryView() {
     const q = norm(state.libQuery);
@@ -2830,6 +3202,7 @@ if (typeof document !== 'undefined') {
           <div class="plActions">
             <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
             <button class="btnGhost" data-act="saveInApp" ${finalTracks.length ? '' : 'disabled'}>Save</button>
+            <button class="btnGhost" data-act="openExport" ${finalTracks.length ? '' : 'disabled'}>Export</button>
             <button class="btnGhost" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy links</button>
           </div>
         </section>
@@ -2930,7 +3303,8 @@ if (typeof document !== 'undefined') {
         !panelPullActive && !panelSettleActive) {
       try { anchorPanel = currentPanel(panelOffsets()); } catch (e) {}
     }
-    app.innerHTML = viewHtml() + confirmSheet() + actionSheet();
+    app.innerHTML = viewHtml() + confirmSheet() + actionSheet() +
+      exportSheetHtml();
     document.querySelectorAll('.mcard[data-s] .mrows').forEach(el => {
       const v = endScrolls[el.closest('.mcard').dataset.s];
       if (v) el.scrollTop = v;
@@ -3590,7 +3964,7 @@ if (typeof document !== 'undefined') {
      hold-and-drag reorder. No CSS scroll-snap on the journey. */
   function snapModeOn() {
     return !!(state.journeyOpen && state.view.kind !== 'end' &&
-      !state.player && !state.confirm && !state.sheet &&
+      !state.player && !state.confirm && !state.sheet && !state.exportSheet &&
       !document.body.classList.contains('dragLock'));
   }
   function panelOffsets() {
@@ -4508,6 +4882,19 @@ if (typeof document !== 'undefined') {
           save(); render(true);
         });
     },
+    openExport: () => { openExportSheet(); },
+    exportVis: el => {
+      readExportInputs();
+      if (state.exportSheet)
+        state.exportSheet.isPublic = el.dataset.id === 'public';
+      render(true);
+    },
+    startExport: () => { startSpotifyExport(); },
+    exportCancel: (el, ev) => {
+      if (state.exportSheet && state.exportSheet.busy) return;
+      if (el.classList.contains('sheetWrap') && ev.target !== el) return;
+      state.exportSheet = null; render(true);
+    },
     copyLinks: () => {
       const links = J().finalIds.map(id => 'https://open.spotify.com/track/' + id).join('\n');
       const done = () => notice('Copied · ' + J().finalIds.length);
@@ -4919,7 +5306,7 @@ if (typeof document !== 'undefined') {
      elsewhere snaps stack <-> playlist. Taps still tap. */
   document.addEventListener('pointerdown', ev => {
     if (!state.journeyOpen || state.view.kind !== 'end' || state.player ||
-        state.confirm || state.sheet) return;
+        state.confirm || state.sheet || state.exportSheet) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     const wrap = ev.target.closest && ev.target.closest('#finalWrap');
     if (!wrap || ev.target.closest('.finalBack, .mainNav, .sheetWrap')) return;
@@ -5281,7 +5668,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', ev => {
     tabSwipe = null;
     if (!state.journeyOpen || state.view.kind === 'end' || state.player ||
-        state.confirm || state.sheet || tabSwipeAnim ||
+        state.confirm || state.sheet || state.exportSheet || tabSwipeAnim ||
         document.body.classList.contains('dragLock')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (!ev.target.closest || ev.target.closest(
@@ -5395,6 +5782,5 @@ if (typeof document !== 'undefined') {
   window.__tabSwipe = { active: () => !!(tabSwipe && tabSwipe.axis),
     animating: () => tabSwipeAnim };
 
-  render(false);
-  scrollToReference();
+  handleSpotifyReturn();
 }

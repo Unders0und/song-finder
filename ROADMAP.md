@@ -30,6 +30,10 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 
 ## Tests / verdicts (separate from build list)
 
+- v3.4.3 (2026-12-30): real Spotify playlist export (PKCE) shipped;
+  Andrew's first live export verdict pending (needs his Spotify
+  app Client ID + redirect URI setup).
+
 - v3.3.14 (2026-12-30) on Andrew's phone: ALL label floating in
   track sequence, final stack->PLAYLIST continuous sheet (no
   duplicate header/gap). Verdict pending.

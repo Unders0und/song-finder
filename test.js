@@ -964,5 +964,137 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        !/^\.dragging\{/m.test(css),
       'reorder dragging class scoped; final panel never goes fixed');
   }
-console.log(checks + ' checks, ' + failures + ' failures');
-process.exit(failures ? 1 : 0);
+/* v3.4.3 Spotify playlist export: PKCE + mock create/add batches. */
+(async () => {
+  ok(app.SPOTIFY_EXPORT_SCOPES ===
+     'playlist-modify-private playlist-modify-public' &&
+     app.SPOTIFY_EXPORT_REDIRECT ===
+       'https://unders0und.github.io/song-finder/',
+    'export scopes + exact redirect URI');
+  ok(app.spotifyExportName('  Rainy night  ') === 'Rainy night' &&
+     app.spotifyExportName('', new Date(2026, 11, 30, 12)) ===
+       'Active Listening 2026-12-30' &&
+     app.spotifyExportName('   ', new Date(2026, 11, 30, 12)) ===
+       'Active Listening 2026-12-30',
+    'export name: journey name, else Active Listening date');
+  ok(JSON.stringify(app.chunkIds([1,2,3,4,5], 2)) ===
+     JSON.stringify([[1,2],[3,4],[5]]) &&
+     app.chunkIds(Array.from({length:250},(_,i)=>i)).map(x=>x.length)
+       .join() === '100,100,50',
+    'export batches of 100');
+  /* RFC 7636 appendix B vector. */
+  const challenge = await app.pkceChallenge(
+    'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk');
+  ok(challenge === 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+    'PKCE S256 challenge matches RFC 7636 vector');
+  const authUrl = new URL(app.buildSpotifyAuthUrl('cid123',
+    app.SPOTIFY_EXPORT_REDIRECT, challenge, 'stateXYZ'));
+  ok(authUrl.origin + authUrl.pathname ===
+       'https://accounts.spotify.com/authorize' &&
+     authUrl.searchParams.get('client_id') === 'cid123' &&
+     authUrl.searchParams.get('response_type') === 'code' &&
+     authUrl.searchParams.get('redirect_uri') ===
+       'https://unders0und.github.io/song-finder/' &&
+     authUrl.searchParams.get('code_challenge_method') === 'S256' &&
+     authUrl.searchParams.get('code_challenge') === challenge &&
+     authUrl.searchParams.get('state') === 'stateXYZ' &&
+     authUrl.searchParams.get('scope') === app.SPOTIFY_EXPORT_SCOPES,
+    'auth URL: PKCE + export scopes + exact redirect');
+  /* Mock Spotify: token exchange, create private, add 205 in 3 batches,
+     one 429 on the first add retried after Retry-After. */
+  const calls = [];
+  let addAttempts = 0;
+  const mockFetch = (url, opts) => {
+    calls.push({ url: String(url), opts: opts || {} });
+    const json = (status, body, headers) => Promise.resolve({
+      ok: status >= 200 && status < 300, status: status,
+      headers: { get: k => (headers || {})[k] || null },
+      json: () => Promise.resolve(body) });
+    if (String(url).includes('accounts.spotify.com/api/token'))
+      return json(200, { access_token: 'tok', expires_in: 3600 });
+    if (String(url).endsWith('/v1/me/playlists'))
+      return json(201, { id: 'pl123',
+        external_urls: { spotify: 'https://open.spotify.com/playlist/pl123' } });
+    if (String(url).includes('/v1/playlists/pl123/items')) {
+      addAttempts++;
+      if (addAttempts === 1) return json(429, {}, { 'Retry-After': '1' });
+      return json(201, { snapshot_id: 'snap' });
+    }
+    return json(404, {});
+  };
+  const auth = await app.exchangeSpotifyCode(mockFetch, 'cid123',
+    app.SPOTIFY_EXPORT_REDIRECT, 'codeABC', 'verifierXYZ');
+  ok(auth.token === 'tok' && auth.expiresAt > Date.now(),
+    'token exchange returns token + expiry');
+  const tokenCall = calls[0];
+  ok(tokenCall.opts.method === 'POST' &&
+     String(tokenCall.opts.body).includes('grant_type=authorization_code') &&
+     String(tokenCall.opts.body).includes('code_verifier=verifierXYZ') &&
+     String(tokenCall.opts.body).includes('client_id=cid123'),
+    'token exchange body: code + verifier + client, no secret');
+  const ids205 = Array.from({ length: 205 }, (_, i) => 'track' + i);
+  const progress = [];
+  const result = await app.exportPlaylistToSpotify({
+    fetchFn: mockFetch, token: auth.token, name: '', isPublic: false,
+    ids: ids205.concat('track0'), /* dupe dropped, order kept */
+    date: new Date(2026, 11, 30, 12),
+    sleepFn: () => Promise.resolve(),
+    onProgress: (label, frac) => progress.push([label, frac]) });
+  const create = calls.find(c => c.url.endsWith('/v1/me/playlists'));
+  const adds = calls.filter(c =>
+    c.url.includes('/v1/playlists/pl123/items') &&
+    JSON.parse(c.opts.body).uris.length);
+  ok(result.id === 'pl123' && result.added === 205 &&
+     result.url === 'https://open.spotify.com/playlist/pl123' &&
+     result.name === 'Active Listening 2026-12-30',
+    'mock export result: id/url/added/name');
+  ok(create && create.opts.method === 'POST' &&
+     JSON.parse(create.opts.body).public === false &&
+     JSON.parse(create.opts.body).name === 'Active Listening 2026-12-30' &&
+     create.opts.headers.Authorization === 'Bearer tok',
+    'create playlist: POST /me/playlists, private by default');
+  ok(adds.length === 4 && /* 1 rate-limited attempt + 3 batches */
+     JSON.parse(adds[1].opts.body).uris.length === 100 &&
+     JSON.parse(adds[2].opts.body).uris.length === 100 &&
+     JSON.parse(adds[3].opts.body).uris.length === 5 &&
+     JSON.parse(adds[1].opts.body).uris[0] === 'spotify:track:track0' &&
+     JSON.parse(adds[3].opts.body).uris[4] === 'spotify:track:track204',
+    'add items: batches 100/100/5 in order, 429 retried');
+  ok(progress.length >= 4 && progress[progress.length - 1][1] === 1,
+    'export progress reaches done');
+  /* Public + journey name; plain errors. */
+  const pub = await app.exportPlaylistToSpotify({
+    fetchFn: mockFetch, token: 'tok', name: 'Rainy night',
+    isPublic: true, ids: ['a', 'b'], sleepFn: () => Promise.resolve() });
+  const creates = calls.filter(c => c.url.endsWith('/v1/me/playlists'));
+  ok(pub.added === 2 &&
+     JSON.parse(creates[creates.length - 1].opts.body).public === true &&
+     JSON.parse(creates[creates.length - 1].opts.body).name === 'Rainy night',
+    'export public + journey name honored');
+  let emptyErr = '';
+  try {
+    await app.exportPlaylistToSpotify({ fetchFn: mockFetch,
+      token: 'tok', ids: [] });
+  } catch (e) { emptyErr = e.message; }
+  ok(/empty/.test(emptyErr), 'empty playlist export rejected plainly');
+  let err403 = '';
+  try {
+    await app.exportPlaylistToSpotify({
+      fetchFn: () => Promise.resolve({ ok: false, status: 403,
+        headers: { get: () => null }, json: () => Promise.resolve({}) }),
+      token: 'tok', ids: ['a'], sleepFn: () => Promise.resolve() });
+  } catch (e) { err403 = e.message; }
+  ok(/403/.test(err403) && /User Management/.test(err403),
+    '403 error plain + User Management hint');
+  ok(appSrc.includes('openExport') && appSrc.includes('exportSheetHtml') &&
+     appSrc.includes('handleSpotifyReturn') &&
+     appSrc.includes('SS_SPOTIFY_PENDING') &&
+     appSrc.includes("data-act=\"copyLinks\""),
+    'v3.4.3 export sheet + OAuth return restore; Copy links remains');
+  console.log(checks + ' checks, ' + failures + ' failures');
+  process.exit(failures ? 1 : 0);
+})().catch(e => {
+  console.log('FAIL: export async tests threw', e && e.stack || e);
+  console.log(checks + ' checks, ' + (failures + 1) + ' failures');
+  process.exit(1);
+});
