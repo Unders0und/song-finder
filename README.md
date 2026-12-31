@@ -209,6 +209,26 @@ site data**. To refresh data: ask Nova to re-snapshot (always paginate
 Liked, every playlist, and the playlist list until `next` is absent),
 regenerate `data.js`, rebuild, push.
 
+## Test version (girlfriend, Spotify import)
+
+https://unders0und.github.io/song-finder/test/ — same app, her library.
+Spotify Authorization Code + PKCE login (no secret/backend): setup screen
+takes a Spotify app Client ID (stored locally; can be baked into
+`test/import.js` `BAKED_CLIENT_ID`), redirect URI registered in the
+Spotify dashboard must be exactly
+`https://unders0und.github.io/song-finder/test/`, scopes
+`user-library-read playlist-read-private playlist-read-collaborative`.
+If the Spotify app is in development mode, her account must be added
+under Settings → User Management (or she creates the app herself).
+Import is fully paginated (liked songs, playlists, playlist tracks,
+artist genres batch-fetched and mapped to the app taxonomy), stored
+only in her browser's localStorage; the token is discarded after
+import. The genuinely-new candidate pool (`test/candidates.js`) is
+retained and fenced against her library. App storage keys are
+namespaced (`alTest:`) so the test version never touches the main
+app's saved state. "Test library" button (top right) shows counts,
+re-import, and clear/reset. Andrew's library is never loaded there.
+
 ## Run it
 
 - **Phone / anywhere:** https://unders0und.github.io/song-finder/ or

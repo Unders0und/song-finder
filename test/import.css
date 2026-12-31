@@ -1,0 +1,30 @@
+/* Test-version import/setup UI. App chrome itself is ../styles.css. */
+.mainNav[hidden]{display:none!important}
+.testSetup{padding-top:8px}
+.testSetup .headLogo{margin-bottom:6px}
+.testCard{border:1px solid var(--border);background:var(--surface);
+border-radius:16px;padding:16px;margin:14px 0}
+.testCard h2{margin-top:0}
+.testSteps{margin:8px 0;padding-left:22px;line-height:1.6;color:var(--text)}
+.testSteps li{margin:8px 0}
+.testSteps a{color:#b7a6ff}
+.testCode{display:block;background:#0a0a0d;border:1px solid var(--border2);
+border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;
+word-break:break-all;user-select:all}
+.testPrivacy{color:var(--muted);line-height:1.55;font-size:14px}
+.testErr{border:1px solid var(--danger);border-radius:12px;padding:12px;
+margin:12px 0;line-height:1.5}
+.testProgress{margin:16px 0}
+.testBar{height:8px;border-radius:99px;background:var(--surface2);
+overflow:hidden;margin:8px 0}
+.testBar>i{display:block;height:100%;width:0;background:#b7a6ff;
+border-radius:99px;transition:width .3s ease}
+.testLibBtn{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top));
+z-index:60;border:1px solid var(--border2);background:rgba(23,23,28,.92);
+border-radius:999px;min-height:40px;padding:0 14px;font-size:13px;font-weight:700}
+.testSheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);
+display:flex;align-items:flex-end;justify-content:center}
+.testSheetCard{background:var(--surface);border:1px solid var(--border2);
+border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));
+width:min(520px,100%);max-height:88dvh;overflow:auto}
+.testSheetCard h2{margin-top:0}
