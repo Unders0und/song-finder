@@ -1007,8 +1007,11 @@ setTimeout(() => {
 // v3.1.8: touch tap with drift registers once (touchend dispatch,
 // synthetic click eaten by one-shot token, no double toggle).
 {
-  if (!document.querySelector('.pillBar'))
+  if (!document.querySelector('.pillBar')) {
+    document.querySelector('.mainNav [data-main="build"]')
+      .dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
     click('.mainNav [data-main="build"]');
+  }
   click('[data-act="tab"][data-id="vibes"]');
   const chip = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
   const tev = (type, x, y) => {
@@ -1048,7 +1051,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.9.1 · 2026-12-31'), 'v3.9.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.9.2 · 2026-12-31'), 'v3.9.2 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
@@ -1082,6 +1085,47 @@ setTimeout(() => {
       '[data-reorder-list="playlists"] [data-reorder-item]');
     ok(newFirst && newFirst.dataset.reorderItem !== firstKey,
       'rendered order changed after drop');
+/* v3.9.2 reference tab rest cycle: swipe cycles highlight only
+   (panel stays on Vibes), release locks highlighted tab in. */
+{
+  if (!document.querySelector('.pillBar')) {
+    document.querySelector('.mainNav [data-main="build"]')
+      .dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+    click('.mainNav [data-main="build"]');
+  }
+  click('[data-act="tab"][data-id="vibes"]');
+  const panel = document.querySelector('.tabPanel');
+  const realNow = window.performance.now.bind(window.performance);
+  let fakeNow = realNow();
+  window.performance.now = () => fakeNow;
+  const pev2 = (type, x) => {
+    const e = new window.MouseEvent(type,
+      { bubbles: true, clientX: x, clientY: 300, button: 0 });
+    Object.defineProperty(e, 'pointerId', { value: 7 });
+    Object.defineProperty(e, 'pointerType', { value: 'touch' });
+    return e;
+  };
+  panel.dispatchEvent(pev2('pointerdown', 300));
+  fakeNow += 100;
+  document.dispatchEvent(pev2('pointermove', 239));
+  const hl = document.querySelector('.pillTab.swipeTarget');
+  ok(document.querySelector('.pillBar.restCycling') &&
+     hl && hl.dataset.id === 'genre' &&
+     document.querySelector('.pillTab.on').dataset.id === 'vibes' &&
+     document.querySelector('[data-hold="vibe"]'),
+    'v3.9.2 rest cycle: highlight on Genre, panel stays Vibes');
+  fakeNow += 200;
+  document.dispatchEvent(pev2('pointermove', 178));
+  const hl2 = document.querySelector('.pillTab.swipeTarget');
+  ok(hl2 && hl2.dataset.id === 'region',
+    'v3.9.2 rest cycle: highlight keeps cycling to Region/Era');
+  fakeNow += 200;
+  document.dispatchEvent(pev2('pointerup', 178));
+  window.performance.now = realNow;
+  ok(document.querySelector('.pillTab.on').dataset.id === 'region' &&
+     !document.querySelector('.pillBar.restCycling'),
+    'v3.9.2 rest cycle: release locks Region/Era in');
+}
     console.log(checks + ' DOM checks, ' + failures + ' failures');
     process.exit(failures ? 1 : 0);
   }, 300);

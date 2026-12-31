@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.7.4 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.9.2 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -156,8 +156,9 @@ release position). On tab change the grid refocuses blur->sharp
 (focus pull) under a huge discrete **circular** vignette centered
 on the grid in the filter's tint (ALL clear/silver); cards
 and especially the **NEW** indicator take the tint too. Buttons
-read **refresh reference** / **refresh recommendations**. Swipe down from ANY reference tab lands
-on the **ALL camera lens** (everything stated combined — full journey context). A specific filter is strictly
+read **refresh reference** / **refresh recommendations**. Swipe down from a reference tab lands
+on **that tab's lens** when available (Vibes tab → Vibes lens,
+centered; v3.9.2), otherwise the **ALL camera lens** revealed. A specific filter is strictly
 that tab only. Each lens is frozen: switching lenses or reference
 tabs, or changing statements, never redeals — only **refresh
 recommendations** refreshes that lens, using current statements.
@@ -554,3 +555,15 @@ proximity / Based recommendations, never in Popular. Proximity
 is local to the tapped region and keeps expanding from
 recommended bubbles (dreamy → chill/hazy beside it; tap chill →
 mellow/laid-back/cozy/hazy/ethereal/liminal).
+
+## v3.9.2 — Reference tab rest cycle + swipe-down lens (2026-12-31)
+
+Reference tabs (Song/Vibes/Genre/Region/Era/Name/Image) have the
+same continuous highlight cycle mechanic as the lenses at rest:
+swiping cycles the white-ring highlight through the tabs
+(wrapping, panel content stays put), release locks the
+highlighted tab in, tap locks directly. Swiping down from a tab
+shows Recommendations with the corresponding lens applied/
+centered when that lens is available; otherwise ALL revealed.
+Landing lens applies at settle-finish, never on grab (a render
+on pointerdown replaces the tapped element and mouse taps die).

@@ -197,3 +197,7 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Vibes screen (v3.9.1): Based/Popular/groups same-size neutral
   circles, proximity local, external extra words incl. chill
   shaded. Andrew verdict pending.
+- Reference tab rest cycle + swipe-down lens (v3.9.2): tabs cycle
+  highlight like lenses at rest, panel stays, release/tap locks;
+  swipe down applies that tab's lens when available, else ALL.
+  Andrew verdict pending.

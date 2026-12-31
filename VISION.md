@@ -1106,3 +1106,12 @@ Popular in your library / Vibe groups as same-size neutral
 circles, proximity local to the tapped region and expanding from
 recommended bubbles, external words (chill, hazy, ethereal,
 liminal…) shaded not-in-library.
+
+## 2026-12-31 — Reference tab rest cycle shipped v3.9.2
+Andrew: reference tabs get the same continuous highlight cycle
+mechanic as the lenses in rest mode; swiping down from any tab
+shows Recommendations with the corresponding lens applied when
+available. Preview confirmed (panel stays put until lock-in).
+Shipped: highlight cycles/wraps, release locks; Vibes tab swipe
+down lands on the Vibes lens centered, no-material tab lands
+ALL revealed.

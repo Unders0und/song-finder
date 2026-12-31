@@ -1,0 +1,52 @@
+{
+  "412cycleMid": {
+    "highlight": "region",
+    "open": "vibes",
+    "restCycling": true,
+    "panelVibes": true,
+    "overflow": 0
+  },
+  "412cycleLock": {
+    "open": "region",
+    "restCycling": false
+  },
+  "412vibesLens": {
+    "recLens": "vibes",
+    "lensMode": "centered",
+    "header": "RECOMMENDATIONS BASED ON",
+    "tintVibes": true,
+    "scrollY": 847,
+    "recTop": 8
+  },
+  "412genreNoLens": {
+    "recLens": "journey",
+    "lensMode": "revealed",
+    "header": "RECOMMENDATIONS"
+  },
+  "412errors": [],
+  "390cycleMid": {
+    "highlight": "region",
+    "open": "vibes",
+    "restCycling": true,
+    "panelVibes": true,
+    "overflow": 0
+  },
+  "390cycleLock": {
+    "open": "region",
+    "restCycling": false
+  },
+  "390vibesLens": {
+    "recLens": "vibes",
+    "lensMode": "centered",
+    "header": "RECOMMENDATIONS BASED ON",
+    "tintVibes": true,
+    "scrollY": 776,
+    "recTop": 8
+  },
+  "390genreNoLens": {
+    "recLens": "journey",
+    "lensMode": "revealed",
+    "header": "RECOMMENDATIONS"
+  },
+  "390errors": []
+}

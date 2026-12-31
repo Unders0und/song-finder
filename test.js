@@ -804,7 +804,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('resetRecLensForLanding') &&
      appSrc.includes("mode: ev.target.closest('#recSection') ? 'lens' : 'tab'") &&
      appSrc.includes("data-act=\"recLens\""),
-    'lenses: landing resets to Journey; swipe in recs switches lenses');
+    'lenses: landing applies tab lens/ALL; swipe in recs switches lenses');
   {
     const three = app.REC_LENSES.slice(0, 3), four = app.REC_LENSES.slice(0, 4),
       five = app.REC_LENSES.slice(0, 5);
@@ -1011,7 +1011,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(appSrc.includes('cameraLens') && appSrc.includes('filterGlass') &&
      appSrc.includes('lensFocusIn') &&
      !appSrc.includes('lensFlipIn') &&
-     appSrc.includes("if (mode === 'lens') return;") &&
+     appSrc.includes("if (mode === 'lens' || mode === 'tab') return;") &&
      !appSrc.includes("'.recLensBody' : '.tabPanel"),
     'v3.3.9: camera lens + colored filters; lens swipe moves filters only, grid refocuses (no flip)');
   ok(!appSrc.includes("data-act=\"layer\"") &&
@@ -1069,6 +1069,27 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        appSrc.includes('lensBorn') &&
        appSrc.includes('syncLensAvailability'),
       'v3.6.0 lenses only after non-song material; all six reference tabs visible, filled content, no +');
+  }
+  {
+    /* v3.9.2 reference tab rest cycle + swipe-down lens */
+    ok(app.refTabCandidate('song', -61, 0) === 'vibes' &&
+       app.refTabCandidate('song', -122, 0) === 'genre' &&
+       app.refTabCandidate('vibes', -183, 0) === 'name' &&
+       app.refTabCandidate('image', -61, 0) === 'song' &&
+       app.refTabCandidate('song', 61, 0) === 'image' &&
+       app.refTabCandidate('genre', -20, 0) === 'genre' &&
+       app.refTabCandidate('genre', -20, -0.8) === 'region',
+      'v3.9.2 tab rest cycle: continuous highlight wraps both ways');
+    const lenses = app.existingLenses(
+      { song: 1, vibes: 1, genre: 0, region: 0, name: 0, image: 0 });
+    ok(app.lensForRefTab('vibes', lenses) === 'vibes' &&
+       app.lensForRefTab('song', lenses) === 'song' &&
+       app.lensForRefTab('genre', lenses) === 'journey' &&
+       app.lensForRefTab('vibes', []) === 'journey' &&
+       appSrc.includes('applyRecLensForLanding') &&
+       appSrc.includes('pillBar.classList.toggle') &&
+       appSrc.includes('restCycling'),
+      'v3.9.2 swipe down: tab lens when available, else ALL');
   }
   ok(!appSrc.includes('layoutThreads') && !appSrc.includes('magicDots') &&
      !appSrc.includes('peekHead') && !appSrc.includes('id="threads"') &&

@@ -1418,13 +1418,27 @@ font-size:14px;line-height:1.45}
 .kickConfirm{width:100%;min-height:56px;margin-top:12px}
 .kickUndo{min-height:50px;margin-top:10px}
 .refCard.picked::after{content:none}
+
+/* ---- v3.9.2 Reference tab rest cycle (Andrew, preview-tab-cycle):
+   same continuous highlight mechanic as lenses at rest — swipe
+   cycles the white-ring highlight through the tabs (panel stays),
+   release/tap locks in. Swipe down applies that tab's lens. ---- */
+.pillBar.restCycling .pillTab.on:not(.swipeTarget){opacity:.5;
+box-shadow:none}
+.pillTab.swipeTarget{position:relative;z-index:2;
+box-shadow:0 0 0 2px #070708,0 0 0 4.5px #fff,0 6px 22px rgba(255,255,255,.18);
+transform:translateY(-3px) scale(1.05)}
+.pillTab:not(.hasContent).swipeTarget{background:#26272e;color:#fff;
+border-color:#fff}
+@media (prefers-reduced-motion:reduce){
+.pillTab.swipeTarget{transform:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.9.1 · 2026-12-31</p>
+  <p class="note">Active Listening v3.9.2 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2627,8 +2641,9 @@ function panelReleaseTarget(from, transformPx, velocityY, viewportH, nextTall) {
 /* Recommendation lenses (v3.3.3, Andrew): reference tabs are where
    he states things; lenses are how he looks at recommendations.
    Journey lens = everything stated combined; each specific lens is
-   strictly that tab only. Swipe down from ANY reference tab lands
-   on the Journey lens. */
+   strictly that tab only. Swipe down from a reference tab lands
+   on that tab's lens when available, else the Journey lens
+   (v3.9.2). */
 const REC_LENSES = [['journey', 'ALL'], ['song', 'Songs'],
   ['vibes', 'Vibes'], ['genre', 'Genre'], ['region', 'Region/Era'],
   ['name', 'Name'], ['image', 'Image']];
@@ -2669,6 +2684,23 @@ function lensCandidateLens(activeLens, dx, vx, slotPx, lenses) {
   if (i < 0) return activeLens;
   const steps = lensStepsForDrag(dx, vx, slotPx);
   return list[((i + steps) % list.length + list.length) % list.length][0];
+}
+/* Reference tabs rest cycle (v3.9.2, Andrew): same continuous
+   highlight mechanic as the lenses at rest — swiping cycles the
+   highlight through Song/Vibes/Genre/Region/Era/Name/Image
+   (wrapping, panel content stays put), release locks the
+   highlighted tab in. ~61px per tab like the lens rest slot. */
+const REF_TAB_SLOT_PX = 61;
+function refTabCandidate(activeTab, dx, vx, slotPx, tabs) {
+  return lensCandidateLens(activeTab, dx, vx,
+    slotPx || REF_TAB_SLOT_PX, (tabs && tabs.length) ? tabs : REF_TABS);
+}
+/* Swipe down from a reference tab (v3.9.2, Andrew): land on
+   Recommendations with that tab's lens applied when it exists;
+   otherwise ALL (journey). */
+function lensForRefTab(tab, lenses) {
+  const list = lenses || [];
+  return list.some(([k]) => k === tab) ? tab : 'journey';
 }
 /* Lenses only start appearing after something other than songs
    (v3.4.1, Andrew): seeds alone would only ever show ALL/Songs,
@@ -4064,7 +4096,8 @@ if (typeof module !== 'undefined' && module.exports) {
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction, portalCharge, PORTAL_HUES, REC_LENSES, REF_TABS, lensContextTab, LENS_SLOT_PX,
-    lensStepsForDrag, lensCandidateLens, existingLenses, lensRelativeSlot, lensSlotPx,
+    lensStepsForDrag, lensCandidateLens, refTabCandidate, REF_TAB_SLOT_PX,
+    lensForRefTab, existingLenses, lensRelativeSlot, lensSlotPx,
     lensRevealedOffsets, lensMaterial, allRingGradient,
     LENS_RING_COLORS,
     journeyHasProgress, PANEL_NAMES, panelResistance,
@@ -4644,10 +4677,12 @@ if (typeof document !== 'undefined') {
       toRevealed: !state.lensRevealed, dir: 1 };
     state.lensRevealed = !state.lensRevealed;
   }
-  /* Landing rule (v3.3.8, Andrew): EVERY scroll down to
-     Recommendations lands on Journey with the tabs side by side
-     revealed in order. Reset before the pull reveals
-     Recommendations (startPull/wheel), settle-finish backstop. */
+  /* Landing rule (v3.3.8; v3.9.2 Andrew): swiping down from a
+     reference tab lands on Recommendations with THAT tab's lens
+     applied/centered when the lens is available (Vibes tab ->
+     Vibes lens); when it isn't, ALL with the tabs side by side
+     revealed in order. Applied at settle-finish when the swipe
+     lands (never on grab — that render kills the tap target). */
   function resetRecLensForLanding() {
     if (state.recLens === 'journey' && state.lensRevealed)
       return false;
@@ -4657,6 +4692,14 @@ if (typeof document !== 'undefined') {
     state.lensAnimDir = 0;
     state.selected = null;
     ensureDeals();
+    return true;
+  }
+  function applyRecLensForLanding() {
+    const lenses = syncLensAvailability();
+    const lens = lensForRefTab(state.tab, lenses);
+    if (lens === 'journey') return resetRecLensForLanding();
+    if (state.recLens === lens && !state.lensRevealed) return false;
+    switchRecLens(lens);
     return true;
   }
   /* Live recommendations (v3.5.3, Andrew): every statement change
@@ -6514,7 +6557,7 @@ if (typeof document !== 'undefined') {
   }
   function scrollToPanel(index, opts) {
     if (index === 2 && !(opts && opts.preserveLens) &&
-        resetRecLensForLanding()) render(true);
+        applyRecLensForLanding()) render(true);
     const pending = pendingRender;
     cancelPanelMotion();
     if (pending) render(pending.keepScroll);
@@ -6527,12 +6570,13 @@ if (typeof document !== 'undefined') {
   function scrollToReference() { scrollToPanel(1); }
   /* Tab switches keep the panel you are on: Setup stays open if you
      are setting up, otherwise you land back on Reference. */
-  function switchTabKeepingPanel(tab) {
+  function switchTabKeepingPanel(tab, dirOverride) {
     ensureAddedTabs();
     if (!J().addedTabs.includes(tab)) return;
     const fromI = TABS.findIndex(([k]) => k === state.tab);
     const toI = TABS.findIndex(([k]) => k === tab);
-    state.tabAnimDir = toI > fromI ? 1 : toI < fromI ? -1 : 0;
+    state.tabAnimDir = dirOverride ||
+      (toI > fromI ? 1 : toI < fromI ? -1 : 0);
     const refY = panelOffsets()[1];
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
@@ -7114,9 +7158,10 @@ if (typeof document !== 'undefined') {
       document.body.classList.remove('panelPulling');
       flushDeferredPanelWork();
       /* Landing backstop: arriving at Recommendations from another
-         panel always shows Journey, tabs revealed side by side. */
+         panel applies the current tab's lens when available
+         (v3.9.2), else ALL revealed side by side. */
       if (targetPanel === 2 && fromPanel !== 2 &&
-          resetRecLensForLanding()) render(true);
+          applyRecLensForLanding()) render(true);
       if (done) done();
     };
     if (Math.abs(targetT - fromT) < 0.5) {
@@ -7335,13 +7380,9 @@ if (typeof document !== 'undefined') {
        (toolbar-resized heights), freezing the list. */
     if (kind === 'touch' && targetInScroll) return;
     let offsets = panelOffsets();
-    /* Any grab outside Recommendations resets to Journey +
-       revealed tabs before a pull can reveal it (v3.3.8). */
-    if (!panelSettle && gesturePanel(offsets) !== 2 &&
-        resetRecLensForLanding()) {
-      render(true);
-      offsets = panelOffsets();
-    }
+    /* Landing lens applies at settle-finish (v3.9.2), never on
+       grab: rendering on pointerdown replaces the tapped element
+       under the finger and mouse taps die. */
     /* Grabbing mid-settle: freeze the transform exactly where it
        is and hand it to the finger; a plain tap resumes the
        settle on release. */
@@ -7574,11 +7615,7 @@ if (typeof document !== 'undefined') {
       : ev.deltaMode === 2 ? window.innerHeight : 1);
     if (!delta) return;
     if (!wheelState) {
-      let offsets = panelOffsets();
-      if (gesturePanel(offsets) !== 2 && resetRecLensForLanding()) {
-        render(true);
-        offsets = panelOffsets();
-      }
+      const offsets = panelOffsets();
       const panel = gesturePanel(offsets);
       if (panel === null) return;
       const to = panel + (delta > 0 ? 1 : -1);
@@ -8604,8 +8641,10 @@ if (typeof document !== 'undefined') {
   function setTabContentX(x, opacity, mode) {
     /* v3.3.6 (Andrew): lens swipe swipes through the TABS only —
        there is no swiping for the page itself. The grid gets no
-       transform during a lens drag; it refocuses on tab change. */
-    if (mode === 'lens') return;
+       transform during a lens drag; it refocuses on tab change.
+       v3.9.2: reference-tab rest cycle is highlight only too —
+       panel content stays put until release locks a tab in. */
+    if (mode === 'lens' || mode === 'tab') return;
     const sel = '.tabPanel, .snapRecs';
     document.querySelectorAll(sel).forEach(el => {
       el.style.transform = x
@@ -8631,22 +8670,27 @@ if (typeof document !== 'undefined') {
   function previewSwipePill(dx, mode) {
     const list = mode === 'lens' ? currentLenses() : addedRefTabs();
     const cur = mode === 'lens' ? state.recLens : state.tab;
-    const i = list.findIndex(([k]) => k === cur);
-    const dir = dx < 0 ? 1 : -1;
-    /* Lens candidate is CONTINUOUS (v3.3.12): whichever filter the
-       finger has brought nearest the camera is the candidate —
-       dragging past Vibes makes Genre the candidate. */
+    /* Candidate is CONTINUOUS (lenses v3.3.12; reference tabs
+       v3.9.2, Andrew): dragging past one tab/filter makes the
+       NEXT the highlighted candidate, wrapping forever. Panel
+       content stays put until release locks the highlight in. */
     const bar = mode === 'lens' ? document.querySelector('.lensBar') : null;
     const rest = !!(bar && bar.dataset.mode === 'revealed');
     const next = mode === 'lens'
       ? (Math.abs(dx) > 12
         ? [lensCandidateLens(cur, dx, 0, rest ? 61 : lensSlotPx(list, bar ? bar.clientWidth : lensBarWidth()), list)] : null)
-      : (Math.abs(dx) > 24 ? list[i + dir] : null);
+      : (Math.abs(dx) > 12
+        ? [refTabCandidate(cur, dx, 0, REF_TAB_SLOT_PX, list)] : null);
+    if (mode !== 'lens') {
+      const pillBar = document.querySelector('.pillBar');
+      if (pillBar) pillBar.classList.toggle('restCycling', !!next);
+    }
     document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
       .forEach(b => {
       b.classList.toggle('swipeTarget',
         !!next && b.dataset.id === next[0]);
     });
+    return next ? next[0] : cur;
   }
   /* Lens track under the finger (v3.3.12, Andrew): filters slide
      on the linear infinite track IN FRONT of the fixed Journey
@@ -8859,18 +8903,12 @@ if (typeof document !== 'undefined') {
       } else return;
     }
     ev.preventDefault();
-    const list = sw.mode === 'lens' ? currentLenses() : addedRefTabs();
-    const cur = sw.mode === 'lens' ? state.recLens : state.tab;
-    const i = list.findIndex(([k]) => k === cur);
-    /* Lens carousel wraps forever — no edge resistance. */
-    const atEdge = sw.mode !== 'lens' &&
-      ((i === 0 && dx > 0) || (i === list.length - 1 && dx < 0));
-    /* Lens track follows the finger 1:1 (continuous candidate);
-       reference tabs keep the in-place tab-like half drag. */
-    sw.dx = sw.mode === 'lens' ? dx : dx * (atEdge ? 0.18 : 0.5);
+    /* Both carousels wrap forever — no edge resistance. The
+       highlight candidate follows the finger continuously;
+       content stays put (rest cycle, v3.9.2). */
+    sw.dx = dx;
     if (sw.mode === 'lens') setLensDragX(sw.dx, sw);
-    else setTabContentX(sw.dx, undefined, sw.mode);
-    previewSwipePill(dx, sw.mode);
+    sw.candidate = previewSwipePill(dx, sw.mode);
   }, { passive: false });
   ['pointerup', 'pointercancel'].forEach(type =>
     document.addEventListener(type, ev => {
@@ -8914,22 +8952,18 @@ if (typeof document !== 'undefined') {
         render(true);
         return;
       }
-      const next = list[i + dir];
-      const commit = type !== 'pointercancel' && next &&
-        (Math.abs(sw.dx) > 34 ||
-         (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35));
-      if (!commit) {
-        animateTabContentX(sw.dx, 0, 220,
-          () => setTabContentX(0, '', sw.mode), sw.mode);
-        return;
-      }
-      const outX = dir * -44;
-      animateTabContentX(sw.dx, outX, 130, () => {
-        switchTabKeepingPanel(next[0]);
-        setTabContentX(dir * 34, '0.65', sw.mode);
-        animateTabContentX(dir * 34, 0, 220,
-          () => setTabContentX(0, '', sw.mode), sw.mode);
-      }, sw.mode);
+      /* Rest cycle release (v3.9.2): lock the highlighted tab in,
+         however many tabs the highlight passed. A tiny drag
+         springs the highlight back to the open tab. */
+      const candidate = type === 'pointercancel' ? cur
+        : refTabCandidate(cur, sw.dx, vx, REF_TAB_SLOT_PX, list);
+      const lockIn = candidate !== cur ||
+        (type !== 'pointercancel' &&
+          (Math.abs(sw.dx) > 34 ||
+            (Math.abs(sw.dx) > 14 && Math.abs(vx) > 0.35)));
+      if (!lockIn || candidate === cur) return;
+      const steps = lensStepsForDrag(sw.dx, vx, REF_TAB_SLOT_PX);
+      switchTabKeepingPanel(candidate, steps > 0 ? 1 : -1);
     }));
   window.__tabSwipe = { active: () => !!(tabSwipe && tabSwipe.axis),
     animating: () => tabSwipeAnim };
