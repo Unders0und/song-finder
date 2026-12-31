@@ -171,3 +171,6 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Genre bubbles fix (v3.7.1): 66px bubbles five per row, search
   directly under tabs, proximity moves similar beside YES with
   dashed ring (was invisible when similar already on screen).
+- Genre scrolling fix (v3.7.2): native pan-y Reference interior,
+  live scroller resolution, tabs/search drags scroll list first,
+  edge overscroll to Recommendations. Andrew verdict pending.

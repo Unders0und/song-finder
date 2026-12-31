@@ -1059,3 +1059,9 @@ above the search bar clunky, proximity nothing on tap. Bubbles
 66px five per row; search directly under tabs, no Setup head on
 Genre; similar genres move beside the YES bubble with a dashed
 ring, unseen similar appear small beside it.
+
+## 2026-12-31 — Genre scrolling fix shipped v3.7.2
+Andrew: "It's not scrolling." Search bar was a dead zone and the
+first drag after a centered lens held a detached scroll element.
+Reference interior is native pan-y now; tabs/search drags scroll
+the list first; edge overscroll still reaches Recommendations.

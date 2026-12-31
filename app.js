@@ -5105,12 +5105,19 @@ if (typeof document !== 'undefined') {
       originScroll: m.originScroll, fromT: m.T,
       dur: target !== m.panel ? 240 : 280 });
   }
-  function startPull(x, y, target) {
+  function startPull(x, y, target, kind) {
     mag = null;
     if (!snapModeOn()) return;
+    /* Search inputs are drag surfaces too (v3.7.2): the Genre
+       search bar sits between the tabs and the list, and excluding
+       inputs made it a dead zone — a drag starting there scrolled
+       nothing. A tap still focuses it; a drag scrolls/pulls. */
     if (!target.closest || target.closest(
-        'input, select, textarea, .mainNav, .sheetWrap,' +
-        ' .endList, .playerPlList, [data-no-drag]')) return;
+        'input:not([type="search"]), select, textarea, .mainNav,' +
+        ' .sheetWrap, .endList, .playerPlList, [data-no-drag]')) return;
+    const targetInScroll = !!(target.isConnected &&
+      target.closest('.tabScroll') &&
+      !target.closest('input, select, textarea'));
     let offsets = panelOffsets();
     /* Any grab outside Recommendations resets to Journey +
        revealed tabs before a pull can reveal it (v3.3.8). */
@@ -5135,8 +5142,26 @@ if (typeof document !== 'undefined') {
       originScroll = window.scrollY;
     }
     stopInteriorMomentum();
+    /* Resolve the interior scroller LIVE (v3.7.2): the lens-reset
+       render above replaces the DOM, so target.closest('.tabScroll')
+       can return a DETACHED element whose scrollHeight is 0 —
+       interiorCanScroll then said no, the drag became a panel pull
+       that sprang back, and the Genre list did not scroll on the
+       first grab after a centered lens. A grab anywhere in the
+       Reference panel (tabs, search bar, list) scrolls the list
+       first; overscroll feeds the panel pull. */
+    const scrollEl = panel === 1
+      ? document.querySelector('.snapLayer1 .tabScroll')
+      : (target.isConnected && target.closest
+        ? target.closest('.tabScroll') : null);
     mag = { x0: x, y0: y, lastX: x, lastY: y,
-      scrollEl: target.closest ? target.closest('.tabScroll') : null,
+      scrollEl, kind: kind || 'touch',
+      /* Touch drags starting inside the list are native pan-y
+         scroll (v3.7.2, see styles.css): the browser owns them
+         with real momentum, so no JS state can freeze the list.
+         Custom interior driving remains for mouse/pen and for
+         drags starting on the tabs/search bar. */
+      nativeInterior: targetInScroll && kind !== 'pointer',
       interior: false,
       t0: performance.now(), offsets, panel, originScroll, baseT,
       T: baseT, interruptedTarget, active: false, cancelled: false,
@@ -5160,6 +5185,17 @@ if (typeof document !== 'undefined') {
         mag.cancelled = true; return false;
       }
       if (Math.abs(dy) < 6) return false;
+      if (mag.scrollEl && !mag.scrollEl.isConnected)
+        mag.scrollEl = document.querySelector('.snapLayer1 .tabScroll');
+      if (mag.nativeInterior && mag.panel === 1 &&
+          interiorCanScroll(mag.scrollEl, dy)) {
+        /* Native pan-y owns this drag (v3.7.2): do not also drive
+           scrollTop by hand or the list double-scrolls/jumps. At
+           the list edge interiorCanScroll is false and the custom
+           overscroll pull below takes the next drag to
+           Setup/Recommendations. */
+        mag.cancelled = true; return false;
+      }
       if (mag.panel === 1 && interiorCanScroll(mag.scrollEl, dy)) {
         mag.interior = true; /* interior first, panel on overscroll */
       } else if (mag.panel === null ||
@@ -5190,7 +5226,10 @@ if (typeof document !== 'undefined') {
       else applyPullDelta(mag, dy); /* include travel since start */
     } else if (mag.interior) {
       const delta = y - mag.lastY;
+      if (mag.scrollEl && !mag.scrollEl.isConnected)
+        mag.scrollEl = document.querySelector('.snapLayer1 .tabScroll');
       const el = mag.scrollEl;
+      if (!el) { mag.cancelled = true; return false; }
       const before = el.scrollTop;
       el.scrollTop = before - delta;
       /* Hit the interior edge mid-gesture: leftover travel becomes
@@ -5215,7 +5254,8 @@ if (typeof document !== 'undefined') {
       endPull(true); return; /* second finger: spring back, no fight */
     }
     if (ev.touches.length !== 1) { mag = null; return; }
-    startPull(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
+    startPull(ev.touches[0].clientX, ev.touches[0].clientY, ev.target,
+      'touch');
   }, { passive: true });
   document.addEventListener('touchmove', ev => {
     if (ev.touches.length !== 1) {
@@ -5237,7 +5277,7 @@ if (typeof document !== 'undefined') {
      events are ignored here (the touch handlers own them). */
   document.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'touch' || ev.button !== 0) return;
-    startPull(ev.clientX, ev.clientY, ev.target);
+    startPull(ev.clientX, ev.clientY, ev.target, 'pointer');
     if (mag) { mag.pointerId = ev.pointerId; mag.pointerTarget = ev.target; }
   });
   document.addEventListener('pointermove', ev => {
@@ -5296,10 +5336,22 @@ if (typeof document !== 'undefined') {
   document.addEventListener('wheel', ev => {
     if (!snapModeOn() || ev.ctrlKey || Date.now() < wheelLockUntil ||
         panelSettleActive || touchDown) return;
-    if (ev.target.closest('input, select, textarea, .endList, .playerPlList')) return;
-    const tabScroll = ev.target.closest && ev.target.closest('.tabScroll');
+    if (ev.target.closest('input:not([type="search"]), select,' +
+        ' textarea, .endList, .playerPlList')) return;
+    /* Wheel over the tabs/search bar scrolls the list first too
+       (v3.7.2 dead-zone fix, same as touch). */
+    const tabScroll = (ev.target.closest &&
+        ev.target.closest('.tabScroll')) ||
+      (ev.target.closest && ev.target.closest('.snapLayer1')
+        ? document.querySelector('.snapLayer1 .tabScroll') : null);
     if (tabScroll && interiorCanScroll(tabScroll, -ev.deltaY)) {
       stopInteriorMomentum();
+      if (!ev.target.closest('.tabScroll')) {
+        /* Over tabs/search: native wheel cannot reach the list. */
+        ev.preventDefault();
+        tabScroll.scrollTop += ev.deltaY *
+          (ev.deltaMode === 1 ? 33 : 1);
+      }
       return; /* native wheel scrolls the interior */
     }
     const delta = ev.deltaY * (ev.deltaMode === 1 ? 33

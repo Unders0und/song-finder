@@ -1296,3 +1296,21 @@ border-radius:16px;padding:12px;margin:4px 0 10px}
   text-transform:uppercase;cursor:pointer;min-height:52px}
 .genreOverallChev{color:#777;font-size:16px}
 .genreHint{color:#777;font-size:13px;margin:16px 0 4px;text-align:center}
+
+/* ---- v3.7.2 Genre panel scrolling (Andrew: "It's not scrolling").
+   The Reference interior is native pan-y scroll again: the browser
+   owns vertical drags inside .tabScroll with real momentum, so no
+   JS gesture state (detached scroll element after a render in
+   startPull, a stuck sheet/dragLock, the search-bar dead zone) can
+   freeze the list. Horizontal drags still reach JS (tab swipe),
+   because pan-y only claims vertical. Overscroll stays contained;
+   a fresh drag at the list edge, or any drag starting on the
+   tabs/search bar (touch-action:none there), feeds the magnetic
+   panel pull to Setup/Recommendations. Search inputs are drag
+   surfaces: tap focuses, drag scrolls/pulls. */
+body.journeyMode .snapLayer1 .tabScroll,
+body.journeyMode .snapLayer1 .tabScroll *:not(input):not(textarea):not(select){
+touch-action:pan-y}
+body.journeyMode .genreSearchBar,
+body.journeyMode .snapLayer0 input[type="search"]{touch-action:none}
+.tabSearch{touch-action:pan-y}

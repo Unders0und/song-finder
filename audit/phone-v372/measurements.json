@@ -1,0 +1,392 @@
+{
+ "412x915": {
+  "start": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bubbleDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 285,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bubbleDragDown": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "searchDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 234,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "tabsDragSmall": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 40,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bottomOverscrollToRecs": {
+   "y": 847,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 1050,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": -743,
+   "tabsBottom": -751,
+   "tab": "genre"
+  },
+  "recsSwipeBack": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 1050,
+   "sh": 1745,
+   "ch": 695,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "horizontalTabSwipe": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 755,
+   "ch": 755,
+   "touchAction": "pan-y",
+   "searchTop": null,
+   "tabsBottom": 76,
+   "tab": "region"
+  },
+  "tapYes": [
+   "post-punk",
+   "post-punk"
+  ],
+  "searchFocus": "genreSearch",
+  "footer": "Active Listening v3.7.2 · 2026-12-31",
+  "overflowX": false,
+  "errors": []
+ },
+ "390x844": {
+  "start": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bubbleDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 285,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bubbleDragDown": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "searchDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 234,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "tabsDragSmall": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 40,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bottomOverscrollToRecs": {
+   "y": 776,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 1121,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": -672,
+   "tabsBottom": -680,
+   "tab": "genre"
+  },
+  "recsSwipeBack": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 1121,
+   "sh": 1745,
+   "ch": 624,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "horizontalTabSwipe": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 684,
+   "ch": 684,
+   "touchAction": "pan-y",
+   "searchTop": null,
+   "tabsBottom": 76,
+   "tab": "region"
+  },
+  "tapYes": [
+   "post-punk",
+   "post-punk"
+  ],
+  "searchFocus": "genreSearch",
+  "footer": "Active Listening v3.7.2 · 2026-12-31",
+  "overflowX": false,
+  "errors": []
+ },
+ "360x740": {
+  "start": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bubbleDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 285,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bubbleDragDown": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "searchDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 234,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "tabsDragSmall": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 40,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "bottomOverscrollToRecs": {
+   "y": 672,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 1297,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": -568,
+   "tabsBottom": -576,
+   "tab": "genre"
+  },
+  "recsSwipeBack": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 1297,
+   "sh": 1817,
+   "ch": 520,
+   "touchAction": "pan-y",
+   "searchTop": 84,
+   "tabsBottom": 76,
+   "tab": "genre"
+  },
+  "horizontalTabSwipe": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 589,
+   "ch": 580,
+   "touchAction": "pan-y",
+   "searchTop": null,
+   "tabsBottom": 76,
+   "tab": "region"
+  },
+  "tapYes": [
+   "post-punk",
+   "post-punk"
+  ],
+  "searchFocus": "genreSearch",
+  "footer": "Active Listening v3.7.2 · 2026-12-31",
+  "overflowX": false,
+  "errors": []
+ }
+}

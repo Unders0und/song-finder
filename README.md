@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.7.1 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.7.2 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -416,3 +416,29 @@ sub-48 targets in measurements).
   similar genres not in the group appear small beside it.
   Before, similar only appeared when not visible anywhere, so
   on a synced library tapping showed nothing.
+
+## v3.7.2 · 2026-12-31 — Genre panel scrolling fixed
+- Andrew, right after v3.7.1: "It's not scrolling." Root causes
+  found by real CDP touch-drag reproduction: (1) a drag starting
+  on the new search bar (or tabs) scrolled nothing — inputs were
+  excluded from the pull system and the tabs jumped straight to
+  Recommendations instead of scrolling the list first; (2) the
+  lens-reset render inside startPull replaced the DOM, so the
+  gesture held a DETACHED .tabScroll (scrollHeight 0) and the
+  first drag after a centered lens became a panel pull that
+  sprang back instead of scrolling the Genre list.
+- Fix: the Reference interior is native pan-y scroll again — the
+  browser owns vertical drags inside .tabScroll with real
+  momentum, so no JS gesture state can freeze the list.
+  Horizontal drags still reach JS (tab swipe). The interior
+  scroller is resolved live from the document, never from a
+  possibly-detached touch target. Drags starting on the tabs or
+  search bar scroll the list first; overscroll at the list edge
+  (fresh drag) or from tabs/search feeds the magnetic panel
+  pull to Setup/Recommendations. Search tap still focuses.
+  Mouse/pen drag and wheel keep custom interior driving.
+- Verified with real touch drags at 412x915 / 390x844 / 360x740
+  (audit/phone-v372): bubble drag scrolls, search-bar drag
+  scrolls, tabs drag scrolls interior first, bottom-edge drag
+  reaches Recommendations, swipe back returns, horizontal tab
+  swipe, tap YES, search focus, zero errors/overflow.
