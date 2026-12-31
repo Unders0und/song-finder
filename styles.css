@@ -1063,31 +1063,25 @@ to{transform:translateX(var(--lensDrag))}}
    playlist feeds the return-to-cards swipe (Andrew). */
 #finalRows{touch-action:none}
 
-/* ---- v3.4.0 alpha ---- */
-/* Reference starts Songs-only; + menu materializes extra tabs. */
-.pillWrap{position:relative;flex:none;margin:0 0 10px}
+/* ---- v3.5.4 all tabs visible, filled content (Andrew) ---- */
+/* Song/Vibes/Genre/Name/Image always present, no + creation.
+   Content fills the tab in its dimension color (same colors as
+   the recommendation lenses); empty stays plain; the open tab
+   gets a white ring. No counters, no dots. */
+.pillWrap{position:relative;flex:none;padding:12px 5px 0;margin:0 -5px 4px}
 .pillWrap .pillBar{margin:0}
-.pillTab.addTabBtn{flex:0 0 52px;font-size:24px;font-weight:500;
-border-style:dashed;color:var(--muted)}
-.pillTab.addTabBtn.on{background:rgba(183,156,255,.28);color:var(--text);
-border-color:rgba(183,156,255,.75)}
-.addTabMenu{display:flex;gap:6px;margin-top:6px;
-animation:addTabMenuIn .28s cubic-bezier(.2,.9,.25,1.12);transform-origin:100% 0}
-.addTabOption{flex:1;min-height:48px;border-radius:999px;
-border:1px dashed var(--border2);background:var(--surface);
-font-weight:700;font-size:13.5px;color:var(--muted)}
-.addTabOption.tab-vibes{color:#b79cff;border-color:rgba(183,156,255,.55)}
-.addTabOption.tab-genre{color:#7fd4c1;border-color:rgba(127,212,193,.55)}
-.addTabOption.tab-name{color:#ff9ec4;border-color:rgba(255,158,196,.55)}
-.addTabOption.tab-image{color:#8fc7ff;border-color:rgba(143,199,255,.55)}
-@keyframes addTabMenuIn{from{opacity:0;transform:translateY(-8px) scale(.96)}
-to{opacity:1;transform:none}}
-.pillTab.tabBorn{animation:tabBorn .55s cubic-bezier(.2,.9,.25,1.25)}
-@keyframes tabBorn{0%{opacity:0;transform:scale(.55) translateY(8px);
-box-shadow:0 0 0 rgba(255,255,255,0)}
-55%{opacity:1;transform:scale(1.08);
-box-shadow:0 0 24px rgba(255,255,255,.35)}
-100%{transform:scale(1);box-shadow:none}}
+.pillTab.hasContent.tab-song{background:#8a6420;border-color:#c9973f;color:#fff7e0}
+.pillTab.hasContent.tab-vibes{background:#4b3577;border-color:#7c6cc4;color:#f0ebff}
+.pillTab.hasContent.tab-genre{background:#14665c;border-color:#2a9d8f;color:#e6fff9}
+.pillTab.hasContent.tab-name{background:#7a2b4a;border-color:#c45c86;color:#ffeef5}
+.pillTab.hasContent.tab-image{background:#274a73;border-color:#5c8cc4;color:#eaf4ff}
+.pillTab.on{border-color:#fff;
+box-shadow:0 0 0 2px #070708,0 0 0 4px #f2f2f0}
+.pillTab.hasContent.tab-song.on{background:#f5c451;color:#17102b}
+.pillTab.hasContent.tab-vibes.on{background:#b79cff;color:#17102b}
+.pillTab.hasContent.tab-genre.on{background:#7fd4c1;color:#0d2420}
+.pillTab.hasContent.tab-name.on{background:#ff9ec4;color:#2b0f1c}
+.pillTab.hasContent.tab-image.on{background:#8fc7ff;color:#0f1e2b}
 /* Lens born when its reference material first exists. */
 .lensPill.lensBorn .lensGlass{animation:lensBorn .6s cubic-bezier(.2,.9,.25,1.25)}
 .lensPill.lensBorn .lensLabel{animation:lensBornLabel .6s ease}
@@ -1100,7 +1094,7 @@ box-shadow:0 0 24px rgba(255,255,255,.35)}
 #stack{margin-right:28px}
 .mcard[data-pos="1"]{transform:translate(23px,15px) rotate(1.5deg)}
 @media (prefers-reduced-motion:reduce){
-.addTabMenu,.pillTab.tabBorn,.lensPill.lensBorn .lensGlass,
+.lensPill.lensBorn .lensGlass,
 .lensPill.lensBorn .lensLabel{animation:none}}
 
 /* ---- v3.4.1 ---- */
@@ -1224,3 +1218,6 @@ box-shadow:none}
 .welcomeSheet{max-height:none;border-radius:0;display:flex;flex-direction:column;justify-content:center;width:100%}
 .checkRow{display:flex;gap:10px;align-items:flex-start;margin:12px 0;color:var(--muted);line-height:1.45}
 .checkRow input{width:22px;height:22px;flex:none;margin-top:1px}
+
+/* v3.5.4: swipe target must not wash out a filled tab */
+.pillTab.hasContent.swipeTarget{filter:brightness(1.25)}

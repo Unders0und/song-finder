@@ -149,3 +149,5 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   synced library replaces snapshot, enrichment merge/derivation,
   resync/disconnect, per-account saved state, first-run welcome.
   Real-login verdict pending (Andrew / next person).
+- All tabs visible (v3.5.4): Song/Vibes/Genre/Name/Image always
+  present, content-filled dimension color, no +/counters/dots.

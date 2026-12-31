@@ -1,0 +1,116 @@
+{
+ "412x915": {
+  "tabs0": [
+   "song:pillTab songPill tab-song on",
+   "vibes:pillTab tab-vibes",
+   "genre:pillTab tab-genre",
+   "name:pillTab tab-name",
+   "image:pillTab tab-image"
+  ],
+  "tabs1": [
+   {
+    "id": "song",
+    "cls": "pillTab songPill tab-song hasContent on",
+    "bg": "rgb(245, 196, 81)",
+    "shadow": "rgb(7, 7, 8) 0px 0px 0px 2px, rgb(242, 242, 240) 0px 0px 0px 4px",
+    "w": 87
+   },
+   {
+    "id": "vibes",
+    "cls": "pillTab tab-vibes hasContent",
+    "bg": "rgb(75, 53, 119)",
+    "shadow": "none",
+    "w": 67
+   },
+   {
+    "id": "genre",
+    "cls": "pillTab tab-genre hasContent",
+    "bg": "rgb(20, 102, 92)",
+    "shadow": "none",
+    "w": 67
+   },
+   {
+    "id": "name",
+    "cls": "pillTab tab-name",
+    "bg": "rgb(16, 16, 19)",
+    "shadow": "none",
+    "w": 67
+   },
+   {
+    "id": "image",
+    "cls": "pillTab tab-image",
+    "bg": "rgb(16, 16, 19)",
+    "shadow": "none",
+    "w": 67
+   }
+  ],
+  "strip": [
+   "Filtered",
+   "Liked, all",
+   "Playlists",
+   "Library"
+  ],
+  "plus": false,
+  "pillY": 20,
+  "overflowX": false,
+  "footer": "Active Listening v3.5.4 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "tabs0": [
+   "song:pillTab songPill tab-song on",
+   "vibes:pillTab tab-vibes",
+   "genre:pillTab tab-genre",
+   "name:pillTab tab-name",
+   "image:pillTab tab-image"
+  ],
+  "tabs1": [
+   {
+    "id": "song",
+    "cls": "pillTab songPill tab-song hasContent on",
+    "bg": "rgb(245, 196, 81)",
+    "shadow": "rgb(7, 7, 8) 0px 0px 0px 2px, rgb(242, 242, 240) 0px 0px 0px 4px",
+    "w": 82
+   },
+   {
+    "id": "vibes",
+    "cls": "pillTab tab-vibes hasContent",
+    "bg": "rgb(75, 53, 119)",
+    "shadow": "none",
+    "w": 63
+   },
+   {
+    "id": "genre",
+    "cls": "pillTab tab-genre hasContent",
+    "bg": "rgb(20, 102, 92)",
+    "shadow": "none",
+    "w": 63
+   },
+   {
+    "id": "name",
+    "cls": "pillTab tab-name",
+    "bg": "rgb(16, 16, 19)",
+    "shadow": "none",
+    "w": 63
+   },
+   {
+    "id": "image",
+    "cls": "pillTab tab-image",
+    "bg": "rgb(16, 16, 19)",
+    "shadow": "none",
+    "w": 63
+   }
+  ],
+  "strip": [
+   "Filtered",
+   "Liked, all",
+   "Playlists",
+   "Library"
+  ],
+  "plus": false,
+  "pillY": 20,
+  "overflowX": false,
+  "footer": "Active Listening v3.5.4 · 2026-12-31",
+  "errors": []
+ }
+}

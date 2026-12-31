@@ -767,7 +767,7 @@ function newJourney() {
   return { name: '', vibes: {}, genres: {}, referenceIds: [], finalIds: [],
     addedRecIds: [],
     country: '', era: '', countries: {}, eras: {}, imageId: '', imageLabels: [], kicked: {},
-    addedTabs: ['song'],
+    addedTabs: REF_TABS.map(([k]) => k),
     seenShelf: [], seenRec: [], startedAt: Date.now() };
 }
 /* Unsaved in-progress work in a journey (v3.1.6): drives the End
@@ -780,8 +780,7 @@ function journeyHasProgress(j) {
     Object.keys(j.eras || {}).length || j.imageId ||
     (j.referenceIds || []).length || (j.finalIds || []).length ||
     Object.keys(j.vibes || {}).length || Object.keys(j.genres || {}).length ||
-    Object.keys(j.kicked || {}).length ||
-    (j.addedTabs || []).length > 1);
+    Object.keys(j.kicked || {}).length);
 }
 /* Journey panels (names adopted 2026-12-30): Setup (top: tabs,
    search, End journey), Reference (middle: the screenshot screen),
@@ -1996,7 +1995,7 @@ if (typeof document !== 'undefined') {
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
-    addTabMenuOpen: false, tabBorn: '', lensBorn: '',
+    lensBorn: '',
     knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     exportSheet: null, syncSheet: null,
@@ -2278,14 +2277,12 @@ if (typeof document !== 'undefined') {
     save();
   }
 
-  /* Reference tabs (v3.4.0, Andrew): journey starts Songs-only;
-     Vibes/Genre/Name/Image materialize via the + menu (animated),
-     and existing statements auto-add their tab. No removal. */
+  /* Reference tabs (v3.5.4, Andrew): Song/Vibes/Genre/Name/Image
+     are all visible at once — no + creation step. Tabs holding
+     content stay filled in their dimension color; empty tabs stay
+     plain; the open tab gets a white ring. No counters, no dots. */
   function ensureAddedTabs() {
-    const material = lensMaterial(J(), store.fedArt);
-    const added = new Set(['song', ...(J().addedTabs || [])]);
-    REF_TABS.forEach(([k]) => { if (material[k] > 0) added.add(k); });
-    J().addedTabs = REF_TABS.map(([k]) => k).filter(k => added.has(k));
+    J().addedTabs = REF_TABS.map(([k]) => k);
     if (!J().addedTabs.includes(state.tab)) state.tab = 'song';
     return J().addedTabs;
   }
@@ -3629,10 +3626,10 @@ if (typeof document !== 'undefined') {
         </div></section>
       ${recSection()}</div>`;
   }
-  /* Journey pill bar (v3.4.0, Andrew): starts Songs-only. The +
-     menu materializes Vibes/Genre/Name/Image tabs one by one
-     (animated birth, then switch to it); existing statements
-     auto-add their tab. Song pill still contains the layers. */
+  /* Journey pill bar (v3.5.4, Andrew): all five tabs visible at
+     once, no + menu. Content fills the tab in its dimension
+     color, empty stays plain, open tab white-ringed. Song pill
+     still contains the layers (tap on Song unfolds the stripe). */
   const SONG_LAYERS = [['filtered', 'Filtered'], ['liked', 'Liked, all'],
     ['playlists', 'Playlists'], ['library', 'Library']];
   function journeyPillBar() {
@@ -3645,27 +3642,22 @@ if (typeof document !== 'undefined') {
     }
     const layerLabel = (SONG_LAYERS.find(([k]) => k === state.songLayer) || [])[1];
     const anim = state.stripeAnim; state.stripeAnim = '';
-    const tabs = addedRefTabs();
-    const missing = TABS.filter(([k]) => !J().addedTabs.includes(k));
-    const born = state.tabBorn; state.tabBorn = '';
+    const material = lensMaterial(J(), store.fedArt);
     return `<div class="pillWrap">
     <div class="pillBar${anim === 'close' ? ' stripeClose' : ''}" role="tablist" aria-label="Journey tabs">
-      ${tabs.map(([k, label]) => k === 'song'
-        ? `<button role="tab" data-act="tab" data-id="song"
-            aria-selected="${state.tab === 'song'}" aria-expanded="false"
-            aria-label="Song, ${esc(layerLabel)} layer. Tap to unfold layers"
-            class="pillTab songPill${state.tab === 'song' ? ' on' : ''}"><span>Song</span><small>${esc(layerLabel)}</small></button>`
-        : `<button role="tab" data-act="tab" data-id="${k}"
-            aria-selected="${state.tab === k}"
-            class="pillTab tab-${k}${state.tab === k ? ' on' : ''}${k === born ? ' tabBorn' : ''}">${label}</button>`).join('')}
-      ${missing.length ? `<button class="pillTab addTabBtn${state.addTabMenuOpen ? ' on' : ''}"
-          data-act="addTabMenu" aria-expanded="${state.addTabMenuOpen}"
-          aria-label="Add a reference tab">+</button>` : ''}
+      ${REF_TABS.map(([k, label]) => {
+        const filled = material[k] > 0 ? ' hasContent' : '';
+        const on = state.tab === k ? ' on' : '';
+        return k === 'song'
+          ? `<button role="tab" data-act="tab" data-id="song"
+              aria-selected="${state.tab === 'song'}" aria-expanded="false"
+              aria-label="Song, ${esc(layerLabel)} layer. Tap to unfold layers"
+              class="pillTab songPill tab-song${filled}${on}"><span>Song</span><small>${esc(layerLabel)}</small></button>`
+          : `<button role="tab" data-act="tab" data-id="${k}"
+              aria-selected="${state.tab === k}"
+              class="pillTab tab-${k}${filled}${on}">${label}</button>`;
+      }).join('')}
     </div>
-    ${state.addTabMenuOpen && missing.length ? `<div class="addTabMenu" role="menu" aria-label="Add tab">
-      ${missing.map(([k, label]) => `<button class="addTabOption tab-${k}"
-        data-act="addTab" data-id="${k}" role="menuitem">+ ${label}</button>`).join('')}
-    </div>` : ''}
     </div>`;
   }
   function songTabParts() {
@@ -4013,7 +4005,6 @@ if (typeof document !== 'undefined') {
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
     state.tab = tab; state.songLayersOpen = false;
-    state.addTabMenuOpen = false;
     resetRecLensForLanding();
     ensureDeals(); render(false);
     scrollToPanel(setupOpen ? 0 : 1);
@@ -4021,18 +4012,9 @@ if (typeof document !== 'undefined') {
   function openJourney(tab) {
     state.journeyOpen = true;
     state.view = { kind: 'journey' };
-    if (tab) {
-      /* Explicit entry (genre/vibe door) materializes its tab. */
-      if (!J().addedTabs.includes(tab)) {
-        J().addedTabs = TABS.map(([k]) => k)
-          .filter(k => k === tab || J().addedTabs.includes(k));
-        state.tabBorn = tab;
-      }
-      state.tab = tab;
-    }
+    if (tab) state.tab = tab; /* explicit entry (genre/vibe door) */
     ensureAddedTabs();
     state.songLayersOpen = false;
-    state.addTabMenuOpen = false;
     resetRecLensForLanding();
     ensureDeals();
     render(false);
@@ -5188,8 +5170,8 @@ if (typeof document !== 'undefined') {
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
-          addTabMenuOpen: false, referenceSheet: false, addedSheet: false,
-          tabBorn: '', lensBorn: '', knownLensKeys: [],
+          referenceSheet: false, addedSheet: false,
+          lensBorn: '', knownLensKeys: [],
           songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
           songPlaylistId: null, songPlaylistQuery: '',
@@ -5292,19 +5274,6 @@ if (typeof document !== 'undefined') {
       }
       switchTabKeepingPanel(el.dataset.id);
     },
-    addTabMenu: () => {
-      state.addTabMenuOpen = !state.addTabMenuOpen; render(true);
-    },
-    addTab: el => {
-      const k = el.dataset.id;
-      if (!J().addedTabs.includes(k)) {
-        J().addedTabs = TABS.map(([x]) => x)
-          .filter(x => x === k || J().addedTabs.includes(x));
-        state.tabBorn = k;
-      }
-      state.addTabMenuOpen = false;
-      switchTabKeepingPanel(k);
-    },
     songLayer: el => { state.songLayer = el.dataset.id; state.showCount = 80;
       state.songLayersOpen = false; state.stripeAnim = 'close';
       if (el.dataset.id !== 'playlists') state.songPlaylistId = null;
@@ -5377,8 +5346,7 @@ if (typeof document !== 'undefined') {
       ensureAddedTabs(); syncLensAvailability();
       state.shelfIds = []; state.recIds = []; state.recLens = 'journey';
       state.lensRevealed = true; state.lensScrewAnim = null;
-      state.addTabMenuOpen = false;
-      state.recByLens = {};
+        state.recByLens = {};
       state.referenceSheet = false;
       state.addedSheet = false;
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';

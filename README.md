@@ -37,11 +37,11 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 
 ## Build a playlist — the journey
 
-Reference starts **Songs-only**. A dashed **+** button opens the
-add-tab menu (Vibes / Genre / Name / Image); the chosen tab
-materializes animated beside Song and becomes active. Tabs with
-existing statements auto-add (saved journeys, doors). Added tabs
-are swipeable/tappable pills over one shared state, same height (56px) as the
+All five reference tabs — Song / Vibes / Genre / Name / Image —
+are visible at once; there is no + creation step (v3.5.4). A tab
+holding content stays filled in its dimension color, an empty tab
+stays plain, and the open tab gets a white ring. No counters, no
+dots. Tabs are swipeable/tappable pills over one shared state, same height (56px) as the
 merged layer stripe. The Song pill contains the library layers —
 tap it on Song to unfold the full stripe (Filtered / Liked, all /
 Playlists / Library), which turns violet so the region is obvious,
@@ -322,3 +322,11 @@ sub-48 targets in measurements).
   pool is exhausted. Harvested Added/final songs preserved and
   excluded from new deals. Seed taps keep the reference shelf still;
   rec grid settles with a gentle pulse (reduced-motion respected).
+
+## v3.5.4 · 2026-12-31 — All tabs visible, filled content
+- Song/Vibes/Genre/Name/Image always present; + add-tab menu gone
+  (Andrew + gf: creating tabs was the friction).
+- Tab with content filled in its dimension color (amber/violet/
+  teal/rose/blue, matching the recommendation lenses); empty
+  plain; open tab white-ringed. No counters, no dots.
+- Song chip/strip untouched.

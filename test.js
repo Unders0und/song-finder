@@ -925,11 +925,12 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        app.lensRelativeSlot('journey', 'song', withGenre) === -1 &&
        JSON.stringify(app.lensRevealedOffsets(withGenre.slice(0, 2))) ===
          JSON.stringify([-30.5, 37.5]) &&
-       app.newJourney().addedTabs.join() === 'song' &&
-       appSrc.includes('addTabMenu') && appSrc.includes('tabBorn') &&
+       app.newJourney().addedTabs.join() === 'song,vibes,genre,name,image' &&
+       !appSrc.includes('addTabMenu') && !appSrc.includes('tabBorn') &&
+       appSrc.includes('hasContent') &&
        appSrc.includes('lensBorn') &&
        appSrc.includes('syncLensAvailability'),
-      'v3.4.1 lenses only after non-song material, Songs-only start, add-tab + birth');
+      'v3.5.4 lenses only after non-song material; all reference tabs visible, filled content, no +');
   }
   ok(!appSrc.includes('layoutThreads') && !appSrc.includes('magicDots') &&
      !appSrc.includes('peekHead') && !appSrc.includes('id="threads"') &&

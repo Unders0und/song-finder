@@ -1005,3 +1005,10 @@ song is added. Seed add/remove and vibes/genre/name/image statements
 redeal ALL + Songs + changed/current lens immediately, no refresh;
 unseen lenses invalidate and deal fresh on switch (seen memory only
 spent on visible sets). Harvested Added preserved.
+
+## 2026-12-31 — all tabs visible shipped v3.5.4
+Andrew + gf rejected the + tab-creation flow. All five reference
+tabs visible at once; content tabs stay highlighted filled in
+dimension color, empty plain, open tab white ring; no counters
+(overwhelming), no dots (stupid). Song chip/strip solved, untouched.
+Reference area feels like filters shaping recommendations.
