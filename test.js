@@ -874,28 +874,30 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   {
     const onlySong = app.existingLenses(
       { song: 2, vibes: 0, genre: 0, name: 0, image: 0 });
-    ok(JSON.stringify(onlySong.map(x => x[0])) ===
-       JSON.stringify(['journey', 'song']) &&
-       app.existingLenses({}).length === 1 &&
-       app.lensCandidateLens('journey', -86, 0, 86, onlySong) === 'song' &&
-       app.lensCandidateLens('song', -86, 0, 86, onlySong) === 'journey' &&
-       app.lensCandidateLens('song', 86, 0, 86, onlySong) === 'journey' &&
-       app.lensRelativeSlot('song', 'journey', onlySong) === 1 &&
-       app.lensRelativeSlot('journey', 'song', onlySong) === -1 &&
-       JSON.stringify(app.lensRevealedOffsets(onlySong)) ===
+    const withGenre = app.existingLenses(
+      { song: 2, vibes: 0, genre: 1, name: 0, image: 0 });
+    ok(onlySong.length === 0 &&
+       app.existingLenses({}).length === 0 &&
+       JSON.stringify(withGenre.map(x => x[0])) ===
+         JSON.stringify(['journey', 'song', 'genre']) &&
+       app.lensCandidateLens('journey', -86, 0, 86, withGenre) === 'song' &&
+       app.lensCandidateLens('genre', -86, 0, 86, withGenre) === 'journey' &&
+       app.lensRelativeSlot('song', 'journey', withGenre) === 1 &&
+       app.lensRelativeSlot('journey', 'song', withGenre) === -1 &&
+       JSON.stringify(app.lensRevealedOffsets(withGenre.slice(0, 2))) ===
          JSON.stringify([-30.5, 37.5]) &&
        app.newJourney().addedTabs.join() === 'song' &&
        appSrc.includes('addTabMenu') && appSrc.includes('tabBorn') &&
        appSrc.includes('lensBorn') &&
        appSrc.includes('syncLensAvailability'),
-      'v3.4.0 lenses only with material, Songs-only start, add-tab + birth');
+      'v3.4.1 lenses only after non-song material, Songs-only start, add-tab + birth');
   }
   ok(appSrc.includes('layoutThreads') && appSrc.includes('magicDots') &&
      appSrc.includes('peekHead') && !appSrc.includes('plThreads') &&
      !appSrc.includes('class="peek"') &&
      appSrc.includes('allTrackLabel') &&
      appSrc.includes('fromAllLabelPos'),
-    'v3.3.14 magic threads to one playlist header; ALL label floats in track');
+    'v3.4.1 magic threads up to playlist; ALL label floats in track');
   // v3.3.1: Song pill contains layers, pull-refresh Navigation-only,
   // magic row tap-highlight, interior containment.
   ok(appSrc.includes('journeyPillBar') && appSrc.includes('songLayersOpen') &&

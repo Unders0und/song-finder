@@ -1098,3 +1098,21 @@ box-shadow:0 0 24px rgba(255,255,255,.35)}
 @media (prefers-reduced-motion:reduce){
 .addTabMenu,.pillTab.tabBorn,.lensPill.lensBorn .lensGlass,
 .lensPill.lensBorn .lensLabel{animation:none}}
+
+/* ---- v3.4.1 ---- */
+/* Lenses only after non-song material: songs-only recommendations
+   have no lens row, the grid takes the space. */
+.snapRecs.noLenses .recHead{margin-bottom:10px}
+/* Final flow inverted (Andrew): PLAYLIST on top first, ALL +
+   Reference cards below powering it. Playlist panel is
+   panelH-peekH so the stack panel's Final header peeks under it;
+   stack panel is a full panelH. One continuous sheet, travel =
+   panelH-peekH, threads run from the cards up into the playlist. */
+#playlistPanel{height:calc(var(--panelH) - var(--peekH))}
+#stackPanel{height:var(--panelH)}
+.stackHint{height:var(--peekH);margin:0;padding:0 2px;flex:none;
+align-items:center;cursor:pointer}
+.stackHint .swipeCue{padding:0}
+#stack{margin-top:4px}
+@media (prefers-reduced-motion:reduce){
+#finalPanels{transition:none}}

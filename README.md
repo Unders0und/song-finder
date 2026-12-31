@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.4.0 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.4.1 · 2026-12-30.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -104,10 +104,14 @@ focusing only on what matters now. **ALL is the camera lens**
 always largest; its white outer ring is colored proportionally
 by stated reference material — songs amber / vibes violet /
 genre teal / name rose / image blue, plain white when nothing
-stated). Lenses exist **only when their reference material exists** — ALL
-always; Songs only with seeds, Vibes only with vibe statements,
-etc. A lens is born animated when material is first stated and
-disappears when it is cleared (fallback ALL). **Songs / Vibes /
+stated). Lenses **only start appearing after something other
+than songs** — seeds alone would only ever show ALL/Songs, so
+songs-only material has **no lens row at all**, just
+recommendations (ALL). Once genre/vibes/name/image material
+exists, the row appears: ALL + every dimension with material,
+Songs included when there are seeds. The first non-song filter
+is born animated; clearing all non-song material removes the
+row again (fallback ALL). **Songs / Vibes /
 Genre / Name / Image are colored lens filters** (amber / violet /
 teal / rose / blue tinted glass in a knurled ring). Every scroll
 down to Recommendations lands with the tabs **side by side revealed
@@ -158,7 +162,8 @@ library card. Kicking asks why
 (not for this playlist → floats toward its mood / too much of a stated
 vibe or genre / never / just deal another).
 
-**Journey end (final)**: two stacked magic cards, left-to-right —
+**Journey end (final)**: the portal lands on the **PLAYLIST on
+top** first; below it, two stacked magic cards, left-to-right —
 **ALL** front (8, all selected by default, violet; same
 full-journey context as the ALL lens),
 **Reference** behind (exactly the picked reference seeds,
@@ -171,14 +176,15 @@ select indicator, titles get the room), regenerate resets
 ALL to defaults. One magic thread per
 card in its color, front highlighted, behind dimmed by level,
 connected at the card's angle including mid-drag; magic dots
-top-right follow the front card. Swipe down (or interior overscroll)
-slides **one continuous sheet** to full-height **PLAYLIST** — the
-PLAYLIST header peeking under the stack is the playlist panel's
-own header, no duplicated peek and no black gap mid-swipe,
-threads connected from cards to that header throughout.
+top-right follow the front card. The cards powering the playlist
+stay **below** it: swipe down (or playlist interior overscroll)
+slides **one continuous sheet** to the cards — the Final header
+peeking under the playlist is the stack panel's own header, no
+duplicated peek and no black gap mid-swipe, magic threads
+running from the cards up into the playlist box throughout.
 Collected selected songs, 8 rows visible at 412x915,
 hold-and-drag reorder, Listen / Save / Copy links, End journey
-just above the bottom bar; swipe up returns. Real Spotify playlist creation needs
+above the Final peek; swipe back up returns to the playlist. Real Spotify playlist creation needs
 an auth route this static app doesn't have. The journey stays open —
 step back in anytime. Journeys can also start from the library
 (playlist, artist, genre, vibe).

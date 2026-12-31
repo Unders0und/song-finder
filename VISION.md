@@ -918,3 +918,25 @@ Andrew's on-phone verdict on feel still pending.
 - Still parked alpha revamps: kicking (tap-like/hold-kick, kick
   screen), genre + language filter, vibes screen, country/era
   quick filters, recommendation algorithm review.
+
+## v3.4.1 lenses after non-song + final inverted (Andrew, 2026-12-30, shipped)
+
+- Andrew: lenses only make sense after at least something other
+  than songs (like genre) — otherwise it is just going to be
+  songs. Songs-only material now has NO lens row/filter
+  switching, just recommendations (ALL). Once genre/vibes/name/
+  image material exists, lenses appear (ALL + existing incl.
+  Songs if seeds); clearing non-song material removes the row.
+- Final flow inverted: clicking the portal lands on the final
+  PLAYLIST on top; the ALL recommendations card and Reference
+  seeds card powering it stay below — swipe down to them, swipe
+  back up to the playlist. One continuous sheet (Final header
+  peeking under the playlist is the stack header), threads run
+  from cards up into the playlist box.
+- Evidence audit/phone-v341 (412x915 + 390x844): seeded
+  songs-only -> no lensBar, 9 rec cards; genre stated -> lenses
+  ALL/Songs/Genre; portal -> playlist top (8 rows visible),
+  Final peek below; touch swipe -> cards below (stack top 6),
+  swipe back -> playlist top. Zero errors/overflow. Tests logic
+  1,525 + DOM 241 + import 34, 0 failures. Test version inherits
+  app.js/styles.css (cache v3.4.1).

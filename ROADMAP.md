@@ -116,3 +116,7 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   reference shelf) — likely kill. Algorithm review needed.
   Lenses maybe only when reference material exists; reference starts
   Songs-only, satisfying way to add extra tabs.
+
+- **v3.4.1 verdict pending** (Andrew, 2026-12-30): lenses only
+  after non-song material; final PLAYLIST on top, ALL/Reference
+  cards below, swipe down to cards / up back.

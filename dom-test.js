@@ -159,32 +159,10 @@ ok(!document.documentElement.classList.contains('allowPullRefresh'),
 ok(document.querySelectorAll('.pillBar .pillTab').length === 2, 'Songs-only pills at journey start');
 ok(text().includes('refresh reference'), 'song tab deal button');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS' && !document.querySelector('.headPill') &&
-   document.querySelectorAll('.lensBar .lensPill').length === 1 &&
-   document.querySelector('.lensPill.on').dataset.id === 'journey' &&
-   document.querySelectorAll('.lensGlass.cameraLens').length === 1 &&
-   document.querySelectorAll('.lensGlass.filterGlass').length === 0 &&
-   document.querySelector('.lensPill.on .lensLabel').textContent.trim() === 'ALL',
-  'v3.4.0 lenses only with material: ALL alone at start');
-ok(document.querySelector('.lensBar.revealed') &&
-   [...document.querySelectorAll('.lensPill')].map(e => e.dataset.id).join('/') ===
-     'journey' &&
-   document.querySelector('.lensPill.on').getAttribute('aria-expanded') === 'true' &&
+   !document.querySelector('.lensBar') &&
+   document.querySelector('#recSection.noLenses') &&
    document.querySelector('.recLensBody.tint-journey'),
-  'landing revealed: only existing lenses, ALL active');
-ok(!document.querySelector('.lensPill.noMaterial') &&
-   document.querySelector('.lensPill.journeyLens').style.getPropertyValue('--allRing').includes('#f2f5f7'),
-  'v3.4.0 empty lenses absent (not dimmed), ALL ring plain white');
-// Tap tabs area collapses to centered; tap again reveals once again.
-click('[data-act="recLens"][data-id="journey"]');
-ok(!document.querySelector('.lensBar.revealed') &&
-   document.querySelector('.lensBar.centered') &&
-   document.querySelector('.lensPill.centerLens.on')?.dataset.id === 'journey' &&
-   !document.querySelector('.screwedFilter') &&
-   document.querySelectorAll('.sideFilter:not(.lensGhost)').length === 0,
-  'tap active ALL -> fixed center, no filters exist yet');
-click('.lensBar');
-ok(document.querySelector('.lensBar.revealed'),
-  'v3.3.9: tap tabs area reveals tab list once again');
+  'v3.4.1 no material: no lens row, just recommendations (ALL)');
 ok(text().includes('refresh recommendations'), 'separate rec deal button');
 const shelfBefore = [...document.querySelectorAll('.grid .cardTitle')].map(e => e.textContent);
 click('[data-act="dealShelf"]');
@@ -255,6 +233,9 @@ const firstCardTitle = document.querySelector('.grid .cardTitle').textContent;
 click('.grid .card');
 ok(document.querySelector('.grid .card.picked'), 'tap unliked card seeds reference');
 ok(document.querySelectorAll('.snapLayer1 .refCard.picked').length === 1, 'one reference seed');
+ok(!document.querySelector('.lensBar') &&
+   document.querySelector('#recSection.noLenses'),
+  'v3.4.1 songs-only material: still no lens row');
 ok(!document.querySelector('.cardWrap.sel'),
   'tap-like: no buttons yet, card normal but liked');
 ok(!document.querySelector('.playerWrap') || document.querySelector('.playerWrap').hidden,
@@ -434,7 +415,7 @@ ok(document.querySelector('[data-hold="vibe"][data-word="Dark"]').classList.cont
   'tap fills YES chip');
 ok([...document.querySelectorAll('.lensBar.revealed .lensPill')]
     .map(e => e.dataset.id).join('/') === 'journey/song/vibes',
-  'v3.4.0 Vibes lens born with first vibe statement (Songs from seed)');
+  'v3.4.1 lens row born with first non-song statement (ALL/Songs/Vibes)');
 // v3.1.7: multiple moods — parents, flavors, other dimensions all stick
 // (flavor defs used to throw mid-redeal and poison later taps).
 const recsBeforeMoods = [...document.querySelectorAll('#recSection .card')]
@@ -599,7 +580,10 @@ ok(document.querySelector('.mcard[data-s="new"] .mrow.hl .mrowActions [data-act=
 click('.mcard[data-s="new"] .mrow.hl .trowMain');
 ok(!document.querySelector('.mcard[data-s="new"] .mrow.hl'),
   'tap highlighted row again hides actions');
-ok(text().includes('Playlist ·'), 'playlist peek/count label');
+ok(text().includes('Playlist ·') &&
+   document.getElementById('playlistPanel').compareDocumentPosition(document.getElementById('stackPanel')) & 4 &&
+   document.getElementById('finalPanels').style.transform.includes('translateY(0px)'),
+  'v3.4.1 portal lands PLAYLIST on top, cards below');
 // select toggle + select all/clear
 click('.mcard[data-s="new"] [data-act="endSelect"]');
 ok(document.querySelectorAll('.mcard[data-s="new"] .mrow.sel').length === 7,
@@ -638,12 +622,16 @@ ok(document.querySelectorAll('.mcard[data-s="reference"] .mrow').length === 0 &&
 click('[data-act="endCycle"]');
 ok(document.querySelector('.mcard[data-pos="0"]').dataset.s === 'reference',
   'cycle brings Reference front');
-// playlist panel
-click('[data-act="endToPlaylist"]');
-ok(document.querySelector('.peekHead').dataset.act === 'endToStack' &&
+// cards below, then back up to playlist
+click('.stackHint[data-act="endToStack"]');
+ok(document.querySelector('.peekHead').dataset.act === 'endToPlaylist' &&
    document.querySelectorAll('.peekHead').length === 1 &&
-   !document.querySelector('.peek') && !document.getElementById('plThreads'),
-  'v3.3.14 snap to PLAYLIST: one continuous sheet, single header, no duplicate peek/gap');
+   !document.querySelector('.peek') && !document.getElementById('plThreads') &&
+   document.querySelector('.stackHint').dataset.act === 'endToPlaylist',
+  'v3.4.1 swipe down to cards below: one continuous sheet, single header, no duplicate peek/gap');
+click('[data-act="endToPlaylist"]');
+ok(document.getElementById('finalPanels').style.transform.includes('translateY(0px)'),
+  'v3.4.1 back up to PLAYLIST on top');
 ok(document.querySelectorAll('#finalRows .plRow').length >= 8,
   'playlist collects selected');
 ok(document.querySelector('[data-act="listenFinal"]') &&
@@ -655,9 +643,9 @@ ok(document.querySelector('[data-act="listenFinal"]') &&
 click('#finalRows [data-act="playSelected"]');
 ok(document.querySelector('.playerSheet iframe'), 'playlist Play opens player');
 click('[data-act="closePlayer"]');
-click('[data-act="endToStack"]');
-ok(document.getElementById('finalPanels').style.transform.includes('translateY(0px)'),
-  'snap back to stack');
+click('.stackHint[data-act="endToStack"]');
+ok(document.querySelector('.stackHint').dataset.act === 'endToPlaylist',
+  'snap down to cards below playlist');
 ok(!document.querySelector('[data-act="backToJourney"]'),
   'final: no Journey back button (portal returns)');
 click('.mainNav [data-main="build"]');
@@ -724,8 +712,7 @@ ok(!document.querySelector('[data-act="endJourney"]'),
 click('.snapLayer1 .gridFit .card:not(.picked)');
 ok(document.querySelector('.snapLayer1 .refCard.picked'),
   'tap seeds reference');
-click('.mainNav [data-main="build"]'); /* portal -> final */
-click('[data-act="endToPlaylist"]');
+click('.mainNav [data-main="build"]'); /* portal -> final PLAYLIST on top */
 ok(!!document.querySelector('#playlistPanel [data-act="endJourney"]'),
   'end journey button in final PLAYLIST');
 click('#playlistPanel [data-act="endJourney"]');
@@ -820,7 +807,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.4.0 · 2026-12-30'), 'v3.4.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.4.1 · 2026-12-30'), 'v3.4.1 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

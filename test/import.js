@@ -470,7 +470,7 @@
     });
     document.body.appendChild(btn);
     var script = document.createElement('script');
-    script.src = '../app.js?v=3.4.0';
+    script.src = '../app.js?v=3.4.1';
     document.body.appendChild(script);
   }
 

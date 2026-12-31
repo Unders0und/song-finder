@@ -842,12 +842,19 @@ function lensCandidateLens(activeLens, dx, vx, slotPx, lenses) {
   const steps = lensStepsForDrag(dx, vx, slotPx);
   return list[((i + steps) % list.length + list.length) % list.length][0];
 }
-/* Lenses exist only with reference material (v3.4.0, Andrew):
-   ALL always; Songs only with seeds, Vibes only with vibe
-   statements, and so on. Absence is clearer than dimming. */
+/* Lenses only start appearing after something other than songs
+   (v3.4.1, Andrew): seeds alone would only ever show ALL/Songs,
+   so songs-only material gets NO lens row at all — just
+   recommendations (ALL). Once genre/vibes/name/image material
+   exists, lenses appear: ALL + every dimension with material,
+   Songs included when there are seeds. */
 function existingLenses(material) {
+  const m = material || {};
+  const nonSong = ['vibes', 'genre', 'name', 'image']
+    .some(k => (m[k] || 0) > 0);
+  if (!nonSong) return [];
   return REC_LENSES.filter(([k]) =>
-    k === 'journey' || ((material || {})[k] || 0) > 0);
+    k === 'journey' || (m[k] || 0) > 0);
 }
 function lensRelativeSlot(lens, activeLens, lenses) {
   const list = (lenses && lenses.length) ? lenses : REC_LENSES;
@@ -1297,7 +1304,7 @@ if (typeof document !== 'undefined') {
     libQuery: '', genreQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     endNew: [], addTabMenuOpen: false, tabBorn: '', lensBorn: '',
-    knownLensKeys: ['journey'],
+    knownLensKeys: [],
     /* Final stacked magic cards: per-section ids + selected ids,
        stack order (front first), stack/playlist panel. */
     endSections: null, endOrder: ['new', 'reference'],
@@ -1597,19 +1604,35 @@ if (typeof document !== 'undefined') {
     ensureAddedTabs();
     return REF_TABS.filter(([k]) => J().addedTabs.includes(k));
   }
-  /* Lenses only with material (v3.4.0): a lens is born animated
-     when its material first appears; if material clears while it
-     is active, fall back to ALL revealed. */
+  /* Lenses only after non-song material (v3.4.1): the row is
+     born with the first genre/vibe/name/image statement; if that
+     material clears, the row goes away and recs are ALL again. */
   function currentLenses() {
     return existingLenses(lensMaterial(J(), store.fedArt));
   }
   function syncLensAvailability() {
     const lenses = currentLenses();
     const keys = lenses.map(([k]) => k);
-    const born = keys.find(k => k !== 'journey' &&
-      !state.knownLensKeys.includes(k));
+    /* The lens row itself is born with the first non-song
+       material: animate that filter, not Songs riding along. */
+    const born = keys.find(k => k !== 'journey' && k !== 'song' &&
+        !state.knownLensKeys.includes(k)) ||
+      keys.find(k => k !== 'journey' &&
+        !state.knownLensKeys.includes(k));
     if (born) state.lensBorn = born;
     state.knownLensKeys = keys;
+    if (!lenses.length) {
+      /* Songs-only: no lenses, recommendations are ALL. */
+      if (state.recLens !== 'journey') {
+        state.recLens = 'journey';
+        state.lensScrewAnim = null;
+        state.selected = null;
+        if (state.recByLens.journey)
+          state.recIds = state.recByLens.journey;
+      }
+      state.lensRevealed = true;
+      return lenses;
+    }
     if (!keys.includes(state.recLens)) {
       state.recLens = 'journey';
       state.lensRevealed = true;
@@ -2196,12 +2219,12 @@ if (typeof document !== 'undefined') {
       lensBarInner = `<div class="lensCarousel" data-active="${state.recLens}">` +
         sideFilters + journeyBtn + allLabel + screwed + '</div>';
     }
-    return `<section class="recs snapRecs tint-${state.recLens}" id="recSection" aria-label="Recommendations">
+    return `<section class="recs snapRecs tint-${state.recLens}${lenses.length ? '' : ' noLenses'}" id="recSection" aria-label="Recommendations">
       <div class="recHead"><h3>${state.recLens === 'journey'
         ? 'RECOMMENDATIONS' : 'RECOMMENDATIONS BASED ON'}</h3></div>
-      <div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
+      ${lenses.length ? `<div class="lensBar${state.lensRevealed ? ' revealed' : ' centered'}" role="tablist" aria-label="Recommendation lenses" data-act="lensBar" data-lens="${state.recLens}" data-mode="${state.lensRevealed ? 'revealed' : 'centered'}">
         ${lensBarInner}
-      </div>
+      </div>` : ''}
       <div class="recLensBody tint-${state.recLens}${focus ? ' lensFocusIn' : ''}">
         <div class="grid gridFit">${cards || '<p class="muted">—</p>'}</div>
         <button class="dealBtn" data-act="dealRecs">↻ refresh recommendations</button>
@@ -2703,26 +2726,21 @@ if (typeof document !== 'undefined') {
           ${playerAttrs(t, { from: 'final', mode: 'final', listIds: J().finalIds })}
           aria-label="Play ${esc(t.title)}">▶</button>
       </div></div>`).join('');
-    /* One continuous sheet (v3.3.14, Andrew): the PLAYLIST header
-       at the bottom of the stack view IS the playlist panel's own
-       header peeking in — no duplicated peek header, no nav-
-       reserve/cue/thread black gap between panels. Stack panel
-       ends exactly where the playlist box begins; swiping down
-       slides the one sheet up, threads stay connected from the
-       cards to that same header the whole way. */
+    /* Inverted final flow (v3.4.1, Andrew): clicking the portal
+       lands on the PLAYLIST on top; the ALL recommendations card
+       and Reference seeds card powering it live BELOW — swipe
+       down (sheet slides up) to the cards, swipe back up to the
+       playlist. Still one continuous sheet: the Final header
+       peeking at the bottom of the playlist view IS the stack
+       panel's own header, no duplicated peek, no black gap, and
+       the magic threads run from the cards up into the playlist
+       box the whole way. endPanel 0 = playlist, 1 = cards. */
     return `<div id="finalWrap" style="--hue:${frontHue}">
     <div id="finalPanels" style="transform:translateY(${state.endPanel ? 'calc(var(--peekH) - var(--panelH))' : '0px'})">
-      <div class="fpanel" id="stackPanel">
-        <div class="stackHint"><h2>Final · ${finalTracks.length}</h2>
-          <div class="magicDots" data-act="endCycle" role="button" aria-label="Next card">${dots}</div></div>
-        <div id="stack">${state.endOrder.map((key, pos) => magicCard(key, pos)).join('')}</div>
-        <svg id="threads" aria-hidden="true"></svg>
-        <div class="swipeCue" data-act="endToPlaylist" aria-hidden="true">⌄</div>
-      </div>
       <div class="fpanel" id="playlistPanel">
         <section class="playlistBox">
-          <button class="mhead peekHead" data-act="${state.endPanel ? 'endToStack' : 'endToPlaylist'}"
-            aria-label="${state.endPanel ? 'Back to cards' : 'Open playlist'}"><h3>Playlist · ${finalTracks.length}</h3><span class="pill">♪</span></button>
+          <button class="mhead peekHead" data-act="${state.endPanel ? 'endToPlaylist' : 'endToStack'}"
+            aria-label="${state.endPanel ? 'Back to playlist' : 'Open cards'}"><h3>Playlist · ${finalTracks.length}</h3><span class="pill">♪</span></button>
           <div id="finalRows" data-reorder-list="final">${playlistRows || '<p class="muted">—</p>'}</div>
           <div class="plActions">
             <button class="btnPrimary" data-act="listenFinal" ${finalTracks.length ? '' : 'disabled'}>▶ Listen</button>
@@ -2731,6 +2749,14 @@ if (typeof document !== 'undefined') {
           </div>
         </section>
         <button class="btnDanger full endJourneyFinal" data-act="endJourney">End journey</button>
+      </div>
+      <div class="fpanel" id="stackPanel">
+        <div class="stackHint" data-act="${state.endPanel ? 'endToPlaylist' : 'endToStack'}"
+          role="button" aria-label="${state.endPanel ? 'Back to playlist' : 'Open cards'}"><h2>Final · ${finalTracks.length}</h2>
+          <span class="swipeCue" aria-hidden="true">${state.endPanel ? '⌃' : '⌄'}</span>
+          <div class="magicDots" data-act="endCycle" role="button" aria-label="Next card">${dots}</div></div>
+        <div id="stack">${state.endOrder.map((key, pos) => magicCard(key, pos)).join('')}</div>
+        <svg id="threads" aria-hidden="true"></svg>
       </div>
     </div></div>`;
   }
@@ -2960,8 +2986,11 @@ if (typeof document !== 'undefined') {
     render(true);
   }
   function finalTravel() {
+    /* Playlist panel is panelH-peekH, stack panel below it is a
+       full panelH: travel = panelH - peekH (the Final header
+       peeking under the playlist becomes the stack header). */
     const fw = document.getElementById('finalWrap');
-    const head = document.querySelector('.peekHead');
+    const head = document.querySelector('.stackHint');
     if (!fw) return 0;
     return Math.max(0, fw.clientHeight - (head ? head.offsetHeight : 58));
   }
@@ -2973,29 +3002,34 @@ if (typeof document !== 'undefined') {
       el.style.transform = 'translateY(' +
         (panel ? -finalTravel() : 0) + 'px)';
       const head = document.querySelector('.peekHead');
-      if (head) head.dataset.act = panel ? 'endToStack' : 'endToPlaylist';
+      if (head) head.dataset.act = panel ? 'endToPlaylist' : 'endToStack';
+      const hint = document.querySelector('.stackHint');
+      if (hint) hint.dataset.act = panel ? 'endToPlaylist' : 'endToStack';
+      const cue = document.querySelector('.stackHint .swipeCue');
+      if (cue) cue.textContent = panel ? '⌃' : '⌄';
     }
   }
   const THREAD_OFF = [[0, 0, 0], [23, 15, 1.5]];
   function threadPath(x1, y1, x2, y2, ang) {
     const rad = ang * Math.PI / 180;
     const tx = Math.sin(rad) * 46, ty = Math.cos(rad) * 46;
-    return 'M' + x1 + ' ' + y1 + ' C ' + (x1 + tx) + ' ' + (y1 + ty) +
-      ', ' + x2 + ' ' + (y2 - 52) + ', ' + x2 + ' ' + y2;
+    /* Cards below power the playlist above: threads run UP. */
+    return 'M' + x1 + ' ' + y1 + ' C ' + (x1 + tx) + ' ' + (y1 - ty) +
+      ', ' + x2 + ' ' + (y2 + 52) + ', ' + x2 + ' ' + y2;
   }
   function layoutThreads(dragDx, dragDy, dragRot) {
     dragDx = dragDx || 0; dragDy = dragDy || 0; dragRot = dragRot || 0;
     const panel = document.getElementById('stackPanel');
     const stack = document.getElementById('stack');
     const threads = document.getElementById('threads');
-    const peek = document.querySelector('.peekHead');
+    const peek = document.querySelector('.playlistBox');
     if (!panel || !stack || !threads || !peek) return;
     const pr = panel.getBoundingClientRect();
     const st = stack.getBoundingClientRect();
     const pk = peek.getBoundingClientRect();
     threads.setAttribute('viewBox', '0 0 ' + pr.width + ' ' + pr.height);
     const baseX = st.left - pr.left, baseY = st.top - pr.top;
-    const anchorY = pk.top - pr.top + 2;
+    const anchorY = pk.bottom - pr.top - 2;
     threads.innerHTML = state.endOrder.map((key, pos) => {
       const si = END_SECTIONS.findIndex(x => x.key === key);
       const [ox, oy, rot] = THREAD_OFF[pos];
@@ -3003,7 +3037,7 @@ if (typeof document !== 'undefined') {
       const fy = pos === 0 ? dragDy : 0;
       const fr = pos === 0 ? dragRot : 0;
       const x1 = baseX + st.width * (0.34 + 0.30 * pos) + ox + fx;
-      const y1 = baseY + st.height + oy + fy - 4;
+      const y1 = baseY + oy + fy + 4;
       const x2 = baseX + st.width * (0.34 + 0.30 * si) + 22;
       const d = threadPath(x1, y1, x2, anchorY, rot + fr);
       return '<g data-pos="' + pos + '" data-s="' + key +
@@ -4180,7 +4214,7 @@ if (typeof document !== 'undefined') {
           genreQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
           endNew: [], endSections: null, addTabMenuOpen: false,
-          tabBorn: '', lensBorn: '', knownLensKeys: ['journey'],
+          tabBorn: '', lensBorn: '', knownLensKeys: [],
           endOrder: ['new', 'reference'], endPanel: 0,
           endHighlight: '', songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
@@ -4262,8 +4296,8 @@ if (typeof document !== 'undefined') {
       render(true);
     },
     endCycle: () => { cycleEnd(1); },
-    endToPlaylist: () => { setEndPanel(1); },
-    endToStack: () => { setEndPanel(0); },
+    endToPlaylist: () => { setEndPanel(0); },
+    endToStack: () => { setEndPanel(1); },
     door: el => {
       const k = el.dataset.id;
       if (k === 'build') openJourney('song');
@@ -4815,6 +4849,8 @@ if (typeof document !== 'undefined') {
       const H = finalTravel(); /* one continuous sheet: stack
          bottom == playlist header top, travel = panel - peek */
       let t;
+      /* Playlist on top (0), cards below (1): drag up travels
+         down to the cards, drag down returns to the playlist. */
       if (state.endPanel === 0)
         t = dy < 0 ? Math.max(-H, dy) : Math.min(90, dy * 0.35);
       else
@@ -4850,20 +4886,21 @@ if (typeof document !== 'undefined') {
         rowsEl.scrollTop = before - delta;
         const used = before - rowsEl.scrollTop;
         over += delta - used;
-        if (Math.abs(over) > 2) panelVisual(over);
-        else if (state.endPanel === 0) panelVisual(0);
+        /* Card interior overscroll at the top (drag down) feeds
+           the swipe back up to the playlist. */
+        if (over > 2) panelVisual(over);
+        else if (state.endPanel === 1) panelVisual(0);
       } else if (axis === 'y' && inPlaylist && inFinalRows) {
-        /* Playlist body (v3.3.15, Andrew): interior scroll still
-           works, but overscroll at the top from ANYWHERE in the
-           tracklist feeds the swipe back up to the cards — not
-           only touching the very top. */
+        /* Playlist body: interior scroll still works, but
+           overscroll at the bottom from ANYWHERE in the tracklist
+           feeds the swipe down to the cards below. */
         const delta = dy - lastDy;
         const before = finalRowsEl.scrollTop;
         finalRowsEl.scrollTop = before - delta;
         const used = before - finalRowsEl.scrollTop;
         over += delta - used;
-        if (over > 2) panelVisual(over);
-        else if (state.endPanel === 1) panelVisual(0);
+        if (over < -2) panelVisual(over);
+        else if (state.endPanel === 0) panelVisual(0);
       } else if (axis === 'y') {
         panelVisual(dy);
       }
@@ -4892,13 +4929,13 @@ if (typeof document !== 'undefined') {
         return;
       }
       if (axis === 'y' && rowsEl && !inPlaylist) {
-        if (Math.abs(over) > 36 && flick(over, vy)) setEndPanel(1);
+        if (over > 36 && flick(over, vy)) setEndPanel(0);
         else setEndPanel(state.endPanel);
         layoutThreads();
         return;
       }
       if (axis === 'y' && inPlaylist && inFinalRows) {
-        if (over > 36 && flick(over, vy)) setEndPanel(0);
+        if (over < -36 && flick(over, vy)) setEndPanel(1);
         else setEndPanel(state.endPanel);
         layoutThreads();
         return;
@@ -5139,6 +5176,10 @@ if (typeof document !== 'undefined') {
     if (!ev.target.closest || ev.target.closest(
         'input, select, textarea, .mainNav, .sheetWrap, ' +
         '[data-reorder-item]')) return;
+    /* Songs-only recommendations have no lenses to swipe
+       through (v3.4.1): horizontal drags there switch nothing. */
+    if (ev.target.closest('#recSection') && !currentLenses().length)
+      return;
     tabSwipe = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY,
       mode: ev.target.closest('#recSection') ? 'lens' : 'tab',
       axis: null, dx: 0, samples: [{ x: ev.clientX, t: performance.now() }] };
