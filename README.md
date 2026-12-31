@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.7.0 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.7.1 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -401,3 +401,18 @@ sub-48 targets in measurements).
 - Coverage is unknown until Andrew's first real Connect sync:
   Spotify micro-genres and empty-genre small/Japanese artists will
   only show then. Pre-sync, the screen runs on fallback tags.
+
+## v3.7.1 · 2026-12-31 — Genre bubbles smaller, search under tabs, proximity visible
+- Andrew, after resyncing with real Spotify genres: bubbles too
+  big, stuff above the search bar clunky, proximity system did
+  nothing on tap.
+- Bubbles 88px -> 66px (five per phone row), small similar 52px.
+- Search sits directly under the tabs, outside the scrolling
+  panel. No panel title/header above the tabs on any reference
+  tab (the GENRE / — header Andrew screenshotted is gone;
+  Setup keeps only functional search / image feed).
+- Proximity: similar genres now move beside the YES bubble with
+  a dashed ring (even when already visible in the row), and
+  similar genres not in the group appear small beside it.
+  Before, similar only appeared when not visible anywhere, so
+  on a synced library tapping showed nothing.

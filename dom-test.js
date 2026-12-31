@@ -546,9 +546,15 @@ ok(text().includes('Popular from your library') &&
    text().includes('Genre groups') &&
    !text().includes('No parent word') &&
    document.getElementById('genreSearch') &&
-   document.querySelector('.tabPanel').firstElementChild.id === 'genreSearch' &&
+   document.getElementById('genreSearch').previousElementSibling.classList.contains('pillWrap') &&
+   document.getElementById('genreSearch').nextElementSibling.classList.contains('tabScroll') &&
+   !document.querySelector('.snapLayer0').textContent.trim() &&
+   !document.querySelector('.setupRow') &&
+   !document.querySelector('.snapLayer0 h3') &&
+   css.includes('.genreBubble{width:66px;height:66px') &&
+   css.includes('.genreBubble.near{') &&
    !document.querySelector('[data-hold="country"]'),
-  'v3.7.0 Genre: search top, popular library/overall collapsed/groups, no country');
+  'v3.7.1 Genre: search directly under tabs, nothing above it, 66px bubbles, popular/groups, no country');
 const bubbleNames = [...document.querySelectorAll('.genreBubble')]
   .map(e => e.dataset.word);
 ok(bubbleNames.includes('post-punk') && bubbleNames.includes('shoegaze') &&
@@ -568,6 +574,22 @@ const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
   .map(e => e.dataset.word);
 ok(['alternative rock', 'dream pop', 'jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
+/* v3.7.1 proximity: similar genres visibly move beside a YES with
+   the near ring, even when already visible in the row. */
+const nearBubbles = [...document.querySelectorAll('.genreBubble.near')];
+ok(nearBubbles.length >= 3 &&
+   nearBubbles.every(e => e.dataset.nearTo &&
+     ['alternative rock', 'dream pop', 'jazz'].includes(e.dataset.nearTo)),
+  'v3.7.1 proximity: near bubbles ringed beside YES: ' +
+  nearBubbles.map(e => e.dataset.word + '<-' + e.dataset.nearTo).join(','));
+ok(nearBubbles.some(e => {
+     let prev = e.previousElementSibling;
+     while (prev && prev.classList.contains('near'))
+       prev = prev.previousElementSibling;
+     return prev && prev.classList.contains('yes') &&
+       prev.dataset.word === e.dataset.nearTo;
+   }),
+  'v3.7.1 proximity: near bubbles sit immediately after their YES bubble');
 const recsBeforeRegion = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
 click('[data-act="tab"][data-id="region"]');
@@ -912,7 +934,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.7.0 · 2026-12-31'), 'v3.7.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.7.1 · 2026-12-31'), 'v3.7.1 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

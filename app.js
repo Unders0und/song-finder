@@ -3910,7 +3910,7 @@ if (typeof document !== 'undefined') {
     state.tabAnimDir = 0;
     return `<div id="journeyBody">
       <section class="snapLayer snapLayer0" aria-label="Setup">${parts.head}</section>
-      <section class="snapLayer snapLayer1" aria-label="Reference">${journeyPillBar()}
+      <section class="snapLayer snapLayer1" aria-label="Reference">${journeyPillBar()}${parts.bar || ''}
         <div class="tabScroll" data-tab-scroll="${state.tab}">
           <div class="tabPanel${anim ? ' tabIn' : ''}"${anim ? ` style="--tabInX:${anim * 34}px"` : ''}>${parts.main}</div>
         </div></section>
@@ -4012,13 +4012,8 @@ if (typeof document !== 'undefined') {
         ? `<button class="dealBtn" data-act="showMorePlaylist">Show more (${shown.length - state.plShowCount} left)</button>` : ''}`;
   }
   function vibesTabParts() {
-    const yes = statedWords(J().vibes, 'yes');
-    const no = statedWords(J().vibes, 'no');
-    const summary = [...yes.map(w => chip(w, J().vibes, 'vibe')),
-      ...no.map(w => chip(w, J().vibes, 'vibe'))].join('');
     return {
-      head: `<div class="setupRow"><h3 class="sec">Vibes</h3>
-        <div class="chipRow setupChips">${summary || '<span class="muted">—</span>'}</div></div>`,
+      head: '', /* v3.7.1: no panel title/header above the tabs */
       main: VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
         ${parents.map(([p, flavors]) => `<div class="chipRow">
           ${chip(p, J().vibes, 'vibe')}
@@ -4026,25 +4021,35 @@ if (typeof document !== 'undefined') {
         </div>`).join('')}`).join('') };
   }
   let genreCatalogCache = null;
-  function genreBubble(name, small) {
+  function genreBubble(name, opts) {
+    const { small, near, nearTo } = opts || {};
     const st = (J().genres || {})[name];
     const tint = genreGroupOf(name).toLowerCase().replace(/[^a-z]+/g, '');
     const longest = Math.max(...name.split(/[\s-]/).map(w => w.length), 1);
-    const size = small ? 64 : 88;
-    const fs = Math.min(small ? 11 : 13, (size - 18) / (longest * 0.58));
-    return `<button class="genreBubble tint-${tint}${small ? ' small' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
-      data-hold="genre" data-word="${esc(name)}" aria-pressed="${st === 'yes'}"
-      aria-label="${esc(name)}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}"
+    const size = small ? 52 : 66;
+    const fs = Math.min(small ? 10 : 12, (size - 14) / (longest * 0.58));
+    return `<button class="genreBubble tint-${tint}${small ? ' small' : ''}${near ? ' near' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
+      data-hold="genre" data-word="${esc(name)}"${nearTo ? ` data-near-to="${esc(nearTo)}"` : ''} aria-pressed="${st === 'yes'}"
+      aria-label="${esc(name)}${nearTo ? ', close to ' + esc(nearTo) : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}"
       style="font-size:${fs.toFixed(1)}px"><span>${esc(name)}</span></button>`;
   }
   function genreTabParts() {
     /* Genre bubbles (v3.7.0, Andrew): genres from Spotify itself
        (raw strings; invented tags only pre-sync / empty-artist
-       fallback). Search on top. Popular from your library, Popular
-       overall collapsed, then genre groups — same-size circles,
-       one group per row, orphans with their closest genre. Tap =
-       YES emphasizes, hold = NO excludes. Similar genres appear
-       small beside a YES; below-threshold genres are search-only. */
+       fallback). Popular from your library, Popular overall
+       collapsed, then genre groups — same-size circles, one group
+       per row, orphans with their closest genre. Tap = YES
+       emphasizes, hold = NO excludes; below-threshold genres are
+       search-only.
+       v3.7.1 (Andrew): bubbles smaller (5 per phone row); search
+       directly under the tabs, nothing above it but the tabs
+       themselves (no Setup head on this tab, search outside the
+       scrolling panel so it stays put); proximity must be
+       visible on tap — similar genres move beside the YES bubble
+       with a dashed ring, and similar genres not already in the
+       group appear small beside it. Before, similar only appeared
+       when not already visible anywhere, which on a synced
+       library meant nothing happened. */
     const q = norm(state.genreQuery);
     const yes = statedWords(J().genres, 'yes');
     const no = statedWords(J().genres, 'no');
@@ -4052,14 +4057,48 @@ if (typeof document !== 'undefined') {
       genreCatalogCache = { tracks: DATA.tracks,
         catalog: genreCatalog(DATA.tracks, []) };
     const catalog = genreCatalogCache.catalog;
-    const bubbleRow = names => `<div class="bubbleRow">${names
-      .map(n => genreBubble(n)).join('')}</div>`;
+    /* Arrange a row around its YES bubbles: each YES is followed
+       immediately by its closest genres — ones already in the row
+       move there (dashed ring), and with expand, ones not in the
+       row appear small there too. */
+    const arrangedRow = (names, expand) => {
+      const inRow = new Set(names);
+      const moved = new Set();
+      yes.forEach(y => {
+        if (!inRow.has(y)) return;
+        similarGenres(catalog, y, 4).forEach(sim => {
+          if (inRow.has(sim) && sim !== y && !yes.includes(sim))
+            moved.add(sim);
+        });
+      });
+      const emitted = new Set();
+      const out = [];
+      names.forEach(name => {
+        if (moved.has(name) || emitted.has(name)) return;
+        emitted.add(name);
+        out.push(genreBubble(name));
+        if (!yes.includes(name)) return;
+        similarGenres(catalog, name, 4).forEach(sim => {
+          if (sim === name || emitted.has(sim)) return;
+          if (inRow.has(sim) && !yes.includes(sim)) {
+            emitted.add(sim);
+            out.push(genreBubble(sim, { near: true, nearTo: name }));
+          } else if (expand && !inRow.has(sim)) {
+            emitted.add(sim);
+            out.push(genreBubble(sim,
+              { near: true, small: true, nearTo: name }));
+          }
+        });
+      });
+      return `<div class="bubbleRow">${out.join('')}</div>`;
+    };
     let main;
     if (q) {
       const hits = catalog.all.filter(e => norm(e.name).includes(q))
         .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
         .map(e => e.name);
-      main = hits.length ? bubbleRow(hits) : '<p class="muted">—</p>';
+      main = hits.length ? `<div class="bubbleRow">${hits
+        .map(n => genreBubble(n)).join('')}</div>` : '<p class="muted">—</p>';
     } else {
       const visible = new Set([...catalog.popularLibrary,
         ...(state.genreOverallOpen ? catalog.popularOverall : []),
@@ -4073,45 +4112,33 @@ if (typeof document !== 'undefined') {
           visible.add(name);
         }
       });
-      /* Similar appear small in the YES genre's group, quietly. */
-      const similarByGroup = {};
-      yes.forEach(name => {
-        similarGenres(catalog, name, 3).forEach(sim => {
-          if (visible.has(sim)) return;
-          visible.add(sim);
-          const label = genreGroupOf(name);
-          (similarByGroup[label] = similarByGroup[label] || []).push(sim);
-        });
-      });
       const groupLabels = GENRE_GROUP_ORDER.filter(label =>
         catalog.groups.some(g => g.label === label) ||
-        extraByGroup[label] || similarByGroup[label]);
+        extraByGroup[label] ||
+        yes.some(y => genreGroupOf(y) === label));
       const groupsHtml = groupLabels.map(label => {
         const base = (catalog.groups.find(g => g.label === label) ||
           { genres: [] }).genres;
         const names = [...base, ...(extraByGroup[label] || [])];
-        const small = similarByGroup[label] || [];
-        if (!names.length && !small.length) return '';
+        if (!names.length) return '';
         return `<div class="genreGroup"><h4 class="genreGroupHead">${esc(label.toUpperCase())}</h4>
-          <div class="bubbleRow">${names.map(n => genreBubble(n)).join('')}${small
-            .map(n => genreBubble(n, true)).join('')}</div></div>`;
+          ${arrangedRow(names, true)}</div>`;
       }).join('');
       main = `<div class="genreSec"><h3 class="sec dimSec branchHead"><span>Popular from your library</span></h3>
-          ${bubbleRow(catalog.popularLibrary)}</div>
+          ${arrangedRow(catalog.popularLibrary, false)}</div>
         <button class="genreOverall${state.genreOverallOpen ? ' open' : ''}" data-act="toggleGenreOverall"
           aria-expanded="${state.genreOverallOpen}"><span>Popular overall</span>
           <span class="genreOverallChev">${state.genreOverallOpen ? '⌄' : '›'}</span></button>
-        ${state.genreOverallOpen ? bubbleRow(catalog.popularOverall) : ''}
+        ${state.genreOverallOpen ? arrangedRow(catalog.popularOverall, false) : ''}
         <div class="genreSec"><h3 class="sec dimSec branchHead"><span>Genre groups</span></h3>
           ${groupsHtml}</div>
-        <p class="genreHint">tap YES · hold NO</p>`;
+        <p class="genreHint">tap YES · close genres move beside it · hold NO</p>`;
     }
     return {
-      head: `<div class="setupRow"><h3 class="sec">Genre</h3>
-        <div class="chipRow setupChips">${yes.map(w => chip(w, J().genres, 'genre')).join('') || '<span class="muted">—</span>'}</div></div>`,
-      main: `<input id="genreSearch" class="search tabSearch" type="search" placeholder="Search genres…"
-          value="${esc(state.genreQuery)}" aria-label="Search genres">
-        ${main}` };
+      head: '',
+      bar: `<input id="genreSearch" class="search tabSearch genreSearchBar" type="search" placeholder="Search genres…"
+          value="${esc(state.genreQuery)}" aria-label="Search genres">`,
+      main };
   }
   function regionTabParts() {
     /* Region/Era (v3.6.0, Andrew): Country / Language / Year as
@@ -4130,22 +4157,16 @@ if (typeof document !== 'undefined') {
     const main = section('COUNTRY', COUNTRIES.map(([c]) => c), countries, 'country') +
       section('LANGUAGE', LANGUAGES, languages, 'language') +
       section('YEAR', ERAS, eras, 'era');
-    const stated = [...statedWords(countries, 'yes'),
-      ...statedWords(languages, 'yes'), ...statedWords(eras, 'yes')];
     return {
-      head: `<div class="setupRow"><h3 class="sec">Region/Era</h3>
-        <p class="muted small setupWords">${stated.length ? esc(stated.join(' · ')) : '—'}</p></div>`,
+      head: '', /* v3.7.1: no panel title/header above the tabs */
       main: `<input id="regionSearch" class="search tabSearch" type="search" placeholder="Search country, language, year…"
           value="${esc(state.regionQuery)}" aria-label="Search country, language, year">
         <div class="regionSecs">${main || '<p class="muted">—</p>'}</div>` };
   }
   function nameTabParts() {
-    const words = parseNameWords(J().name);
     const sug = nameSuggestions(J(), DATA.playlists.map(p => p.name));
     return {
-      head: `<div class="setupRow"><h3 class="sec">Name</h3>
-        <p class="muted small setupWords">${words.length
-          ? esc(words.map(w => w.toLowerCase()).join(' · ')) : '—'}</p></div>`,
+      head: '', /* v3.7.1: no panel title/header above the tabs */
       main: `<input id="journeyName" class="nameInput" type="text" placeholder="Playlist name…"
           value="${esc(J().name)}" aria-label="Playlist name">
         ${sug.fromJourney.length ? `<h3 class="sec">From your journey so far</h3>
@@ -4164,7 +4185,7 @@ if (typeof document !== 'undefined') {
     return {
       head: `<label class="btnGhost full fileLab">Feed an image
           <input id="feedImage" type="file" accept="image/*" hidden></label>
-        ${art ? `<h3 class="sec">Label this image</h3><div class="chipRow">
+        ${art ? `<div class="chipRow">
           ${COMPASS_WORDS.slice(0, 24).map(w => `<button class="chip small${(art.labels || []).includes(w) ? ' yes' : ''}"
             data-act="artLabel" data-id="${esc(w)}" aria-pressed="${(art.labels || []).includes(w)}">${esc(w)}</button>`).join('')}
         </div>` : ''}`,

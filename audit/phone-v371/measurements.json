@@ -1,0 +1,80 @@
+{
+ "412x915": {
+  "before": {
+   "bubbleSize": 66,
+   "inFirstRow": 5,
+   "tabsBottom": 76,
+   "searchTop": 84,
+   "searchGap": 8,
+   "setupText": "",
+   "setupRow": false,
+   "nearBefore": 0
+  },
+  "after": {
+   "yes": [
+    "post-punk",
+    "post-punk"
+   ],
+   "near": [
+    "indie rock<-post-punk",
+    "alternative rock<-post-punk",
+    "indie rock<-post-punk",
+    "new wave<-post-punk",
+    "goth<-post-punk",
+    "alternative rock<-post-punk"
+   ],
+   "nearSmall": [
+    "indie rock",
+    "alternative rock"
+   ],
+   "genreFilled": true,
+   "searchStillUnderTabs": true
+  },
+  "scrolled": {
+   "searchTop": 84,
+   "tabsBottom": 76
+  },
+  "overflowX": false,
+  "footer": "Active Listening v3.7.1 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "before": {
+   "bubbleSize": 66,
+   "inFirstRow": 5,
+   "tabsBottom": 76,
+   "searchTop": 84,
+   "searchGap": 8,
+   "setupText": "",
+   "setupRow": false,
+   "nearBefore": 0
+  },
+  "after": {
+   "yes": [
+    "post-punk",
+    "post-punk"
+   ],
+   "near": [
+    "indie rock<-post-punk",
+    "alternative rock<-post-punk",
+    "indie rock<-post-punk",
+    "new wave<-post-punk",
+    "goth<-post-punk",
+    "alternative rock<-post-punk"
+   ],
+   "nearSmall": [
+    "indie rock",
+    "alternative rock"
+   ],
+   "genreFilled": true,
+   "searchStillUnderTabs": true
+  },
+  "scrolled": {
+   "searchTop": 84,
+   "tabsBottom": 76
+  },
+  "overflowX": false,
+  "footer": "Active Listening v3.7.1 · 2026-12-31",
+  "errors": []
+ }
+}

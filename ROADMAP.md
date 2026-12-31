@@ -168,3 +168,6 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   empty; Popular library / Popular overall collapsed / groups one
   per row same-size circles; YES emphasizes, NO excludes.
   Coverage verdict pending Andrew's first real sync.
+- Genre bubbles fix (v3.7.1): 66px bubbles five per row, search
+  directly under tabs, proximity moves similar beside YES with
+  dashed ring (was invisible when similar already on screen).

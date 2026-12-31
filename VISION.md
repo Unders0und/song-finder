@@ -1051,3 +1051,11 @@ orphans in the closest genre ("no parent word" was laughed out).
 Calmer than the YouTube Music bubble map: fixed places, picked
 genre just fills, similar appear small and quiet. YES emphasizes,
 NO excludes. Kicking screen can now borrow this genre picker.
+
+## 2026-12-31 — Genre bubbles fix shipped v3.7.1
+Andrew resynced (real Spotify genres landed: jangle pop, japanese
+indie, vocaloid, mpb) and pushed back: bubbles too big, stuff
+above the search bar clunky, proximity nothing on tap. Bubbles
+66px five per row; search directly under tabs, no Setup head on
+Genre; similar genres move beside the YES bubble with a dashed
+ring, unseen similar appear small beside it.

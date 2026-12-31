@@ -1253,13 +1253,24 @@ border-radius:16px;padding:12px;margin:4px 0 10px}
 .regionSecs .chip.yes{background:#556b1f;border-color:#8aa84b;color:#f4ffd8}
 
 /* ---- v3.7.0 Genre bubbles (Andrew): same-size circles, one group
-   per row, Popular library / Popular overall collapsed / groups ---- */
-.bubbleRow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-.genreBubble{width:88px;height:88px;border-radius:50%;flex:none;
-  display:grid;place-items:center;text-align:center;padding:8px;
+   per row, Popular library / Popular overall collapsed / groups.
+   v3.7.1: smaller bubbles (66px, five per phone row), search
+   directly under the tabs outside the scroll panel, proximity
+   ring on genres that move beside a YES. ---- */
+.genreSearchBar{flex:none;margin:4px 0 8px}
+.bubbleRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.genreBubble{width:66px;height:66px;border-radius:50%;flex:none;
+  display:grid;place-items:center;text-align:center;padding:6px;
   line-height:1.12;font-weight:600;color:#dfe0e6;
   border:1px solid rgba(255,255,255,.1);background:#23252b;cursor:pointer}
-.genreBubble.small{width:64px;height:64px;padding:6px;align-self:center}
+.genreBubble.small{width:52px;height:52px;padding:5px;align-self:center}
+.genreBubble.near{border:1.5px dashed #2a9d8f;
+  box-shadow:inset 0 0 0 2px rgba(42,157,143,.35);
+  animation:genreNearIn .35s ease-out}
+@keyframes genreNearIn{from{transform:scale(.82);opacity:.4}
+  to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){
+.genreBubble.near{animation:none}}
 .genreBubble.tint-rock{background:#2a2013}
 .genreBubble.tint-punk{background:#122b28}
 .genreBubble.tint-pop{background:#241832}
