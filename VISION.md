@@ -985,3 +985,11 @@ Andrew's on-phone verdict on feel still pending.
   toggle 2->1->2 (rows stay 2); seeds sheet 2 rows; final
   Playlist · 2, no cards/threads. Zero errors/overflow.
   Tests logic 1,541 + DOM 234, 0 failures.
+
+## 2026-12-31 — proper Spotify sync shipped v3.5.0
+Andrew: app needs to be in sync with Spotify; next person shown the app
+(sister/gf/best friend) gets same experience, connect Spotify personalized.
+First-run welcome; synced library fully replaces Andrew snapshot (no leak);
+enrichment preserved for known tracks, derived for new/unknown libraries;
+candidate pool generic + fenced; saved state per account/device.
+Client ID friction remains (no server): plain one-time setup, ID reused.

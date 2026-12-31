@@ -115,6 +115,22 @@ ok(css.includes('body.panelPulling #journeyBody{will-change:transform}') &&
 ok(css.includes('.gridFit{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))'),
   'snap: 3x3 grid fills its layer exactly');
 
+ok(document.querySelector('.welcomeSheet') &&
+   document.querySelector('[data-act="welcomeConnect"]') &&
+   text().includes('Connect Spotify and the'),
+  'v3.5.0 first-run welcome before snapshot library');
+click('[data-act="welcomeConnect"]');
+ok(document.querySelector('.syncSheet') &&
+   document.getElementById('syncClientId') &&
+   text().includes('You only do this once on this device') &&
+   document.querySelector('[data-act="startSync"]'),
+  'v3.5.0 sync sheet plain Client ID setup');
+click('[data-act="startSync"]');
+ok(text().includes('Paste the Spotify Client ID first'),
+  'sync without Client ID: plain error, no navigation');
+click('.syncSheet [data-act="syncCancel"]');
+ok(!document.querySelector('.syncSheet') && !document.querySelector('.welcomeSheet'),
+  'sync sheet closes');
 ok(document.querySelectorAll('.pillBar .pillTab').length === 2 &&
    document.querySelector('.pillBar .songPill') &&
    document.querySelector('[data-act="addTabMenu"]') &&
@@ -146,7 +162,7 @@ ok(document.documentElement.classList.contains('allowPullRefresh') &&
 ok(![...document.querySelectorAll('.doorLabel')].some(e =>
      ['Discover song', 'Build a playlist', 'Discover', 'Label']
        .includes(e.textContent.trim())) &&
-   text().includes('Genre compass') && text().includes('Vibe compass') &&
+   text().includes('Connect Spotify') && text().includes('Genre compass') && text().includes('Vibe compass') &&
    text().includes('Floating toward you'),
   'v3.3.15 Navigation cleaned: no Discover song/Build/Discover/Label');
 click('[data-act="door"][data-id="genreCompass"]');
@@ -813,7 +829,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.4.5 · 2026-12-30'), 'v3.4.5 footer');
+ok(document.body.textContent.includes('Active Listening v3.5.0 · 2026-12-31'), 'v3.5.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

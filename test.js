@@ -1005,8 +1005,8 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      authUrl.searchParams.get('code_challenge_method') === 'S256' &&
      authUrl.searchParams.get('code_challenge') === challenge &&
      authUrl.searchParams.get('state') === 'stateXYZ' &&
-     authUrl.searchParams.get('scope') === app.SPOTIFY_EXPORT_SCOPES,
-    'auth URL: PKCE + export scopes + exact redirect');
+     authUrl.searchParams.get('scope') === app.SPOTIFY_ALL_SCOPES,
+    'auth URL: PKCE + combined sync/export scopes + exact redirect');
   /* Mock Spotify: token exchange, create private, add 205 in 3 batches,
      one 429 on the first add retried after Retry-After. */
   const calls = [];
@@ -1098,6 +1098,116 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('SS_SPOTIFY_PENDING') &&
      appSrc.includes("data-act=\"copyLinks\""),
     'v3.4.3 export sheet + OAuth return restore; Copy links remains');
+  /* v3.5.0 proper Spotify sync: pagination, enrichment merge,
+     no snapshot leak, generic candidate fence. */
+  ok(app.SPOTIFY_SYNC_SCOPES ===
+     'user-library-read playlist-read-private playlist-read-collaborative' &&
+     app.SPOTIFY_ALL_SCOPES.includes(app.SPOTIFY_SYNC_SCOPES) &&
+     app.SPOTIFY_ALL_SCOPES.includes(app.SPOTIFY_EXPORT_SCOPES),
+    'sync scopes + combined sync/export login');
+  const snapTracks = [
+    { id: 'known1', title: 'Known', artist: 'Known Artist', saved: true,
+      library: true, genres: ['Dream pop'], lang: 'Japanese',
+      vibe: [91, 42, 43, 44], situations: ['Shower'] },
+    { id: 'removed1', title: 'Removed Andrew Song', artist: 'Andrew Only',
+      saved: true, library: true, genres: ['Metal'], lang: 'English',
+      vibe: [1,2,3,4], situations: [] },
+    { id: 'cand1', title: 'Generic Candidate', artist: 'Candidate Artist',
+      genres: ['Shoegaze'], lang: 'English', vibe: [88,55,40,45],
+      situations: ['Zoning out'] },
+    { id: 'candDup', title: 'Same Song', artist: 'Sister Artist',
+      genres: ['Pop'], lang: 'English', vibe: [50,22,92,78],
+      situations: [] },
+  ];
+  const rawTrack = (id, title, artistId, artist, year) => ({
+    id, name: title, type: 'track', explicit: false,
+    artists: [{ id: artistId, name: artist }],
+    album: { name: title + ' Album', release_date: (year || 2024) + '-01-01' },
+  });
+  const syncCalls = [];
+  const syncFetch = url => {
+    const u = String(url); syncCalls.push(u);
+    const json = (status, body, headers) => Promise.resolve({
+      ok: status >= 200 && status < 300, status,
+      headers: { get: k => (headers || {})[k] || null },
+      json: () => Promise.resolve(body) });
+    if (u.endsWith('/v1/me'))
+      return json(200, { id: 'sister123', display_name: 'Sister' });
+    if (u.includes('/v1/me/tracks?limit=50'))
+      return json(200, { total: 2,
+        next: 'https://api.spotify.com/v1/me/tracks?offset=1&limit=50',
+        items: [{ track: rawTrack('known1', 'Known', 'aKnown', 'Known Artist', 1999) }] });
+    if (u.includes('/v1/me/tracks?offset=1'))
+      return json(200, { total: 2, next: null,
+        items: [{ track: rawTrack('new1', 'Noite de Amor', 'aNew', 'Nova Voz', 1987) }] });
+    if (u.includes('/v1/me/playlists?limit=50'))
+      return json(200, { total: 2,
+        next: 'https://api.spotify.com/v1/me/playlists?offset=1&limit=50',
+        items: [{ id: 'pl1', name: 'dreamy shower lo-fi' }] });
+    if (u.includes('/v1/me/playlists?offset=1'))
+      return json(200, { total: 2, next: null,
+        items: [{ id: 'plGone', name: 'Unavailable' }] });
+    if (u.includes('/playlists/pl1/items'))
+      return json(200, { total: 2, next: null, items: [
+        { item: rawTrack('new1', 'Noite de Amor', 'aNew', 'Nova Voz', 1987) },
+        { track: rawTrack('same1', 'Same Song', 'aSis', 'Sister Artist', 2020) },
+      ] });
+    if (u.includes('/playlists/plGone/items')) return json(403, {});
+    if (u.includes('/v1/artists?ids=')) return json(403, {});
+    if (u.endsWith('/v1/artists/aNew'))
+      return json(200, { id: 'aNew', genres: ['bossa nova', 'dream pop'] });
+    if (u.endsWith('/v1/artists/aSis'))
+      return json(200, { id: 'aSis', genres: ['synth-pop', 'dance pop'] });
+    if (u.includes('/v1/artists/'))
+      return json(200, { id: u.split('/').pop(), genres: [] });
+    return json(404, {});
+  };
+  const syncProgress = [];
+  const synced = await app.importSpotifyLibrary({
+    fetchFn: syncFetch, token: 'tok', snapshotTracks: snapTracks,
+    now: '2026-12-31T12:00:00.000Z', sleepFn: () => Promise.resolve(),
+    onProgress: (label, frac) => syncProgress.push([label, frac]) });
+  const known = synced.tracks.find(t => t.id === 'known1');
+  const fresh = synced.tracks.find(t => t.id === 'new1');
+  ok(synced.userId === 'sister123' && synced.displayName === 'Sister' &&
+     synced.playlists.length === 3 &&
+     synced.playlists[0].trackIds.join() === 'known1,new1' &&
+     synced.skippedPlaylists === 1,
+    'sync import: identity, liked+playlist pagination, unavailable skipped');
+  ok(known && known.genres.join() === 'Dream pop' &&
+     known.lang === 'Japanese' && known.vibe.join() === '91,42,43,44' &&
+     known.situations.join() === 'Shower' && known.year === 1999,
+    'sync enrichment: known snapshot tags preserved, year filled');
+  ok(fresh && fresh.saved && fresh.library &&
+     fresh.genres.includes('Bossa nova') &&
+     fresh.genres.includes('Dream pop') && fresh.lang === 'Portuguese' &&
+     fresh.year === 1987 && fresh.vibe.length === 4 &&
+     fresh.situations.includes('Shower'),
+    'sync enrichment: new track derived genres/lang/vibe/situation/year');
+  ok(!synced.tracks.some(t => t.id === 'removed1') &&
+     syncCalls.some(u => u.includes('/playlists/pl1/items')) &&
+     syncProgress[syncProgress.length - 1][1] === 1,
+    'sync: removed snapshot song gone; items endpoint; progress done');
+  const effective = app.mergeSyncedLibrary(
+    { generated: '2026-12-29', librarySnapshot: '2026-12-28',
+      catalogGenerated: '2026-12-29',
+      playlists: [{ id: 'spotify:playlist:andrew', name: 'Andrew Playlist',
+        trackIds: ['removed1'] }],
+      tracks: snapTracks }, synced);
+  ok(effective.playlists.every(p => p.name !== 'Andrew Playlist') &&
+     !effective.tracks.some(t => t.id === 'removed1') &&
+     effective.tracks.some(t => t.id === 'cand1' && !t.saved && !t.library),
+    'synced boot: no Andrew playlist/song leak; generic candidate retained');
+  const effFence = app.libraryFence(effective.tracks);
+  ok(app.isGenuinelyNew(effective.tracks.find(t => t.id === 'cand1'), effFence) &&
+     !app.isGenuinelyNew(effective.tracks.find(t => t.id === 'candDup'), effFence),
+    'candidate fence vs synced library by title+artist');
+  ok(appSrc.includes('welcomeConnect') &&
+     appSrc.includes('activeListeningSyncedLibraryV1') &&
+     appSrc.includes("accountKeySuffix") &&
+     appSrc.includes('Disconnect & clear synced library') &&
+     appSrc.includes('syncStatusLabel'),
+    'v3.5.0 welcome + sync sheet + per-account state wired');
   console.log(checks + ' checks, ' + failures + ' failures');
   process.exit(failures ? 1 : 0);
 })().catch(e => {

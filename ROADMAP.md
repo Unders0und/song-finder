@@ -138,3 +138,9 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   repetition with few lenses (slot widens, ghosts suppressed,
   endless long drag); country/era quick filters atop Genre
   Reference, tap YES / hold NO, multiple countries/eras.
+
+## Done 2026-12-31
+- Proper Spotify sync (v3.5.0): PKCE connect, paginated import, local
+  synced library replaces snapshot, enrichment merge/derivation,
+  resync/disconnect, per-account saved state, first-run welcome.
+  Real-login verdict pending (Andrew / next person).

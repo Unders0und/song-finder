@@ -1208,3 +1208,13 @@ box-shadow:none}
 #finalRows .plRow{opacity:1}
 #finalRows>*{flex:0 0 auto}
 #finalRows .plRow{flex:none;min-height:60px}
+
+/* ---- v3.5.0 Spotify sync + first-run welcome ---- */
+.welcomeWrap{z-index:60}
+.welcomeSheet{text-align:left}
+.welcomeSheet h2{margin:10px 0 8px;font-size:28px}
+.welcomeSheet p{line-height:1.55;color:var(--muted)}
+.welcomeLogo{display:block}
+.syncSheet .btnGhost{margin-top:8px}
+.welcomeWrap{background:#070708;align-items:stretch;padding:0}
+.welcomeSheet{max-height:none;border-radius:0;display:flex;flex-direction:column;justify-content:center;width:100%}

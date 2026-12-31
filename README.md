@@ -283,3 +283,26 @@ sub-48 targets in measurements).
 - `VISION.md`, `ROADMAP.md`, `vocab/` — design vision, parked items,
   genre/vibe compass drafts
 - `audit/` — 2026-12-28 audit behind v2.0
+
+## v3.5.0 · 2026-12-31 — Proper Spotify sync
+- First run: full-screen welcome, Connect Spotify or continue with the
+  built-in sample library. Nothing from the sample shows behind welcome.
+- Navigation → Connect Spotify / Spotify library, and Library system line.
+  Authorization Code + PKCE, one login for sync + export scopes:
+  user-library-read, playlist-read-private, playlist-read-collaborative,
+  playlist-modify-private, playlist-modify-public. Client ID entered once,
+  saved on device, reused. Plain setup steps in-app (own free Spotify app,
+  exact redirect URI shown).
+- Fully paginated liked songs + playlists + playlist tracks, progress,
+  stored in localStorage; boot uses synced library, snapshot is fallback /
+  sample only. Last synced + counts, Resync, Disconnect & clear synced,
+  Clear saved app data for this account.
+- Synced library fully replaces snapshot library/playlists (no leak);
+  generic candidate pool retained and fenced against synced library.
+- Enrichment: known snapshot tracks keep genre/vibe/lang/situations;
+  new tracks derive genres from artist genres + playlist names, vibe from
+  genre vectors nudged by playlist-name words, language guess, situations,
+  album + release year. Removed tracks disappear on resync.
+- Saved app state is per Spotify account (`activeListening3:<userId>`);
+  pre-sync state carries over on first sync. OAuth return restores
+  journey + panel for sync and export.

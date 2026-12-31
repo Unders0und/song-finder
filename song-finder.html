@@ -1217,13 +1217,23 @@ box-shadow:none}
 #finalRows .plRow{opacity:1}
 #finalRows>*{flex:0 0 auto}
 #finalRows .plRow{flex:none;min-height:60px}
+
+/* ---- v3.5.0 Spotify sync + first-run welcome ---- */
+.welcomeWrap{z-index:60}
+.welcomeSheet{text-align:left}
+.welcomeSheet h2{margin:10px 0 8px;font-size:28px}
+.welcomeSheet p{line-height:1.55;color:var(--muted)}
+.welcomeLogo{display:block}
+.syncSheet .btnGhost{margin-top:8px}
+.welcomeWrap{background:#070708;align-items:stretch;padding:0}
+.welcomeSheet{max-height:none;border-radius:0;display:flex;flex-direction:column;justify-content:center;width:100%}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.4.5 · 2026-12-30</p>
+  <p class="note">Active Listening v3.5.0 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2442,6 +2452,9 @@ function spotifyTrackUri(id) { return 'spotify:track:' + id; }
    the /users/{id}/playlists and /tracks forms are deprecated). */
 const SPOTIFY_EXPORT_SCOPES =
   'playlist-modify-private playlist-modify-public';
+const SPOTIFY_SYNC_SCOPES =
+  'user-library-read playlist-read-private playlist-read-collaborative';
+const SPOTIFY_ALL_SCOPES = SPOTIFY_SYNC_SCOPES + ' ' + SPOTIFY_EXPORT_SCOPES;
 const SPOTIFY_EXPORT_REDIRECT =
   'https://unders0und.github.io/song-finder/';
 function spotifyExportName(journeyName, date) {
@@ -2480,11 +2493,11 @@ function pkceChallenge(verifier, cryptoObj) {
   return c.subtle.digest('SHA-256', new TextEncoder().encode(verifier))
     .then(buf => base64UrlEncode(new Uint8Array(buf)));
 }
-function buildSpotifyAuthUrl(clientId, redirectUri, challenge, state) {
+function buildSpotifyAuthUrl(clientId, redirectUri, challenge, state, scopes) {
   const p = new URLSearchParams({
     client_id: clientId, response_type: 'code', redirect_uri: redirectUri,
     code_challenge_method: 'S256', code_challenge: challenge,
-    state: state, scope: SPOTIFY_EXPORT_SCOPES,
+    state: state, scope: scopes || SPOTIFY_ALL_SCOPES,
   });
   return 'https://accounts.spotify.com/authorize?' + p.toString();
 }
@@ -2497,9 +2510,8 @@ function spotifyErrorMessage(status) {
       'in the Spotify dashboard.';
   if (status === 429)
     return 'Spotify is rate-limiting right now (429). Wait a minute and ' +
-      'export again — Copy links still works.';
-  return 'Spotify request failed (' + status + '). Try again in a ' +
-    'minute — Copy links still works.';
+      'try again in a minute.';
+  return 'Spotify request failed (' + status + '). Try again in a minute.';
 }
 function spotifyApi(fetchFn, token, method, url, body, sleepFn) {
   let attempt = 0;
@@ -2545,7 +2557,7 @@ function exchangeSpotifyCode(fetchFn, clientId, redirectUri, code, verifier) {
   }).then(data => {
     if (!data.access_token)
       throw new Error('Spotify did not return a token. Connect again.');
-    return { token: data.access_token,
+    return { token: data.access_token, scope: data.scope || '',
       expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000 };
   });
 }
@@ -2586,6 +2598,424 @@ function exportPlaylistToSpotify(opts) {
           url: (pl.external_urls && pl.external_urls.spotify) ||
             'https://open.spotify.com/playlist/' + pl.id };
       });
+    });
+}
+/* ---- Proper Spotify sync (v3.5.0) ----
+   The baked snapshot is only a fallback / enrichment source. A synced
+   library fully replaces snapshot playlists + library tracks; the
+   generic candidate pool is retained and fenced against the synced
+   library. Known tracks keep snapshot genre/vibe/language/situation
+   tags. New tracks are enriched from artist genres (when Spotify
+   returns them), the artist map, playlist names, language and year. */
+const SPOTIFY_GENRE_RULES = [
+  [/shoegaze/, 'Shoegaze'], [/dream pop/, 'Dream pop'],
+  [/japanese indie|j-indie|shibuya-kei/, 'Japanese indie'],
+  [/j-pop|japanese pop|anime/, 'J-pop'], [/city pop/, 'City pop'],
+  [/vocaloid/, 'Vocaloid'], [/post-punk/, 'Post-punk'],
+  [/goth|darkwave|deathrock/, 'Goth'], [/new wave/, 'New wave'],
+  [/indie rock|indie pop|modern rock/, 'Indie rock'],
+  [/alternative rock|alt-rock/, 'Alternative rock'],
+  [/garage/, 'Garage rock'], [/punk|hardcore|emo/, 'Punk'],
+  [/hard rock/, 'Hard rock'],
+  [/metal|metalcore|deathcore|doom|sludge/, 'Metal'],
+  [/classic rock|album rock|heartland rock/, 'Classic rock'],
+  [/surf/, 'Surf rock'], [/psychedelic|psych/, 'Psychedelic'],
+  [/jangle/, 'Jangle pop'],
+  [/brazilian rock|rock nacional|brazilian alternative/, 'Brazilian rock'],
+  [/\bmpb\b|musica popular brasileira|brazilian pop|nova mpb/, 'MPB'],
+  [/bossa nova/, 'Bossa nova'], [/samba|pagode/, 'Samba'],
+  [/jazz/, 'Jazz'], [/blues/, 'Blues'],
+  [/folk|singer-songwriter|americana|indie folk/, 'Folk'],
+  [/country/, 'Country'], [/soul|motown/, 'Soul'],
+  [/funk/, 'Funk'], [/disco/, 'Disco'],
+  [/r&b|rnb|neo soul|contemporary r&b/, 'R&B'],
+  [/hip hop|hip-hop|rap|trap|boom bap/, 'Hip-hop'],
+  [/synthwave|retrowave|chillwave/, 'Synthwave'],
+  [/ambient|drone/, 'Ambient'], [/trip hop|trip-hop|downtempo/, 'Trip-hop'],
+  [/lo-fi|lofi|chillhop/, 'Lo-fi'],
+  [/electronic|electronica|edm|house|techno|dance|dubstep|drum and bass|idm|electro/, 'Electronic'],
+  [/k-pop|korean pop/, 'K-pop'], [/classical|orchestra|piano/, 'Classical'],
+  [/reggae|dub|ska/, 'Reggae'], [/pop/, 'Pop'],
+];
+function mapSpotifyGenres(spotifyGenres) {
+  const out = [];
+  (spotifyGenres || []).forEach(g => {
+    const s = String(g).toLowerCase();
+    for (const [re, genre] of SPOTIFY_GENRE_RULES) {
+      if (re.test(s)) {
+        if (!out.includes(genre)) out.push(genre);
+        break;
+      }
+    }
+  });
+  return out.slice(0, 4);
+}
+const GENRE_VIBE_VECTORS = {
+  'Shoegaze': [88,55,40,45], 'Dream pop': [90,45,50,35],
+  'Japanese indie': [70,45,60,50], 'J-pop': [55,25,90,75],
+  'City pop': [70,30,85,65], 'Vocaloid': [60,40,85,80],
+  'Post-punk': [50,88,20,60], 'Goth': [55,95,12,55],
+  'New wave': [50,60,55,70], 'Indie rock': [55,50,55,65],
+  'Alternative rock': [50,60,45,75], 'Garage rock': [35,55,55,88],
+  'Punk': [25,65,45,97], 'Hard rock': [30,70,40,90],
+  'Metal': [30,90,18,95], 'Classic rock': [45,45,60,72],
+  'Surf rock': [55,25,90,78], 'Psychedelic': [78,55,55,55],
+  'Jangle pop': [65,35,80,62], 'Brazilian rock': [50,50,65,70],
+  'MPB': [72,35,72,48], 'Bossa nova': [85,25,70,32],
+  'Samba': [55,20,95,85], 'Jazz': [75,45,60,45],
+  'Blues': [45,70,35,60], 'Folk': [72,55,50,38],
+  'Country': [55,40,70,55], 'Soul': [65,40,75,62],
+  'Funk': [45,35,85,88], 'Disco': [55,20,95,90],
+  'R&B': [68,45,70,58], 'Hip-hop': [50,60,55,80],
+  'Electronic': [60,50,70,85], 'Synthwave': [72,70,45,72],
+  'Ambient': [95,40,45,15], 'Trip-hop': [80,78,30,45],
+  'Lo-fi': [85,40,55,30], 'Pop': [50,22,92,78],
+  'K-pop': [55,22,95,88], 'Classical': [82,42,52,30],
+  'Reggae': [70,25,90,60],
+};
+function vibeForGenres(genres, playlistNames) {
+  const vs = (genres || []).map(g => GENRE_VIBE_VECTORS[g]).filter(Boolean);
+  let base = vs.length
+    ? [0,1,2,3].map(i => vs.reduce((s, v) => s + v[i], 0) / vs.length)
+    : [50,50,50,55];
+  /* Playlist names are real human filing: "dreamy shower", "dark
+     night" etc. nudge the derived vector toward that vibe. */
+  const words = [];
+  (playlistNames || []).forEach(n => parseNameWords(n).forEach(w => {
+    if (!words.includes(w)) words.push(w);
+  }));
+  words.forEach(w => {
+    const def = VIBE_BY_NAME[w] || VIBE_BY_NAME[vibeWordKey(w)];
+    if (def && Array.isArray(def.target))
+      base = base.map((v, i) => v * 0.78 + def.target[i] * 0.22);
+  });
+  return base.map(v => Math.round(Math.max(0, Math.min(100, v))));
+}
+function guessTrackLang(title, artist) {
+  const s = (title || '') + ' ' + (artist || '');
+  if (/[\u3040-\u30ff]/.test(s)) return 'Japanese';
+  if (/[\uac00-\ud7af]/.test(s)) return 'Korean';
+  if (/[\u4e00-\u9fff]/.test(s)) return 'Japanese';
+  if (/[ãõç]/i.test(s) ||
+      /\b(não|nao|você|voce|coração|coracao|saudade|amor|vida|noite|manhã|manha)\b/i.test(s))
+    return 'Portuguese';
+  if (/[ñ¡¿]/i.test(s) ||
+      /\b(corazón|corazon|noche|amor|vida|quiero|contigo)\b/i.test(s))
+    return 'Spanish';
+  if (/[àâéèêëîïôùûüÿæœ]/i.test(s) &&
+      /\b(je|tu|nous|amour|nuit|coeur|cœur|vie)\b/i.test(s)) return 'French';
+  if (/[äöüß]/i.test(s) &&
+      /\b(ich|und|liebe|nacht|herz|leben)\b/i.test(s)) return 'German';
+  if (/\b(amore|notte|cuore|vita|bella|bello)\b/i.test(s)) return 'Italian';
+  return 'English';
+}
+function situationsForGenres(genres, playlistNames) {
+  const out = [];
+  (playlistNames || []).forEach(n => parseNameWords(n).forEach(w => {
+    const sit = SITUATION_OF[w] || (['Shower','Night drive','Zoning out',
+      'Guitar inspiration'].includes(w) ? w : '');
+    if (sit && !out.includes(sit)) out.push(sit);
+  }));
+  VIBE_DEFS.forEach(([, , gs, sits]) => {
+    if ((genres || []).some(g => gs.includes(g)))
+      (sits || []).forEach(s => { if (!out.includes(s)) out.push(s); });
+  });
+  return out.slice(0, 3);
+}
+function usableSpotifyTrack(t) {
+  return !!(t && t.id && t.name && !t.is_local &&
+    (!t.type || t.type === 'track'));
+}
+function convertSpotifyLibrary(input) {
+  const liked = (input && input.liked) || [];
+  const playlists = (input && input.playlists) || [];
+  const artistGenres = (input && input.artistGenres) || {};
+  const snapshotById = new Map(((input && input.snapshotTracks) || [])
+    .map(t => [t.id, t]));
+  const playlistNamesById = new Map();
+  playlists.forEach(pl => (pl.tracks || []).forEach(t => {
+    if (!usableSpotifyTrack(t)) return;
+    const names = playlistNamesById.get(t.id) || [];
+    if (pl.name && !names.includes(pl.name)) names.push(pl.name);
+    playlistNamesById.set(t.id, names);
+  }));
+  const byId = new Map();
+  function add(t, saved) {
+    if (!usableSpotifyTrack(t)) return null;
+    const existing = byId.get(t.id);
+    if (existing) {
+      if (saved) existing.saved = true;
+      return existing;
+    }
+    const artistNames = (t.artists || []).map(a => a && a.name).filter(Boolean);
+    const artist = artistNames.join(', ');
+    const known = snapshotById.get(t.id) || null;
+    const lang = (known && known.lang) || guessTrackLang(t.name, artist);
+    let derived = [];
+    (t.artists || []).forEach(a => {
+      if (!a) return;
+      mapSpotifyGenres(artistGenres[a.id] || []).forEach(g => {
+        if (!derived.includes(g)) derived.push(g);
+      });
+    });
+    /* Playlist names often carry the genre when artist metadata is
+       thin ("Chill lo-fi", "Dark 80's", "midnight jazz"). */
+    (playlistNamesById.get(t.id) || []).forEach(name => {
+      mapSpotifyGenres([name]).forEach(g => {
+        if (!derived.includes(g)) derived.push(g);
+      });
+    });
+    derived = expandGenres({ artist: artist, lang: lang, genres: derived })
+      .slice(0, 5);
+    const genres = known && known.genres && known.genres.length
+      ? [...known.genres] : derived;
+    const expanded = expandGenres({ artist: artist, lang: lang,
+      genres: genres });
+    const album = t.album || {};
+    const year = Number(String(album.release_date || '').slice(0, 4)) ||
+      (known && known.year) || 0;
+    const track = {
+      id: t.id, title: t.name, artist: artist,
+      saved: !!saved, library: true,
+      genres: genres, lang: lang,
+      vibe: known && Array.isArray(known.vibe) && known.vibe.length === 4
+        ? [...known.vibe]
+        : vibeForGenres(expanded, playlistNamesById.get(t.id) || []),
+      situations: known && known.situations && known.situations.length
+        ? [...known.situations]
+        : situationsForGenres(expanded, playlistNamesById.get(t.id) || []),
+    };
+    if (t.explicit || (known && known.explicit)) track.explicit = true;
+    if (album.name || (known && known.album))
+      track.album = album.name || known.album;
+    if (year) track.year = year;
+    byId.set(t.id, track);
+    return track;
+  }
+  const likedIds = [];
+  liked.forEach(t => {
+    const tr = add(t, true);
+    if (tr && !likedIds.includes(tr.id)) likedIds.push(tr.id);
+  });
+  const outPlaylists = [{ id: 'spotify:playlist:liked-songs',
+    name: 'Liked Songs', trackIds: likedIds }];
+  playlists.forEach(pl => {
+    const ids = [];
+    (pl.tracks || []).forEach(t => {
+      const tr = add(t, false);
+      if (tr && !ids.includes(tr.id)) ids.push(tr.id);
+    });
+    outPlaylists.push({ id: 'spotify:playlist:' + pl.id,
+      name: pl.name || 'Playlist', trackIds: ids });
+  });
+  const now = input && input.now ? new Date(input.now) : new Date();
+  return {
+    generated: now.toISOString().slice(0, 10),
+    librarySnapshot: now.toISOString().slice(0, 10),
+    syncedAt: now.toISOString(),
+    userId: (input && input.userId) || '',
+    displayName: (input && input.displayName) || '',
+    playlists: outPlaylists,
+    tracks: [...byId.values()],
+  };
+}
+/* Synced library + generic candidates. Snapshot library tracks and
+   playlists do NOT carry over: removed songs disappear, another
+   person's sync shows none of Andrew's library. Candidates are
+   stripped of saved/library/playlist membership and fenced later
+   against the synced library by ID + title/artist. */
+function mergeSyncedLibrary(snapshotData, synced) {
+  const snap = snapshotData || {};
+  const lib = synced || {};
+  const libIds = new Set((lib.tracks || []).map(t => t.id));
+  const candidates = (snap.tracks || [])
+    .filter(t => !t.saved && !t.library && !libIds.has(t.id))
+    .map(t => {
+      const c = Object.assign({}, t);
+      delete c.saved; delete c.library; delete c.playlists;
+      return c;
+    });
+  return {
+    generated: lib.generated || snap.generated || '',
+    librarySnapshot: lib.librarySnapshot || '',
+    catalogGenerated: snap.catalogGenerated || '',
+    syncedAt: lib.syncedAt || '',
+    userId: lib.userId || '',
+    displayName: lib.displayName || '',
+    playlists: lib.playlists || [],
+    tracks: [...(lib.tracks || []), ...candidates],
+  };
+}
+function fetchSpotifyPages(fetchFn, token, firstUrl, onPage, sleepFn) {
+  const items = [];
+  const page = url => spotifyApi(fetchFn, token, 'GET', url, null, sleepFn)
+    .then(data => {
+      (data.items || []).forEach(it => { if (it) items.push(it); });
+      if (onPage) onPage(items.length, data.total || items.length);
+      return data.next ? page(data.next) : items;
+    });
+  return page(firstUrl);
+}
+function importSpotifyLibrary(opts) {
+  const fetchFn = opts.fetchFn, token = opts.token;
+  const progress = opts.onProgress || (() => {});
+  const sleepFn = opts.sleepFn;
+  const snapshotById = new Map((opts.snapshotTracks || [])
+    .map(t => [t.id, t]));
+  let user = {}, liked = [], playlistMetas = [], skippedPlaylists = 0;
+  progress('Connecting to Spotify…', 0.01);
+  return spotifyApi(fetchFn, token, 'GET',
+    'https://api.spotify.com/v1/me', null, sleepFn)
+    .catch(() => ({})) /* identity is for per-account state; not fatal */
+    .then(me => {
+      user = me || {};
+      progress('Liked songs…', 0.03);
+      return fetchSpotifyPages(fetchFn, token,
+        'https://api.spotify.com/v1/me/tracks?limit=50',
+        (n, total) => progress('Liked songs… ' + n + ' / ' + total,
+          0.03 + 0.17 * (total ? n / total : 1)), sleepFn);
+    })
+    .then(items => {
+      liked = items.map(it => it && (it.track || it.item))
+        .filter(usableSpotifyTrack);
+      progress('Playlists…', 0.22);
+      return fetchSpotifyPages(fetchFn, token,
+        'https://api.spotify.com/v1/me/playlists?limit=50', null, sleepFn);
+    })
+    .then(metas => {
+      playlistMetas = metas.filter(p => p && p.id);
+      const playlists = [];
+      let chain = Promise.resolve();
+      playlistMetas.forEach((meta, i) => {
+        chain = chain.then(() => {
+          progress('Playlist ' + (i + 1) + ' / ' + playlistMetas.length +
+            ' — ' + (meta.name || ''),
+            0.25 + 0.5 * (playlistMetas.length
+              ? i / playlistMetas.length : 1));
+          return fetchSpotifyPages(fetchFn, token,
+            'https://api.spotify.com/v1/playlists/' +
+              encodeURIComponent(meta.id) + '/items?limit=100',
+            null, sleepFn)
+            .then(items => {
+              playlists.push({ id: meta.id, name: meta.name,
+                tracks: items.map(it => it && (it.item || it.track))
+                  .filter(usableSpotifyTrack) });
+            })
+            .catch(err => {
+              /* A Spotify-owned / unavailable playlist must not kill
+                 the whole sync; liked + the rest still land. */
+              if (err && (err.status === 403 || err.status === 404)) {
+                skippedPlaylists++;
+                playlists.push({ id: meta.id, name: meta.name, tracks: [] });
+                return;
+              }
+              throw err;
+            });
+        });
+      });
+      return chain.then(() => playlists);
+    })
+    .then(playlists => {
+      /* Artist-genre enrichment for tracks the snapshot cannot tag.
+         Batch artists was removed for newer Spotify apps, so try it,
+         then fall back to single-artist lookups for the most frequent
+         unknown artists (capped, adaptive: if Spotify returns no
+         genres at all, stop instead of burning requests). */
+      const counts = new Map();
+      const need = new Set();
+      const consider = t => {
+        const known = snapshotById.get(t.id);
+        const tagged = known && known.genres && known.genres.length;
+        (t.artists || []).forEach(a => {
+          if (!a || !a.id) return;
+          counts.set(a.id, (counts.get(a.id) || 0) + 1);
+          if (!tagged) need.add(a.id);
+        });
+      };
+      liked.forEach(consider);
+      playlists.forEach(pl => pl.tracks.forEach(consider));
+      const ids = [...need].sort((a, b) =>
+        (counts.get(b) || 0) - (counts.get(a) || 0));
+      const artistGenres = {};
+      const cap = Math.min(ids.length,
+        Number(opts.artistLimit) > 0 ? Number(opts.artistLimit) : 300);
+      if (!cap) return { playlists, artistGenres };
+      progress('Learning genres…', 0.78);
+      const batch = ids.slice(0, 50);
+      return spotifyApi(fetchFn, token, 'GET',
+        'https://api.spotify.com/v1/artists?ids=' + batch.join(','),
+        null, sleepFn)
+        .then(data => {
+          let found = 0;
+          (data.artists || []).forEach(a => {
+            if (a && a.id) {
+              artistGenres[a.id] = a.genres || [];
+              if (artistGenres[a.id].length) found++;
+            }
+          });
+          if (!found) return null;
+          let chain = Promise.resolve();
+          for (let i = 50; i < cap; i += 50) {
+            const part = ids.slice(i, i + 50);
+            chain = chain.then(() => {
+              progress('Learning genres… ' + Math.min(cap, i + 50) +
+                ' / ' + cap, 0.78 + 0.18 * (i / cap));
+              return spotifyApi(fetchFn, token, 'GET',
+                'https://api.spotify.com/v1/artists?ids=' + part.join(','),
+                null, sleepFn)
+                .then(d => (d.artists || []).forEach(a => {
+                  if (a && a.id) artistGenres[a.id] = a.genres || [];
+                }))
+                .catch(() => {});
+            });
+          }
+          return chain;
+        })
+        .catch(() => null)
+        .then(batchDone => {
+          if (batchDone !== null && Object.keys(artistGenres).length)
+            return { playlists, artistGenres };
+          /* Single-artist fallback, most frequent first. */
+          const singles = ids.slice(0, cap);
+          let done = 0, found = 0, stop = false;
+          const worker = () => {
+            if (stop || done >= singles.length) return Promise.resolve();
+            const id = singles[done++];
+            return spotifyApi(fetchFn, token, 'GET',
+              'https://api.spotify.com/v1/artists/' +
+                encodeURIComponent(id), null, sleepFn)
+              .then(a => {
+                if (a && a.id) {
+                  artistGenres[a.id] = a.genres || [];
+                  if (artistGenres[a.id].length) found++;
+                }
+              })
+              .catch(err => {
+                if (err && err.status === 429) stop = true;
+              })
+              .then(() => {
+                if (done === 12 && !found) stop = true;
+                if (done % 25 === 0)
+                  progress('Learning genres… ' + done + ' / ' +
+                    singles.length, 0.78 + 0.18 * (done / singles.length));
+                return worker();
+              });
+          };
+          return Promise.all([worker(), worker(), worker(), worker()])
+            .then(() => ({ playlists, artistGenres }));
+        });
+    })
+    .then(({ playlists, artistGenres }) => {
+      progress('Building your library…', 0.99);
+      const lib = convertSpotifyLibrary({
+        liked: liked, playlists: playlists, artistGenres: artistGenres,
+        snapshotTracks: opts.snapshotTracks || [],
+        userId: user.id || '', displayName: user.display_name || '',
+        now: opts.now,
+      });
+      lib.skippedPlaylists = skippedPlaylists;
+      progress('Done', 1);
+      return lib;
     });
 }
 /* Card tap state machine (v3.3.0 redesign):
@@ -2711,7 +3141,11 @@ if (typeof module !== 'undefined' && module.exports) {
     SPOTIFY_EXPORT_SCOPES, SPOTIFY_EXPORT_REDIRECT, spotifyExportName,
     chunkIds, base64UrlEncode, pkceRandomString, pkceChallenge,
     buildSpotifyAuthUrl, spotifyErrorMessage, spotifyApi,
-    exchangeSpotifyCode, exportPlaylistToSpotify };
+    exchangeSpotifyCode, exportPlaylistToSpotify,
+    SPOTIFY_SYNC_SCOPES, SPOTIFY_ALL_SCOPES, mapSpotifyGenres,
+    vibeForGenres, guessTrackLang, situationsForGenres,
+    usableSpotifyTrack, convertSpotifyLibrary, mergeSyncedLibrary,
+    fetchSpotifyPages, importSpotifyLibrary };
 }
 
 /* ---------------- Browser UI (Active Listening v3.2.1) ----------------
@@ -2721,6 +3155,45 @@ if (typeof module !== 'undefined' && module.exports) {
    targets, destructive actions confirm exact scope (Cancel deletes
    nothing), scroll/focus preserved across re-renders. */
 if (typeof document !== 'undefined') {
+  /* ---- Spotify sync boot (v3.5.0) ----
+     Snapshot = fallback + enrichment source + generic candidates.
+     A synced library replaces snapshot playlists/library tracks
+     completely, so the next person who connects sees only their
+     own library. Saved app state is per Spotify account on this
+     device (default key only for the pre-sync snapshot). */
+  const LS_SYNC_LIBRARY = 'activeListeningSyncedLibraryV1';
+  const LS_SYNC_META = 'activeListeningSyncedMetaV1';
+  const LS_WELCOME_SEEN = 'activeListeningWelcomeSeenV1';
+  const readStoredJson = key => {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+    catch (e) { return null; }
+  };
+  const snapshotData = { generated: DATA.generated,
+    librarySnapshot: DATA.librarySnapshot,
+    catalogGenerated: DATA.catalogGenerated,
+    playlists: DATA.playlists, tracks: DATA.tracks };
+  const storedSync = readStoredJson(LS_SYNC_LIBRARY);
+  const syncedLibrary = storedSync && Array.isArray(storedSync.tracks) &&
+    Array.isArray(storedSync.playlists) ? storedSync : null;
+  const syncMeta = readStoredJson(LS_SYNC_META) || (syncedLibrary ? {
+    userId: syncedLibrary.userId || '',
+    displayName: syncedLibrary.displayName || '',
+    syncedAt: syncedLibrary.syncedAt || '',
+    liked: syncedLibrary.tracks.filter(t => t.saved).length,
+    playlists: Math.max(0, syncedLibrary.playlists.length - 1),
+    tracks: syncedLibrary.tracks.length,
+  } : null);
+  if (syncedLibrary) {
+    const effective = mergeSyncedLibrary(snapshotData, syncedLibrary);
+    DATA.generated = effective.generated;
+    DATA.librarySnapshot = effective.librarySnapshot;
+    DATA.playlists = effective.playlists;
+    DATA.tracks = effective.tracks;
+    DATA.syncedAt = effective.syncedAt;
+    DATA.displayName = effective.displayName;
+  }
+  const accountKeySuffix = syncedLibrary && syncedLibrary.userId
+    ? ':' + syncedLibrary.userId : '';
   const tracks = enrichTracks(DATA);
   const byId = new Map(tracks.map(t => [t.id, t]));
   const liked = tracks.filter(t => t.saved);
@@ -2742,7 +3215,7 @@ if (typeof document !== 'undefined') {
     .sort((a, b) => b.count - a.count);
 
   /* ---- persistent store ---- */
-  const STORE_KEY = 'activeListening3';
+  const STORE_KEY = 'activeListening3' + accountKeySuffix;
   let store = { listenLater: [], fedArt: [], savedPlaylists: [],
     folders: [], playlistFolder: {}, playlistNames: {}, playlistOrder: [],
     collections: [], sort: 'order', playlistAdds: {}, neverIds: [] };
@@ -2779,7 +3252,11 @@ if (typeof document !== 'undefined') {
     addTabMenuOpen: false, tabBorn: '', lensBorn: '',
     knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
-    exportSheet: null,
+    exportSheet: null, syncSheet: null,
+    welcome: !syncedLibrary &&
+      !localStorage.getItem(LS_WELCOME_SEEN) &&
+      !new URLSearchParams(location.search).get('code') &&
+      !new URLSearchParams(location.search).get('error'),
     folderFilter: 'all', newFolder: '', newCollection: '',
     selected: null, cardQuery: '',
     songPlaylistId: null, songPlaylistQuery: '', songPlaylistDealIds: [],
@@ -2807,9 +3284,9 @@ if (typeof document !== 'undefined') {
      persistent negative cache, and a global cooldown on 429 during
      which placeholders simply stay. */
   let artCache = {}, artFailures = {}, artCooldownUntil = 0;
-  try { artCache = JSON.parse(localStorage.getItem('songFinderArt') || '{}'); } catch (e) { artCache = {}; }
-  try { artFailures = JSON.parse(localStorage.getItem('songFinderArtFail') || '{}'); } catch (e) { artFailures = {}; }
-  try { artCooldownUntil = Number(localStorage.getItem('songFinderArtCooldown') || 0) || 0; } catch (e) {}
+  try { artCache = JSON.parse(localStorage.getItem('songFinderArt' + accountKeySuffix) || '{}'); } catch (e) { artCache = {}; }
+  try { artFailures = JSON.parse(localStorage.getItem('songFinderArtFail' + accountKeySuffix) || '{}'); } catch (e) { artFailures = {}; }
+  try { artCooldownUntil = Number(localStorage.getItem('songFinderArtCooldown' + accountKeySuffix) || 0) || 0; } catch (e) {}
   const artAttempted = new Set();   /* session: never refetch a key */
   const artQueued = new Set();
   const artQueue = [];
@@ -2818,15 +3295,15 @@ if (typeof document !== 'undefined') {
     try {
       const keys = Object.keys(artCache);
       if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete artCache[k]);
-      localStorage.setItem('songFinderArt', JSON.stringify(artCache));
+      localStorage.setItem('songFinderArt' + accountKeySuffix, JSON.stringify(artCache));
     } catch (e) {}
   }
   function saveArtFailures() {
     try {
       const now = Date.now();
       Object.keys(artFailures).forEach(k => { if (artFailures[k] <= now) delete artFailures[k]; });
-      localStorage.setItem('songFinderArtFail', JSON.stringify(artFailures));
-      localStorage.setItem('songFinderArtCooldown', String(artCooldownUntil || 0));
+      localStorage.setItem('songFinderArtFail' + accountKeySuffix, JSON.stringify(artFailures));
+      localStorage.setItem('songFinderArtCooldown' + accountKeySuffix, String(artCooldownUntil || 0));
     } catch (e) {}
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -3692,27 +4169,306 @@ if (typeof document !== 'undefined') {
       </div></div>`;
   }
 
-  /* ---- Spotify playlist export (v3.4.3) ---- */
+  /* ---- Spotify sync + export (v3.5.0 / v3.4.3) ----
+     One PKCE login, combined scopes: read library + modify playlists.
+     Client ID is entered once, saved on this device, reused for sync
+     and export. Token stays in sessionStorage only. */
   const LS_SPOTIFY_CLIENT = 'activeListeningSpotifyClientId';
   const SS_SPOTIFY_PKCE = 'activeListeningSpotifyPkce';
   const SS_SPOTIFY_TOKEN = 'activeListeningSpotifyToken';
-  const SS_SPOTIFY_PENDING = 'activeListeningSpotifyPendingExport';
+  const SS_SPOTIFY_PENDING = 'activeListeningSpotifyPending';
+  const SS_SPOTIFY_RESTORE = 'activeListeningSpotifyRestore';
   function spotifyRedirectUri() {
     let path = location.pathname.replace(/index\.html$/, '');
     if (!path.endsWith('/')) path += '/';
     return location.origin + path;
   }
-  function storedSpotifyToken() {
+  function storedSpotifyAuth() {
     try {
       const t = JSON.parse(sessionStorage.getItem(SS_SPOTIFY_TOKEN) || 'null');
-      return (t && t.token && t.expiresAt > Date.now() + 30000)
-        ? t.token : '';
-    } catch (e) { return ''; }
+      return (t && t.token && t.expiresAt > Date.now() + 30000) ? t : null;
+    } catch (e) { return null; }
+  }
+  function storedSpotifyToken(requiredScopes) {
+    const auth = storedSpotifyAuth();
+    if (!auth) return '';
+    const have = new Set(String(auth.scope || '').split(/\s+/).filter(Boolean));
+    /* Older export-only tokens carry no scope record: do not trust
+       them for sync; a fresh combined login replaces them. */
+    if ((requiredScopes || []).some(s => !have.has(s))) return '';
+    return auth.token;
+  }
+  function spotifyClientId() {
+    return localStorage.getItem(LS_SPOTIFY_CLIENT) || '';
+  }
+  function syncStatusLabel() {
+    if (!syncedLibrary) return 'Not connected';
+    const when = syncMeta && syncMeta.syncedAt
+      ? String(syncMeta.syncedAt).slice(0, 10) : '';
+    return (syncMeta && syncMeta.displayName
+      ? syncMeta.displayName + ' · ' : '') +
+      (syncMeta ? syncMeta.liked + ' liked · ' +
+        syncMeta.playlists + ' playlists' : 'Synced') +
+      (when ? ' · ' + when : '');
+  }
+  function clientIdSetupHtml(inputId, clientId, busy) {
+    const redirect = spotifyRedirectUri();
+    return `<label class="fieldLab">Spotify Client ID
+        <input id="${inputId}" class="search" type="text" autocomplete="off"
+          spellcheck="false" placeholder="Paste Client ID"
+          value="${esc(clientId || '')}" ${busy ? 'disabled' : ''}></label>
+      ${clientId ? `<p class="muted small">Saved on this device and reused ` +
+        `for sync + export. It is not a password.</p>` : `
+      <ol class="exportSteps">
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify for Developers</a> and log in with your Spotify account.</li>
+        <li>Tap <strong>Create app</strong>. Any name works, for example “Active Listening”.</li>
+        <li>For <strong>Redirect URI</strong>, paste exactly:
+          <code class="exportCode">${esc(redirect)}</code></li>
+        <li>Tick <strong>Web API</strong>, save, then copy the app's <strong>Client ID</strong> and paste it above. You only do this once on this device.</li>
+      </ol>
+      <p class="muted small">Why? This app has no server, so Spotify needs
+        your own free app ID to let it read your library. Your library
+        stays in this browser; the login token stays in this session.</p>`}`;
+  }
+  function welcomeHtml() {
+    if (!state.welcome) return '';
+    return `<div class="sheetWrap welcomeWrap">
+      <div class="sheet welcomeSheet" role="dialog" aria-label="Welcome to Active Listening">
+        <img class="logoImg welcomeLogo" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%2296%2096%20320%20320%22%20role%3D%22img%22%20aria-label%3D%22Active%20Listening%22%3E%20%3Ctitle%3EActive%20Listening%20%E2%80%94%20portal%20rings%3C%2Ftitle%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2272%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2314161c%22%2F%3E%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%230a0b0e%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23070708%22%2F%3E%20%3C%2FradialGradient%3E%20%3Cfilter%20id%3D%22glow%22%20x%3D%22-40%25%22%20y%3D%22-40%25%22%20width%3D%22180%25%22%20height%3D%22180%25%22%3E%20%3CfeGaussianBlur%20stdDeviation%3D%2210%22%20result%3D%22blur%22%2F%3E%20%3CfeMerge%3E%20%3CfeMergeNode%20in%3D%22blur%22%2F%3E%20%3CfeMergeNode%20in%3D%22SourceGraphic%22%2F%3E%20%3C%2FfeMerge%3E%20%3C%2Ffilter%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22url(%23bg)%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22106%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2291%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2276%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2261%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2246%22%20stroke-width%3D%222%22%20opacity%3D%220.75%22%2F%3E%20%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%22135%22%20stroke-width%3D%2217%22%20filter%3D%22url(%23glow)%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E%20" alt="" width="64" height="64">
+        <h2>Active Listening</h2>
+        <p>Build playlists from your own taste. Connect Spotify and the
+          app becomes yours: your liked songs, your playlists, your
+          recommendations.</p>
+        <button class="btnPrimary full" data-act="welcomeConnect">Connect Spotify</button>
+        <button class="btnGhost full" data-act="welcomeContinue">Continue without connecting</button>
+        <p class="muted small">Without connecting you will see a built-in
+          sample library. You can connect anytime in Navigation.</p>
+      </div></div>`;
+  }
+  function syncSheetHtml() {
+    const s = state.syncSheet;
+    if (!s) return '';
+    const busy = !!s.busy;
+    const connected = !!syncedLibrary;
+    return `<div class="sheetWrap" data-act="syncCancel">
+      <div class="sheet exportSheet syncSheet" role="dialog" aria-label="Sync Spotify library">
+        <h3>${connected ? 'Spotify library' : 'Connect Spotify'}</h3>
+        ${connected ? `<div class="exportDone">✓ ${esc(syncStatusLabel())}</div>
+          <p>Last synced ${esc(syncMeta && syncMeta.syncedAt
+            ? new Date(syncMeta.syncedAt).toLocaleString() : '—')}.
+            Resync replaces this device's library with Spotify's current
+            liked songs and playlists. Saved app playlists stay separate
+            for this Spotify account.</p>`
+          : `<p>Make Active Listening yours. Sync brings in your liked
+            songs and playlists, then recommendations learn from your
+            library instead of the built-in sample.</p>`}
+        ${s.result ? `<div class="exportDone">✓ Synced · ${esc(s.result)}</div>` : ''}
+        ${clientIdSetupHtml('syncClientId', s.clientId, busy)}
+        ${s.error ? `<div class="exportErr">${esc(s.error)}</div>` : ''}
+        ${busy || s.status ? `<div class="exportProgress">
+          <div class="muted">${esc(s.status || '')}</div>
+          <div class="exportBar"><i style="width:${Math.round((s.progress || 0) * 100)}%"></i></div>
+        </div>` : ''}
+        <button class="btnPrimary full" data-act="startSync" ${busy ? 'disabled' : ''}>${
+          busy ? 'Syncing…' : connected ? 'Resync library'
+            : storedSpotifyToken(SPOTIFY_SYNC_SCOPES.split(' '))
+              ? 'Sync my library' : 'Connect Spotify & sync'}</button>
+        ${connected ? `
+        <button class="btnGhost full" data-act="disconnectSpotify" ${busy ? 'disabled' : ''}>Disconnect & clear synced library</button>
+        <button class="btnGhost full" data-act="clearAccountData" ${busy ? 'disabled' : ''}>Clear saved app data for this account</button>` : ''}
+        <button class="btnGhost full" data-act="syncCancel" ${busy ? 'disabled' : ''}>${
+          s.result ? 'Done' : 'Close'}</button>
+      </div></div>`;
+  }
+  function readSyncInputs() {
+    const s = state.syncSheet;
+    if (!s) return;
+    const el = document.getElementById('syncClientId');
+    if (el) s.clientId = el.value.trim();
+  }
+  function openSyncSheet(prefill) {
+    state.welcome = false;
+    state.syncSheet = Object.assign({
+      clientId: spotifyClientId(), status: '', progress: 0,
+      error: '', result: '', busy: false,
+    }, prefill || {});
+    render(true);
+  }
+  function pendingSnapshot(action, extra) {
+    let panel = state.journeyReturnPanel;
+    try {
+      const p = gesturePanel(panelOffsets());
+      if (p !== null && p !== undefined) panel = p;
+    } catch (e) { /* keep previous */ }
+    return Object.assign({
+      action: action,
+      journey: JSON.parse(JSON.stringify(J())),
+      ui: {
+        main: state.main, view: state.view, journeyOpen: state.journeyOpen,
+        tab: state.tab, songLayer: state.songLayer,
+        recLens: state.recLens, lensRevealed: state.lensRevealed,
+        journeyReturnPanel: state.journeyReturnPanel, panel: panel,
+      },
+    }, extra || {});
+  }
+  function restorePending(pending) {
+    if (!pending) return;
+    if (pending.journey && typeof pending.journey === 'object')
+      journey = Object.assign(newJourney(), pending.journey);
+    const ui = pending.ui || {};
+    if (ui.main) state.main = ui.main;
+    if (ui.view && ui.view.kind) state.view = ui.view;
+    if (typeof ui.journeyOpen === 'boolean')
+      state.journeyOpen = ui.journeyOpen;
+    if (ui.tab) state.tab = ui.tab;
+    if (ui.songLayer) state.songLayer = ui.songLayer;
+    if (ui.recLens) state.recLens = ui.recLens;
+    if (typeof ui.lensRevealed === 'boolean')
+      state.lensRevealed = ui.lensRevealed;
+    if (typeof ui.journeyReturnPanel === 'number')
+      state.journeyReturnPanel = ui.journeyReturnPanel;
+    state.shelfIds = []; state.recIds = []; state.recByLens = {};
+    ensureAddedTabs(); syncLensAvailability();
+    state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
+  }
+  function renderRestored(pending) {
+    render(false);
+    const ui = (pending && pending.ui) || {};
+    if (state.journeyOpen && state.view.kind !== 'end')
+      scrollToPanel(ui.panel === 0 || ui.panel === 2 ? ui.panel : 1,
+        { preserveLens: true });
+    else window.scrollTo(0, 0);
+  }
+  function beginSpotifyOAuth(pending, clientId, onError) {
+    const verifier = pkceRandomString(64);
+    const authState = pkceRandomString(24);
+    try {
+      sessionStorage.setItem(SS_SPOTIFY_PENDING, JSON.stringify(pending));
+      sessionStorage.setItem(SS_SPOTIFY_PKCE, JSON.stringify(
+        { verifier: verifier, state: authState, clientId: clientId }));
+    } catch (e) {
+      onError('This browser blocked session storage, so the Spotify ' +
+        'login cannot return here.');
+      return;
+    }
+    pkceChallenge(verifier).then(challenge => {
+      location.href = buildSpotifyAuthUrl(clientId, spotifyRedirectUri(),
+        challenge, authState, SPOTIFY_ALL_SCOPES);
+    }).catch(() => onError('This browser could not start the secure ' +
+      'login (crypto unavailable). Try a current browser over HTTPS.'));
+  }
+  function finishSync(lib, pending) {
+    const meta = {
+      userId: lib.userId || '', displayName: lib.displayName || '',
+      syncedAt: lib.syncedAt || new Date().toISOString(),
+      liked: lib.tracks.filter(t => t.saved).length,
+      playlists: Math.max(0, lib.playlists.length - 1),
+      tracks: lib.tracks.length,
+      skippedPlaylists: lib.skippedPlaylists || 0,
+    };
+    try {
+      localStorage.setItem(LS_SYNC_LIBRARY, JSON.stringify(lib));
+      localStorage.setItem(LS_SYNC_META, JSON.stringify(meta));
+      localStorage.setItem(LS_WELCOME_SEEN, '1');
+      /* First sync on this device: carry the current saved app state
+         into this Spotify account's own store. Later accounts get
+         their own; nobody inherits another person's saved playlists. */
+      if (meta.userId) {
+        const userKey = 'activeListening3:' + meta.userId;
+        if (!localStorage.getItem(userKey)) {
+          const persist = Object.assign({}, store);
+          delete persist.journey;
+          localStorage.setItem(userKey, JSON.stringify(persist));
+        }
+      }
+      sessionStorage.setItem(SS_SPOTIFY_RESTORE, JSON.stringify(
+        Object.assign({}, pending || pendingSnapshot('sync'), {
+          syncResult: meta.liked + ' liked · ' + meta.playlists +
+            ' playlists · ' + meta.tracks + ' tracks' +
+            (meta.skippedPlaylists
+              ? ' · ' + meta.skippedPlaylists + ' unavailable skipped' : ''),
+        })));
+    } catch (e) {
+      throw new Error('Your library synced but this browser ran out of ' +
+        'storage saving it. Free some site data and resync.');
+    }
+    location.reload();
+  }
+  function runSpotifySync(token, pending) {
+    if (!state.syncSheet) openSyncSheet();
+    Object.assign(state.syncSheet,
+      { busy: true, error: '', result: '', status: 'Connecting…', progress: 0.01 });
+    render(true);
+    return importSpotifyLibrary({
+      fetchFn: fetch.bind(window), token: token,
+      snapshotTracks: snapshotData.tracks,
+      onProgress: (label, frac) => {
+        if (!state.syncSheet) return;
+        state.syncSheet.status = label;
+        state.syncSheet.progress = frac;
+        render(true);
+      },
+    }).then(lib => { finishSync(lib, pending); })
+      .catch(err => {
+        if (err && err.status === 401)
+          sessionStorage.removeItem(SS_SPOTIFY_TOKEN);
+        if (!state.syncSheet) openSyncSheet();
+        Object.assign(state.syncSheet, { busy: false, status: '',
+          progress: 0,
+          error: (err && err.message) ||
+            'Sync failed. Your previous library is untouched — try again.' });
+        render(true);
+      });
+  }
+  function startSpotifySync() {
+    readSyncInputs();
+    const s = state.syncSheet;
+    if (!s || s.busy) return;
+    const pending = pendingSnapshot('sync');
+    const token = storedSpotifyToken(SPOTIFY_SYNC_SCOPES.split(' '));
+    if (token) { runSpotifySync(token, pending); return; }
+    const clientId = (s.clientId || '').trim();
+    if (!clientId) {
+      s.error = 'Paste the Spotify Client ID first — the steps above ' +
+        'take about a minute, once.';
+      render(true); return;
+    }
+    localStorage.setItem(LS_SPOTIFY_CLIENT, clientId);
+    s.busy = true; s.error = ''; s.status = 'Opening Spotify login…';
+    render(true);
+    beginSpotifyOAuth(pending, clientId, msg => {
+      s.busy = false; s.status = ''; s.error = msg; render(true);
+    });
+  }
+  function disconnectSpotify() {
+    askConfirm('Disconnect Spotify?',
+      'The synced library on this device will be cleared and the app ' +
+      'will ask who is using it again. Spotify itself is untouched. ' +
+      'Saved app playlists for this account stay on this device unless ' +
+      'you clear them separately.',
+      'Disconnect & clear', () => {
+        localStorage.removeItem(LS_SYNC_LIBRARY);
+        localStorage.removeItem(LS_SYNC_META);
+        localStorage.removeItem(LS_WELCOME_SEEN);
+        sessionStorage.removeItem(SS_SPOTIFY_TOKEN);
+        location.reload();
+      });
+  }
+  function clearAccountData() {
+    askConfirm('Clear saved app data?',
+      'Saved playlists, listen-later, folders, collections and fed art ' +
+      'for this Spotify account on this device will be deleted. ' +
+      'Your synced library and Spotify account are untouched.',
+      'Clear saved data', () => {
+        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem('songFinderArt' + accountKeySuffix);
+        localStorage.removeItem('songFinderArtFail' + accountKeySuffix);
+        location.reload();
+      });
   }
   function exportSheetHtml() {
     const s = state.exportSheet;
     if (!s) return '';
-    const redirect = spotifyRedirectUri();
     const busy = !!s.busy;
     return `<div class="sheetWrap" data-act="exportCancel">
       <div class="sheet exportSheet" role="dialog" aria-label="Export to Spotify">
@@ -3730,22 +4486,14 @@ if (typeof document !== 'undefined') {
         ${s.result ? `<div class="exportDone">✓ “${esc(s.result.name)}” · ${s.result.added} songs added</div>
           <a class="btnPrimary full exportOpen" href="${esc(s.result.url)}"
             target="_blank" rel="noopener">Open in Spotify</a>` : `
-        <label class="fieldLab">Spotify Client ID
-          <input id="exportClientId" class="search" type="text" autocomplete="off"
-            spellcheck="false" placeholder="Paste Client ID"
-            value="${esc(s.clientId || '')}" ${busy ? 'disabled' : ''}></label>
-        <ol class="exportSteps">
-          <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, create an app (any name).</li>
-          <li>Redirect URI, exactly: <code class="exportCode">${esc(redirect)}</code> Select <strong>Web API</strong>, save.</li>
-          <li>Paste its Client ID above. It is saved on this device only; the login token stays in this session.</li>
-        </ol>
+        ${clientIdSetupHtml('exportClientId', s.clientId, busy)}
         ${s.error ? `<div class="exportErr">${esc(s.error)}</div>` : ''}
         ${busy || s.status ? `<div class="exportProgress">
           <div class="muted">${esc(s.status || '')}</div>
           <div class="exportBar"><i style="width:${Math.round((s.progress || 0) * 100)}%"></i></div>
         </div>` : ''}
         <button class="btnPrimary full" data-act="startExport" ${busy ? 'disabled' : ''}>${
-          busy ? 'Exporting…' : storedSpotifyToken()
+          busy ? 'Exporting…' : storedSpotifyToken(SPOTIFY_EXPORT_SCOPES.split(' '))
             ? 'Export to Spotify' : 'Connect Spotify & export'}</button>`}
         <button class="btnGhost full" data-act="exportCancel" ${busy ? 'disabled' : ''}>${
           s.result ? 'Done' : 'Cancel'}</button>
@@ -3762,7 +4510,7 @@ if (typeof document !== 'undefined') {
   function openExportSheet(prefill) {
     state.exportSheet = Object.assign({
       name: spotifyExportName(J().name), isPublic: false,
-      clientId: localStorage.getItem(LS_SPOTIFY_CLIENT) || '',
+      clientId: spotifyClientId(),
       status: '', progress: 0, error: '', result: null, busy: false,
     }, prefill || {});
     render(true);
@@ -3807,7 +4555,7 @@ if (typeof document !== 'undefined') {
     const job = { name: spotifyExportName(s.name), isPublic: !!s.isPublic,
       ids: [...J().finalIds] };
     if (!job.ids.length) { s.error = 'Playlist is empty.'; render(true); return; }
-    const token = storedSpotifyToken();
+    const token = storedSpotifyToken(SPOTIFY_EXPORT_SCOPES.split(' '));
     if (token) { runSpotifyExport(token, job); return; }
     const clientId = (s.clientId || '').trim();
     if (!clientId) {
@@ -3815,73 +4563,69 @@ if (typeof document !== 'undefined') {
       render(true); return;
     }
     localStorage.setItem(LS_SPOTIFY_CLIENT, clientId);
-    /* The OAuth redirect reloads the app and journeys are
-       session-only: stash the exact playlist so the return lands
-       back on this final playlist, then exports it. */
-    const pending = Object.assign({}, job, {
-      journeyName: J().name || '', referenceIds: [...J().referenceIds] });
-    const verifier = pkceRandomString(64);
-    const authState = pkceRandomString(24);
-    try {
-      sessionStorage.setItem(SS_SPOTIFY_PENDING, JSON.stringify(pending));
-      sessionStorage.setItem(SS_SPOTIFY_PKCE, JSON.stringify(
-        { verifier: verifier, state: authState, clientId: clientId }));
-    } catch (e) {
-      s.error = 'This browser blocked session storage, so the Spotify ' +
-        'login cannot return here. Copy links still works.';
-      render(true); return;
-    }
+    const pending = pendingSnapshot('export', { job: job });
     s.busy = true; s.error = ''; s.status = 'Opening Spotify login…';
     render(true);
-    pkceChallenge(verifier).then(challenge => {
-      location.href = buildSpotifyAuthUrl(clientId, spotifyRedirectUri(),
-        challenge, authState);
-    }).catch(() => {
+    beginSpotifyOAuth(pending, clientId, msg => {
       s.busy = false; s.status = '';
-      s.error = 'This browser could not start the secure login ' +
-        '(crypto unavailable). Try a current browser over HTTPS.';
+      s.error = msg + ' Copy links still works.';
       render(true);
     });
   }
-  /* Boot: a Spotify return (?code= / ?error=) restores the pending
-     final playlist and finishes (or reports) the export; anything
-     else boots normally to Reference. */
+  /* Boot: Spotify return restores the exact journey/panel that left
+     (sync or export); a completed sync reloads once to boot the new
+     library, then restores that same place with the result sheet. */
   function handleSpotifyReturn() {
     const params = new URLSearchParams(location.search);
     const code = params.get('code'), authError = params.get('error');
-    if (!code && !authError) { render(false); scrollToReference(); return; }
+    if (!code && !authError) {
+      let restore = null;
+      try { restore = JSON.parse(
+        sessionStorage.getItem(SS_SPOTIFY_RESTORE) || 'null'); } catch (e) {}
+      if (restore) {
+        sessionStorage.removeItem(SS_SPOTIFY_RESTORE);
+        restorePending(restore);
+        renderRestored(restore);
+        openSyncSheet({ result: restore.syncResult || 'Synced' });
+        return;
+      }
+      render(false); scrollToReference(); return;
+    }
     history.replaceState(null, '', location.pathname);
     let saved = null, pending = null;
     try { saved = JSON.parse(sessionStorage.getItem(SS_SPOTIFY_PKCE) || 'null'); } catch (e) {}
     try { pending = JSON.parse(sessionStorage.getItem(SS_SPOTIFY_PENDING) || 'null'); } catch (e) {}
     sessionStorage.removeItem(SS_SPOTIFY_PKCE);
     sessionStorage.removeItem(SS_SPOTIFY_PENDING);
-    if (pending && Array.isArray(pending.ids) && pending.ids.length) {
-      J().name = pending.journeyName || '';
-      J().finalIds = [...pending.ids];
-      J().referenceIds = [...(pending.referenceIds || [])];
-      state.journeyOpen = true;
-      state.view = { kind: 'end' };
-    }
-    const job = pending && pending.ids && pending.ids.length ? pending
+    /* Legacy pending export shape (pre-v3.5.0). */
+    if (pending && !pending.action && pending.ids)
+      pending = { action: 'export', job: pending,
+        journey: Object.assign(newJourney(), {
+          name: pending.journeyName || '', finalIds: pending.ids,
+          referenceIds: pending.referenceIds || [] }),
+        ui: { journeyOpen: true, view: { kind: 'end' }, panel: 1 } };
+    restorePending(pending);
+    const isSync = pending && pending.action === 'sync';
+    const job = pending && pending.job ? pending.job
       : { name: spotifyExportName(J().name), isPublic: false,
           ids: [...J().finalIds] };
-    openExportSheet({ name: job.name, isPublic: !!job.isPublic,
-      clientId: (saved && saved.clientId) ||
-        localStorage.getItem(LS_SPOTIFY_CLIENT) || '' });
-    window.scrollTo(0, 0);
+    renderRestored(pending);
+    if (isSync) openSyncSheet();
+    else openExportSheet({ name: job.name, isPublic: !!job.isPublic,
+      clientId: (saved && saved.clientId) || spotifyClientId() });
+    const sheet = isSync ? state.syncSheet : state.exportSheet;
     if (authError) {
-      state.exportSheet.error = 'Spotify login was cancelled or refused (' +
-        authError + '). Your playlist is restored — try again, or Copy links.';
+      sheet.error = 'Spotify login was cancelled or refused (' +
+        authError + '). You are back where you left — try again.';
       render(true); return;
     }
     if (!saved || saved.state !== params.get('state')) {
-      state.exportSheet.error = 'The login reply did not match this ' +
-        'browser session. Your playlist is restored — connect again.';
+      sheet.error = 'The login reply did not match this browser ' +
+        'session. You are back where you left — connect again.';
       render(true); return;
     }
-    state.exportSheet.busy = true;
-    state.exportSheet.status = 'Finishing Spotify login…';
+    sheet.busy = true;
+    sheet.status = 'Finishing Spotify login…';
     render(true);
     exchangeSpotifyCode(fetch.bind(window), saved.clientId,
       spotifyRedirectUri(), code, saved.verifier)
@@ -3889,13 +4633,12 @@ if (typeof document !== 'undefined') {
         try {
           sessionStorage.setItem(SS_SPOTIFY_TOKEN, JSON.stringify(auth));
         } catch (e) { /* token still usable from memory this run */ }
-        return runSpotifyExport(auth.token, job);
+        return isSync ? runSpotifySync(auth.token, pending)
+          : runSpotifyExport(auth.token, job);
       })
       .catch(err => {
-        if (!state.exportSheet) return;
-        Object.assign(state.exportSheet, { busy: false, status: '',
-          error: (err && err.message) ||
-            'Spotify login failed. Copy links still works.' });
+        sheet.busy = false; sheet.status = '';
+        sheet.error = (err && err.message) || 'Spotify login failed.';
         render(true);
       });
   }
@@ -3956,6 +4699,8 @@ if (typeof document !== 'undefined') {
         <button data-act="openLiked">Liked songs · ${liked.length}</button>
         <span aria-hidden="true">·</span>
         <button data-act="openLater">Listen later · ${store.listenLater.length}</button>
+        <span aria-hidden="true">·</span>
+        <button data-act="openSync">${syncedLibrary ? 'Spotify synced' : 'Connect Spotify'}</button>
       </div>${body}`;
   }
   function plRow(p, i, act) {
@@ -4061,6 +4806,8 @@ if (typeof document !== 'undefined') {
   /* ---- Navigation ---- */
   function navigationView() {
     const doors = [
+      ['spotifySync', syncedLibrary ? 'Spotify library' : 'Connect Spotify',
+        syncStatusLabel(), false],
       ['genreCompass', 'Genre compass', '', false],
       ['vibeCompass', 'Vibe compass', '', false],
       ['floating', 'Floating toward you', String(store.listenLater.length), false],
@@ -4431,7 +5178,8 @@ if (typeof document !== 'undefined') {
       try { anchorPanel = currentPanel(panelOffsets()); } catch (e) {}
     }
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet() +
-      referenceSheetHtml() + addedSheetHtml() + exportSheetHtml();
+      referenceSheetHtml() + addedSheetHtml() + exportSheetHtml() +
+      syncSheetHtml() + welcomeHtml();
     const fr = document.getElementById('finalRows');
     if (fr && finalRowsScroll) fr.scrollTop = finalRowsScroll;
     const ts = document.querySelector('.tabScroll');
@@ -4976,6 +5724,7 @@ if (typeof document !== 'undefined') {
   function snapModeOn() {
     return !!(state.journeyOpen && state.view.kind !== 'end' &&
       !state.player && !state.confirm && !state.sheet && !state.exportSheet &&
+      !state.syncSheet && !state.welcome &&
       !state.referenceSheet &&
       !document.body.classList.contains('dragLock'));
   }
@@ -5766,6 +6515,7 @@ if (typeof document !== 'undefined') {
     door: el => {
       const k = el.dataset.id;
       if (k === 'build') openJourney('song');
+      else if (k === 'spotifySync') openSyncSheet();
       else if (k === 'floating') go({ kind: 'later' }, 'navigation');
       else if (k === 'genreCompass') go({ kind: 'genreCompass' }, 'navigation');
       else if (k === 'vibeCompass') go({ kind: 'vibeCompass' }, 'navigation');
@@ -5904,6 +6654,20 @@ if (typeof document !== 'undefined') {
       if (state.exportSheet && state.exportSheet.busy) return;
       if (el.classList.contains('sheetWrap') && ev.target !== el) return;
       state.exportSheet = null; render(true);
+    },
+    openSync: () => { openSyncSheet(); },
+    startSync: () => { startSpotifySync(); },
+    syncCancel: (el, ev) => {
+      if (state.syncSheet && state.syncSheet.busy) return;
+      if (el.classList.contains('sheetWrap') && ev.target !== el) return;
+      state.syncSheet = null; render(true);
+    },
+    disconnectSpotify: () => { disconnectSpotify(); },
+    clearAccountData: () => { clearAccountData(); },
+    welcomeConnect: () => { openSyncSheet(); },
+    welcomeContinue: () => {
+      try { localStorage.setItem(LS_WELCOME_SEEN, '1'); } catch (e) {}
+      state.welcome = false; render(true);
     },
     copyLinks: () => {
       const links = J().finalIds.map(id => 'https://open.spotify.com/track/' + id).join('\n');

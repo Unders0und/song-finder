@@ -1,0 +1,94 @@
+{
+ "412x915": {
+  "welcome": {
+   "sheet": true,
+   "connect": true,
+   "overflowX": false,
+   "footer": "Active Listening v3.5.0 · 2026-12-31"
+  },
+  "setup": {
+   "sheet": true,
+   "client": true,
+   "plain": true,
+   "redirect": true,
+   "overflowX": false
+  },
+  "libraryCheck": {
+   "likedLine": [
+    "Liked songs · 2",
+    "Listen later · 0",
+    "Spotify synced"
+   ],
+   "sisterPlaylist": true,
+   "andrewLiked2163": false,
+   "andrewPlaylistBrazilian": false,
+   "overflowX": false
+  },
+  "navCheck": {
+   "spotifyLibrary": true,
+   "sister": true,
+   "counts": true,
+   "overflowX": false
+  },
+  "syncedSheet": {
+   "sheet": true,
+   "clientValue": "saved-client-id",
+   "disconnect": true,
+   "resync": true
+  },
+  "returned": {
+   "sheet": true,
+   "result": true,
+   "recHead": "RECOMMENDATIONS",
+   "scrollY": 895,
+   "overflowX": false
+  },
+  "errors": []
+ },
+ "390x844": {
+  "welcome": {
+   "sheet": true,
+   "connect": true,
+   "overflowX": false,
+   "footer": "Active Listening v3.5.0 · 2026-12-31"
+  },
+  "setup": {
+   "sheet": true,
+   "client": true,
+   "plain": true,
+   "redirect": true,
+   "overflowX": false
+  },
+  "libraryCheck": {
+   "likedLine": [
+    "Liked songs · 2",
+    "Listen later · 0",
+    "Spotify synced"
+   ],
+   "sisterPlaylist": true,
+   "andrewLiked2163": false,
+   "andrewPlaylistBrazilian": false,
+   "overflowX": false
+  },
+  "navCheck": {
+   "spotifyLibrary": true,
+   "sister": true,
+   "counts": true,
+   "overflowX": false
+  },
+  "syncedSheet": {
+   "sheet": true,
+   "clientValue": "saved-client-id",
+   "disconnect": true,
+   "resync": true
+  },
+  "returned": {
+   "sheet": true,
+   "result": true,
+   "recHead": "RECOMMENDATIONS",
+   "scrollY": 824,
+   "overflowX": false
+  },
+  "errors": []
+ }
+}
