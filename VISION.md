@@ -1125,3 +1125,11 @@ Andrew: player further down covering the bottom bar instead of
 Added/refresh. Shipped: bottom:0, covers Library/portal/
 Navigation, Added/refresh row stays visible above it. Top
 bar hidden while player active; playing song's Play hides.
+
+## 2026-12-31 — Player stacks shipped v3.9.5
+Andrew: hiding the top bar was to have everything visible
+(Added/refresh, portal). Player stacks between Added/refresh
+and the bottom bar, content shifts (top bar height reclaimed,
+panels lose 88px). Bug fixed: player buttons pressed the
+screen behind (synthetic click retargeted after close hid the
+preview) — click token eats it unconditionally.

@@ -592,15 +592,19 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'v3.9.3 notice always clears; mini preview, no player modal');
   const css394 = require('fs').readFileSync(__dirname + '/styles.css', 'utf8');
   ok(css394.includes('.miniPlayer{position:fixed') &&
-     css394.includes('bottom:0;z-index:45') &&
-     css394.includes('height:calc(88px + env(safe-area-inset-bottom))') &&
+     css394.includes('bottom:calc(80px + env(safe-area-inset-bottom))') &&
+     css394.includes('height:88px') &&
+     css394.includes('body.journeyMode.playerActive .snapLayer1') &&
+     css394.includes('100svh - 176px') &&
      !css394.includes('bottom:calc(68px'),
-    'v3.9.4 mini preview covers bottom bar, Added/refresh visible');
+    'v3.9.5 player stacks between Added/refresh and portal bar');
   ok(appSrc.includes("classList.toggle('playerActive', !!state.player)") &&
      appSrc.includes('state.player && state.player.id === t.id') &&
      css394.includes('body.playerActive .pillWrap') &&
-     css394.includes('body.playerActive .lensBar'),
-    'v3.9.4 top bar hidden + Play hidden while player active');
+     css394.includes('body.playerActive .lensBar') &&
+     css394.includes('display:none}') &&
+     appSrc.includes('stopImmediatePropagation'),
+    'v3.9.5 top bar reclaimed + Play hidden + synthetic click eaten');
   ok(appSrc.includes('openKick') && appSrc.includes('kickNever') &&
      appSrc.includes('kickUndo') && appSrc.includes('cardHoldFired') &&
      appSrc.indexOf('kickNever') < appSrc.indexOf('Where does it belong?') &&

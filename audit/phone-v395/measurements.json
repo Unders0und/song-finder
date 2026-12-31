@@ -1,0 +1,76 @@
+{
+  "412mini": {
+    "mini": {
+      "top": 747,
+      "bottom": 835,
+      "height": 88,
+      "width": 412,
+      "fromBottom": 80
+    },
+    "nav": {
+      "top": 835,
+      "bottom": 915,
+      "height": 80,
+      "width": 412,
+      "fromBottom": 0
+    },
+    "deal": {
+      "top": 699,
+      "bottom": 747,
+      "height": 48,
+      "width": 380,
+      "fromBottom": 168
+    },
+    "playerBetweenDealAndNav": true,
+    "overlapsNav": false,
+    "overlapsDealRow": false,
+    "dealTappable": true,
+    "addedTappable": true,
+    "portalTappable": true,
+    "modal": false,
+    "cardButtonsStay": true,
+    "playHidden": true,
+    "playerActive": true,
+    "topBarHidden": true,
+    "pillBarHidden": true,
+    "overflow": 0
+  },
+  "412errors": [],
+  "390mini": {
+    "mini": {
+      "top": 676,
+      "bottom": 764,
+      "height": 88,
+      "width": 390,
+      "fromBottom": 80
+    },
+    "nav": {
+      "top": 764,
+      "bottom": 844,
+      "height": 80,
+      "width": 390,
+      "fromBottom": 0
+    },
+    "deal": {
+      "top": 628,
+      "bottom": 676,
+      "height": 48,
+      "width": 358,
+      "fromBottom": 168
+    },
+    "playerBetweenDealAndNav": true,
+    "overlapsNav": false,
+    "overlapsDealRow": false,
+    "dealTappable": true,
+    "addedTappable": true,
+    "portalTappable": true,
+    "modal": false,
+    "cardButtonsStay": true,
+    "playHidden": true,
+    "playerActive": true,
+    "topBarHidden": true,
+    "pillBarHidden": true,
+    "overflow": 0
+  },
+  "390errors": []
+}

@@ -1082,6 +1082,18 @@ setTimeout(() => {
   ok(!document.querySelector('[data-hold="vibe"][data-word="Bright"]')
       .classList.contains('yes'),
     'scroll-distance touch does not tap');
+  // v3.9.5 (Andrew): player buttons pressed the screen behind.
+  // Closing the mini preview hides it before the synthetic click,
+  // which retargets to the bottom bar (no data-act, own listener).
+  // The one-shot token must eat that click wherever it lands.
+  const dark4 = document.querySelector('[data-hold="vibe"][data-word="Dark"]');
+  dark4.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+  dark4.dispatchEvent(tev('touchstart', 100, 100));
+  dark4.dispatchEvent(tev('touchend', 100, 100));
+  document.querySelector('.mainNav [data-main="library"]')
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  ok(!!document.querySelector('.pillBar'),
+    'v3.9.5 synthetic click on nav behind is eaten, journey stays');
 }
 /* A real tap starts with pointerdown, which clears any stale
    click suppression from the pull/touch gestures above. */
@@ -1089,7 +1101,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.9.4 · 2026-12-31'), 'v3.9.4 footer');
+ok(document.body.textContent.includes('Active Listening v3.9.5 · 2026-12-31'), 'v3.9.5 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

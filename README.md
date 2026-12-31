@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.9.4 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.9.5 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -582,7 +582,7 @@ on pointerdown replaces the tapped element and mouse taps die).
   area (88px, 80px embed), no modal/backdrop; screen stays in
   focus, card buttons stay up, actions live on the songs.
 
-## v3.9.4 — Mini preview covers bottom bar (2026-12-31)
+## v3.9.5 — Mini preview covers bottom bar (2026-12-31)
 
 Andrew: position the player further down, covering the bottom
 bar instead of Added/refresh. The mini preview now sits at
@@ -593,3 +593,16 @@ while a preview plays. Close it to get the bottom bar back. While the player is
 active the top bar (reference tabs / song layers /
 recommendations header + lenses) is hidden, and the playing
 song's Play button hides too.
+
+## v3.9.5 — Player stacks, everything visible (2026-12-31)
+
+Andrew: the purpose of hiding the top bar was to have everything
+visible (Added/refresh, portal). The mini preview now stacks
+between them — bottom bar at the very bottom, player (88px)
+directly above it, Added/refresh directly above the player —
+and content shifts to fit (top bar display:none reclaims its
+height, journey panels lose the player's 88px). Also fixed
+player buttons pressing the screen behind: closing the preview
+hid it before the synthetic click, which retargeted to the
+bottom bar; the one-shot click token now eats that click
+unconditionally, wherever it lands.

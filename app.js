@@ -7044,15 +7044,20 @@ if (typeof document !== 'undefined') {
     if (!clickToken) return; /* no expiry: a late synthetic click
       after a redeal must not double-toggle (new wave untap bug);
       any genuine next tap clears the token on pointerdown */
-    const el = ev.target.closest('[data-hold],[data-act]');
-    /* Any first click: re-render/reflow can move a different chip
-       under the synthetic click point (stress: sleepy tap also
-       toggled groovy). A genuine next tap clears the token on its
-       pointerdown, so this only eats this gesture's own click. */
-    if (el) {
-      clickToken = null;
-      ev.preventDefault(); ev.stopPropagation();
-    }
+    /* Eat the synthetic click UNCONDITIONALLY (v3.9.5, Andrew:
+       pressing the player buttons pressed the screen behind).
+       The touchend dispatch can hide/remove what was tapped —
+       closing the mini preview hides it, so the synthetic click
+       retargets to whatever is behind (bottom-bar Library/
+       portal/Navigation carry no data-act and have their own
+       click listeners, so gating on [data-act] let it through).
+       Re-render/reflow can likewise move a different chip under
+       the point (stress: sleepy tap also toggled groovy). A
+       genuine next tap clears the token on its pointerdown, so
+       this only ever eats this gesture's own synthetic click. */
+    clickToken = null;
+    ev.preventDefault(); ev.stopPropagation();
+    ev.stopImmediatePropagation();
   }, true);
   document.addEventListener('touchstart', ev => {
     touchTap = null;

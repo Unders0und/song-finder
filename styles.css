@@ -1422,18 +1422,21 @@ border-color:#fff}
 .pillTab.swipeTarget{transform:none}}
 
 /* ---- v3.9.3 mini preview + rec tap (Andrew) ---- */
-/* v3.9.4 (Andrew): player sits further down, covering the
-   bottom bar (Library/portal/Navigation, 80px + safe-area)
-   instead of Added/refresh. Height 88px + safe-area puts its
-   top exactly at the deal row's bottom edge (88px + safe-area
-   from the viewport bottom), so Added/refresh stays visible. */
+/* v3.9.5 (Andrew): hiding the top bar was to have EVERYTHING
+   visible — Added/refresh AND portal/bottom bar. The player
+   stacks BETWEEN them: bottom bar (80px + safe-area) at the
+   very bottom, player (88px) directly above it, Added/refresh
+   directly above the player. Content shifts/shrinks to fit:
+   top bar display:none reclaims its height and journey panels
+   lose the player's 88px, so the deal row lands exactly on
+   the player's top edge. */
 .miniPlayer{position:fixed;left:50%;transform:translateX(-50%);
-bottom:0;z-index:45;
-width:min(520px,100vw);height:calc(88px + env(safe-area-inset-bottom));
+bottom:calc(80px + env(safe-area-inset-bottom));z-index:45;
+width:min(520px,100vw);height:88px;
 display:flex;align-items:stretch;gap:6px;
-padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+padding:4px;
 background:rgba(16,16,19,.97);border:1px solid var(--border2);
-border-bottom:0;border-radius:16px 16px 0 0;
+border-radius:16px;
 box-shadow:0 -10px 36px rgba(0,0,0,.62);overflow:hidden}
 .miniEmbed{flex:1;min-width:0;display:flex;align-items:center}
 .miniEmbed [data-player-slot]{flex:1;min-width:0}
@@ -1448,9 +1451,19 @@ text-overflow:ellipsis;white-space:nowrap}
 .miniFallback .btnGhost{min-height:48px;padding:0 12px;
 display:inline-flex;align-items:center}
 .miniEmbed iframe,.miniEmbed .playerFrame{width:100%!important;height:80px!important;max-height:80px;border:0;border-radius:12px;display:block}
-/* v3.9.4 (Andrew): hide the top bar while the player is active
-   (reference tabs / song layers / recommendations header+lenses).
-   visibility, not display: nothing under the finger shifts. */
+/* v3.9.5 (Andrew): top bar hidden while the player is active
+   (reference tabs / song layers / recommendations header+lenses)
+   AND its height reclaimed (display:none, not visibility) so
+   everything fits: cards, Added/refresh, player, portal. */
 body.playerActive .pillWrap,body.playerActive .seg.wide.unfolded,
 body.playerActive .recHead,body.playerActive .lensBar{
-visibility:hidden;pointer-events:none}
+display:none}
+body.journeyMode.playerActive .snapLayer1,
+body.journeyMode.playerActive .snapRecs{
+height:calc(100dvh - 176px - env(safe-area-inset-bottom));
+height:calc(100svh - 176px - env(safe-area-inset-bottom))}
+body.playerActive .wrap{
+padding-bottom:calc(192px + env(safe-area-inset-bottom))}
+body.finalMode.playerActive .wrap{padding-bottom:0}
+body.finalMode.playerActive .fpanel{
+padding-bottom:calc(170px + env(safe-area-inset-bottom))}
