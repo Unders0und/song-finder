@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.7.2 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.7.4 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -88,9 +88,13 @@ Reference panel with momentum; it never makes the panel taller.
   Temperature, Aesthetic, Situations), parent first, flavors after.
   **Tap = YES (filled), hold = NO (struck), unsaid = outline.**
   Silence is not a no.
-- **Genre** — branch tree (name rule), search on top of the
-  Reference panel, tap YES / hold NO, close affinity neighbors
-  open under the branch holding the tapped genre.
+- **Genre** — Spotify-genre bubbles: Popular from your library,
+  Popular overall collapsed, genre groups one per row, same-size
+  neutral circles (no branch tints), tap YES emphasizes / hold
+  NO excludes. Proximity expands close genres beside the tap,
+  only in the tapped region, and keeps expanding from
+  recommended bubbles. Search hidden under the tabs by default
+  (no magnifier), pull-down reveal only.
 - **Region/Era** — Country / Language / Year sections, search on
   top, tap YES / hold NO, multiple at once. Not genres, not
   quick filters (v3.6.0).
@@ -463,3 +467,21 @@ sub-48 targets in measurements).
   bubble/gap/tabs drags scroll, pull-down reveals, scroll
   collapses, handle toggles, bottom edge to Recommendations,
   horizontal tab swipe, zero errors/overflow.
+
+## v3.7.4 · 2026-12-31 — Genre neutral, local proximity
+- Andrew confirmed the neutral preview after stopping a rushed
+  ship ("Confirm first"): no magnifier handle occupying space —
+  search hidden under the tabs by default when Reference opens,
+  pull-down at the top of the list is the only reveal, scrolling
+  collapses it again.
+- Circles neutral: one dark fill (#17181c) for every genre, no
+  branch tints, same 66px size everywhere including proximity
+  bubbles (no small ones). YES teal, NO struck, recommended
+  dashed teal ring.
+- Proximity is local to the tapped region (Popular / Popular
+  overall / one group / search): close genres insert beside the
+  tap only there; distant groups get no insertion (YES fill
+  still syncs everywhere). Tapping a recommended bubble expands
+  again from there in that region — before, tapping post-punk
+  recommended by indie rock expanded in Punk, where he wasn't
+  looking, so nothing visibly happened where he tapped.

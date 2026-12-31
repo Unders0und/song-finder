@@ -1262,30 +1262,16 @@ border-radius:16px;padding:12px;margin:4px 0 10px}
 .genreBubble{width:66px;height:66px;border-radius:50%;flex:none;
   display:grid;place-items:center;text-align:center;padding:6px;
   line-height:1.12;font-weight:600;color:#dfe0e6;
-  border:1px solid rgba(255,255,255,.1);background:#23252b;cursor:pointer}
-.genreBubble.small{width:52px;height:52px;padding:5px;align-self:center}
-.genreBubble.near{border:1.5px dashed #2a9d8f;
-  box-shadow:inset 0 0 0 2px rgba(42,157,143,.35);
+  border:1px solid rgba(255,255,255,.1);background:#17181c;cursor:pointer}
+.genreBubble.near{border:1.5px dashed #2ea89b;color:#c9f5ef;
   animation:genreNearIn .35s ease-out}
 @keyframes genreNearIn{from{transform:scale(.82);opacity:.4}
   to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){
 .genreBubble.near{animation:none}}
-.genreBubble.tint-rock{background:#2a2013}
-.genreBubble.tint-punk{background:#122b28}
-.genreBubble.tint-pop{background:#241832}
-.genreBubble.tint-hiphop{background:#132635}
-.genreBubble.tint-metal{background:#23252b}
-.genreBubble.tint-electronic{background:#14262e}
-.genreBubble.tint-jazzsoul{background:#2b2114}
-.genreBubble.tint-brazilian{background:#1d2b14}
-.genreBubble.tint-japanese{background:#2b1420}
-.genreBubble.tint-folkroots{background:#262014}
-.genreBubble.tint-more{background:#202127}
-.genreBubble.yes{background:#0d5c55;color:#eafffb;font-weight:700;
-  border-color:#2a9d8f}
-.genreBubble.no{color:#8a8b93;text-decoration:line-through;
-  border-color:#7a2b30}
+.genreBubble.yes{background:#0d7a6f;color:#eafffb;font-weight:700;
+  border:1px solid #0d7a6f}
+.genreBubble.no{color:#7d7e86;text-decoration:line-through}
 .genreGroup{margin-top:16px}
 .genreGroupHead{color:#6d6e76;font-size:11px;font-weight:700;
   letter-spacing:.14em;margin:0}
@@ -1323,17 +1309,17 @@ body.journeyMode .snapLayer1 .tabScroll,
 body.journeyMode .snapLayer1 .tabScroll *,
 body.journeyMode .snapLayer1 .genreBubble{
 touch-action:pan-y!important}
-.genreSearchWrap{flex:none;display:flex;flex-direction:column;
-align-items:center;margin:2px 0 4px}
-.genreSearchHandle{width:72px;height:30px;border:0;
-border-radius:999px;background:transparent;color:#8a8b93;
-font-size:21px;line-height:1;cursor:pointer;padding:0;
-touch-action:none}
-.genreSearchHandle:active{color:#fff}
+.genreSearchWrap{flex:none;margin:0}
 .genreSearchSlide{width:100%;max-height:0;overflow:hidden;opacity:0;
 transition:max-height .28s ease,opacity .22s ease}
 .genreSearchWrap.open .genreSearchSlide{max-height:64px;opacity:1}
-.genreSearchWrap.open .genreSearchHandle{color:#fff}
 .genreSearchSlide .genreSearchBar{width:100%;margin:2px 0 6px}
 @media (prefers-reduced-motion:reduce){
 .genreSearchSlide{transition:none}}
+
+/* ---- v3.7.4 Genre neutral (Andrew, confirmed preview): one
+   neutral dark fill for every genre, no branch tints, same
+   66px size everywhere including proximity bubbles; YES teal,
+   NO struck, recommended dashed teal ring. No magnifier
+   handle: search hidden under the tabs by default, pull-down
+   reveal only, zero space while closed. ---- */

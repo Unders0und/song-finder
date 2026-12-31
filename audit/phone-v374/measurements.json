@@ -1,0 +1,214 @@
+{
+ "412x915": {
+  "opening": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [],
+   "st": 0,
+   "overflowX": false
+  },
+  "tapIndieRock": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock"
+   ],
+   "st": 0,
+   "overflowX": false
+  },
+  "recommendedTapped": "post-punk",
+  "tapRecommended": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock",
+    "new wave<-post-punk@group:Rock",
+    "goth<-post-punk@group:Rock"
+   ],
+   "st": 0,
+   "overflowX": false
+  },
+  "pullDownReveal": {
+   "searchOpen": true,
+   "slideH": 56,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock",
+    "new wave<-post-punk@group:Rock",
+    "goth<-post-punk@group:Rock"
+   ],
+   "st": 0,
+   "overflowX": false
+  },
+  "scrollCollapse": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock",
+    "new wave<-post-punk@group:Rock",
+    "goth<-post-punk@group:Rock"
+   ],
+   "st": 305,
+   "overflowX": false
+  },
+  "footer": "Active Listening v3.7.4 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "opening": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [],
+   "st": 0,
+   "overflowX": false
+  },
+  "tapIndieRock": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock"
+   ],
+   "st": 0,
+   "overflowX": false
+  },
+  "recommendedTapped": "post-punk",
+  "tapRecommended": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock",
+    "new wave<-post-punk@group:Rock",
+    "goth<-post-punk@group:Rock"
+   ],
+   "st": 0,
+   "overflowX": false
+  },
+  "pullDownReveal": {
+   "searchOpen": true,
+   "slideH": 56,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock",
+    "new wave<-post-punk@group:Rock",
+    "goth<-post-punk@group:Rock"
+   ],
+   "st": 0,
+   "overflowX": false
+  },
+  "scrollCollapse": {
+   "searchOpen": false,
+   "slideH": 0,
+   "magnifier": false,
+   "bubbleSizes": [
+    66
+   ],
+   "neutralFills": [
+    "rgb(23, 24, 28)"
+   ],
+   "tintOrSmall": false,
+   "near": [
+    "alternative rock<-indie rock@group:Rock",
+    "garage rock<-indie rock@group:Rock",
+    "japanese indie<-indie rock@group:Rock",
+    "post-punk<-indie rock@group:Rock",
+    "new wave<-post-punk@group:Rock",
+    "goth<-post-punk@group:Rock"
+   ],
+   "st": 305,
+   "overflowX": false
+  },
+  "footer": "Active Listening v3.7.4 · 2026-12-31",
+  "errors": []
+ }
+}

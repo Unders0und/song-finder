@@ -179,3 +179,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   for search reveal / Setup / Recommendations; search tucked
   under tabs behind ⌕ handle, pull-down reveals, scroll collapses.
   Andrew verdict pending.
+- Genre neutral + local proximity (v3.7.4): no magnifier, search
+  hidden by default pull-reveal only; neutral same-size circles,
+  no branch tints; proximity inserts only in the tapped region
+  and keeps expanding from recommended bubbles. Andrew verdict
+  pending.

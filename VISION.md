@@ -1070,3 +1070,13 @@ the list first; edge overscroll still reaches Recommendations.
 Andrew still could not scroll and wanted the search bar hidden
 under the tabs. Interior touch is now purely native; search lives
 behind a slim handle, pull-down reveals, scrolling collapses.
+
+## 2026-12-31 — Genre neutral, local proximity v3.7.4
+Andrew: "stop running off to GitHub before you even understand
+what I'm asking. Confirm first!" Confirmed list shipped: no
+magnifier (search hidden by default on opening Reference,
+pull reveal only), same-size neutral circles (branch tints
+disliked, small proximity bubbles unexplained), proximity
+expands where he tapped — "I'm not looking there yet, so I care
+about the region where I tapped first" — and keeps expanding
+from recommended bubbles. Scroll confirmed fine at v3.7.3.

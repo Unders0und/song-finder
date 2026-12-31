@@ -550,14 +550,21 @@ ok(text().includes('Popular from your library') &&
    !document.querySelector('.genreSearchWrap').classList.contains('open') &&
    document.querySelector('.genreSearchWrap').previousElementSibling.classList.contains('pillWrap') &&
    document.querySelector('.genreSearchWrap').nextElementSibling.classList.contains('tabScroll') &&
-   document.querySelector('[data-act="toggleGenreSearch"]') &&
+   !document.querySelector('[data-act="toggleGenreSearch"]') &&
+   !document.querySelector('.genreSearchHandle') &&
+   !text().includes('⌕') &&
+   ![...document.querySelectorAll('.genreBubble')].some(e =>
+     /tint-|\bsmall\b/.test(e.className)) &&
+   css.includes('background:#17181c') &&
+   !css.includes('.genreBubble.tint-') &&
+   !css.includes('.genreBubble.small') &&
    !document.querySelector('.snapLayer0').textContent.trim() &&
    !document.querySelector('.setupRow') &&
    !document.querySelector('.snapLayer0 h3') &&
    css.includes('.genreBubble{width:66px;height:66px') &&
    css.includes('.genreBubble.near{') &&
    !document.querySelector('[data-hold="country"]'),
-  'v3.7.3 Genre: search hidden under tabs by default, handle only, 66px bubbles, popular/groups, no country');
+  'v3.7.4 Genre: search hidden under tabs by default, no magnifier, neutral same-size 66px bubbles, popular/groups, no country');
 /* v3.7.2 scrolling: native pan-y interior, live scroller, search
    bar is a drag surface (Andrew: "It's not scrolling"). */
 const appSrc372 = fs.readFileSync(dir + '/app.js', 'utf8');
@@ -566,12 +573,10 @@ ok(css.includes('touch-action:pan-y!important') &&
    appSrc372.includes('edgeGesture') &&
    appSrc372.includes('setGenreSearchOpen'),
   'v3.7.3 Genre scrolling: JS never intercepts interior touch, native pan-y !important, edge gestures');
-click('[data-act="toggleGenreSearch"]');
-ok(document.querySelector('.genreSearchWrap').classList.contains('open'),
-  'v3.7.3 Genre search handle reveals search');
-click('[data-act="toggleGenreSearch"]');
-ok(!document.querySelector('.genreSearchWrap').classList.contains('open'),
-  'v3.7.3 Genre search handle hides search again');
+ok(!document.querySelector('.genreSearchWrap').classList.contains('open') &&
+   appSrc372.includes('setGenreSearchOpen(true, false)') &&
+   !appSrc372.includes('toggleGenreSearch'),
+  'v3.7.4 Genre search: pull-down reveal only, no magnifier handle');
 const bubbleNames = [...document.querySelectorAll('.genreBubble')]
   .map(e => e.dataset.word);
 ok(bubbleNames.includes('post-punk') && bubbleNames.includes('shoegaze') &&
@@ -591,22 +596,39 @@ const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
   .map(e => e.dataset.word);
 ok(['alternative rock', 'dream pop', 'jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
-/* v3.7.1 proximity: similar genres visibly move beside a YES with
-   the near ring, even when already visible in the row. */
+/* v3.7.4 proximity LOCAL to tapped region (Andrew): tapping in
+   one section inserts near bubbles only there; distant groups
+   untouched. Tapping a recommended bubble expands again there. */
 const nearBubbles = [...document.querySelectorAll('.genreBubble.near')];
 ok(nearBubbles.length >= 3 &&
-   nearBubbles.every(e => e.dataset.nearTo &&
+   nearBubbles.every(e => e.dataset.nearTo && e.dataset.region &&
      ['alternative rock', 'dream pop', 'jazz'].includes(e.dataset.nearTo)),
-  'v3.7.1 proximity: near bubbles ringed beside YES: ' +
-  nearBubbles.map(e => e.dataset.word + '<-' + e.dataset.nearTo).join(','));
-ok(nearBubbles.some(e => {
-     let prev = e.previousElementSibling;
-     while (prev && prev.classList.contains('near'))
-       prev = prev.previousElementSibling;
-     return prev && prev.classList.contains('yes') &&
-       prev.dataset.word === e.dataset.nearTo;
+  'v3.7.4 proximity: near bubbles ringed beside YES in tapped region: ' +
+  nearBubbles.map(e => e.dataset.word + '<-' + e.dataset.nearTo +
+    '@' + e.dataset.region).join(','));
+ok(nearBubbles.every(e => {
+     const row = e.closest('.bubbleRow');
+     return row && [...row.querySelectorAll('.genreBubble')]
+       .every(b => b.dataset.region === e.dataset.region);
    }),
-  'v3.7.1 proximity: near bubbles sit immediately after their YES bubble');
+  'v3.7.4 proximity: every near bubble shares its row region (no distant insertion)');
+/* Tap a recommended bubble: proximity keeps expanding in that region. */
+const recBubble = nearBubbles.find(e =>
+  !e.classList.contains('yes') && !e.classList.contains('no'));
+const nearBefore = document.querySelectorAll('.genreBubble.near').length;
+if (recBubble) recBubble.dispatchEvent(
+  new window.MouseEvent('click', { bubbles: true }));
+const nearAfter = [...document.querySelectorAll('.genreBubble.near')];
+ok(!!recBubble && nearAfter.some(e =>
+     e.dataset.nearTo === recBubble.dataset.word &&
+     e.dataset.region === recBubble.dataset.region),
+  'v3.7.4 proximity keeps expanding from recommended ' +
+  (recBubble && recBubble.dataset.word) + ': near ' + nearBefore +
+  ' -> ' + nearAfter.length + ' [' +
+  nearAfter.map(e => e.dataset.word + '<-' + e.dataset.nearTo).join(',') + ']');
+ok(![...document.querySelectorAll('.genreBubble')].some(e =>
+     /tint-|\bsmall\b/.test(e.className)),
+  'v3.7.4 proximity bubbles same size, neutral (no small/tint classes)');
 const recsBeforeRegion = [...document.querySelectorAll('#recSection .card')]
   .map(e => e.dataset.id).join(',');
 click('[data-act="tab"][data-id="region"]');
@@ -951,7 +973,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.7.3 · 2026-12-31'), 'v3.7.3 footer');
+ok(document.body.textContent.includes('Active Listening v3.7.4 · 2026-12-31'), 'v3.7.4 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

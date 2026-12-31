@@ -2285,7 +2285,8 @@ if (typeof document !== 'undefined') {
   const state = {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
-    libQuery: '', genreQuery: '', genreOverallOpen: false, genreSearchOpen: false, regionQuery: '', openPlaylist: null, showCount: 80,
+    libQuery: '', genreQuery: '', genreOverallOpen: false, genreSearchOpen: false,
+    genreProximity: [], regionQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     lensBorn: '',
     knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
@@ -4022,14 +4023,12 @@ if (typeof document !== 'undefined') {
   }
   let genreCatalogCache = null;
   function genreBubble(name, opts) {
-    const { small, near, nearTo } = opts || {};
+    const { near, nearTo, region } = opts || {};
     const st = (J().genres || {})[name];
-    const tint = genreGroupOf(name).toLowerCase().replace(/[^a-z]+/g, '');
     const longest = Math.max(...name.split(/[\s-]/).map(w => w.length), 1);
-    const size = small ? 52 : 66;
-    const fs = Math.min(small ? 10 : 12, (size - 14) / (longest * 0.58));
-    return `<button class="genreBubble tint-${tint}${small ? ' small' : ''}${near ? ' near' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
-      data-hold="genre" data-word="${esc(name)}"${nearTo ? ` data-near-to="${esc(nearTo)}"` : ''} aria-pressed="${st === 'yes'}"
+    const fs = Math.min(12, (66 - 14) / (longest * 0.58));
+    return `<button class="genreBubble${near ? ' near' : ''}${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}"
+      data-hold="genre" data-word="${esc(name)}" data-region="${esc(region || '')}"${nearTo ? ` data-near-to="${esc(nearTo)}"` : ''} aria-pressed="${st === 'yes'}"
       aria-label="${esc(name)}${nearTo ? ', close to ' + esc(nearTo) : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}"
       style="font-size:${fs.toFixed(1)}px"><span>${esc(name)}</span></button>`;
   }
@@ -4046,10 +4045,12 @@ if (typeof document !== 'undefined') {
        themselves (no Setup head on this tab, search outside the
        scrolling panel so it stays put); proximity must be
        visible on tap — similar genres move beside the YES bubble
-       with a dashed ring, and similar genres not already in the
-       group appear small beside it. Before, similar only appeared
-       when not already visible anywhere, which on a synced
-       library meant nothing happened. */
+       with a dashed ring. v3.7.4 (Andrew, confirmed preview):
+       neutral circles, no branch tints, same size everywhere
+       (no small proximity bubbles), proximity local to the
+       tapped region and keeps expanding from recommended
+       bubbles; search hidden by default, no magnifier, pull
+       reveal only. */
     const q = norm(state.genreQuery);
     const yes = statedWords(J().genres, 'yes');
     const no = statedWords(J().genres, 'no');
@@ -4057,39 +4058,48 @@ if (typeof document !== 'undefined') {
       genreCatalogCache = { tracks: DATA.tracks,
         catalog: genreCatalog(DATA.tracks, []) };
     const catalog = genreCatalogCache.catalog;
-    /* Arrange a row around its YES bubbles: each YES is followed
-       immediately by its closest genres — ones already in the row
-       move there (dashed ring), and with expand, ones not in the
-       row appear small there too. */
-    const arrangedRow = (names, expand) => {
+    /* Proximity is LOCAL to the tapped region (v3.7.4, Andrew):
+       tapping a genre expands its close genres beside it only in
+       the section where he tapped — Popular, Popular overall, one
+       genre group, or search. Distant groups get no insertion
+       (the YES fill itself still syncs everywhere: same statement,
+       two doors). Tapping a recommended (near) bubble expands
+       again from there, in that same region, so it keeps going.
+       All circles same size, neutral, no branch tints. */
+    const arrangedRow = (names, region) => {
+      const anchors = (state.genreProximity || [])
+        .filter(e => e.region === region && yes.includes(e.anchor))
+        .map(e => e.anchor);
+      if (!anchors.length)
+        return `<div class="bubbleRow">${names
+          .map(n => genreBubble(n, { region })).join('')}</div>`;
       const inRow = new Set(names);
+      /* Genres that will move beside an anchor leave their old
+         spot in this row (only this row — other regions keep
+         their own layout untouched). */
       const moved = new Set();
-      yes.forEach(y => {
-        if (!inRow.has(y)) return;
-        similarGenres(catalog, y, 4).forEach(sim => {
-          if (inRow.has(sim) && sim !== y && !yes.includes(sim))
-            moved.add(sim);
-        });
-      });
+      anchors.forEach(a => similarGenres(catalog, a, 4).forEach(sim => {
+        if (inRow.has(sim) && sim !== a && !anchors.includes(sim))
+          moved.add(sim);
+      }));
       const emitted = new Set();
       const out = [];
-      names.forEach(name => {
-        if (moved.has(name) || emitted.has(name)) return;
+      const emit = (name, opts) => {
+        if (emitted.has(name)) return;
         emitted.add(name);
-        out.push(genreBubble(name));
-        if (!yes.includes(name)) return;
+        out.push(genreBubble(name, { ...opts, region }));
+        if (!anchors.includes(name)) return;
         similarGenres(catalog, name, 4).forEach(sim => {
-          if (sim === name || emitted.has(sim)) return;
-          if (inRow.has(sim) && !yes.includes(sim)) {
-            emitted.add(sim);
-            out.push(genreBubble(sim, { near: true, nearTo: name }));
-          } else if (expand && !inRow.has(sim)) {
-            emitted.add(sim);
-            out.push(genreBubble(sim,
-              { near: true, small: true, nearTo: name }));
-          }
+          if (sim !== name && !emitted.has(sim))
+            emit(sim, { near: true, nearTo: name });
         });
-      });
+      };
+      names.forEach(name => { if (!moved.has(name)) emit(name); });
+      /* An anchor inserted by an earlier expansion (a recommended
+         bubble he then tapped) is emitted through emit() above;
+         an anchor no longer in the row at all still expands at
+         the end rather than vanishing. */
+      anchors.forEach(a => emit(a));
       return `<div class="bubbleRow">${out.join('')}</div>`;
     };
     let main;
@@ -4097,8 +4107,8 @@ if (typeof document !== 'undefined') {
       const hits = catalog.all.filter(e => norm(e.name).includes(q))
         .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
         .map(e => e.name);
-      main = hits.length ? `<div class="bubbleRow">${hits
-        .map(n => genreBubble(n)).join('')}</div>` : '<p class="muted">—</p>';
+      main = arrangedRow(hits, 'search');
+      if (!hits.length) main = '<p class="muted">—</p>';
     } else {
       const visible = new Set([...catalog.popularLibrary,
         ...(state.genreOverallOpen ? catalog.popularOverall : []),
@@ -4122,29 +4132,26 @@ if (typeof document !== 'undefined') {
         const names = [...base, ...(extraByGroup[label] || [])];
         if (!names.length) return '';
         return `<div class="genreGroup"><h4 class="genreGroupHead">${esc(label.toUpperCase())}</h4>
-          ${arrangedRow(names, true)}</div>`;
+          ${arrangedRow(names, 'group:' + label)}</div>`;
       }).join('');
       main = `<div class="genreSec"><h3 class="sec dimSec branchHead"><span>Popular from your library</span></h3>
-          ${arrangedRow(catalog.popularLibrary, false)}</div>
+          ${arrangedRow(catalog.popularLibrary, 'popular')}</div>
         <button class="genreOverall${state.genreOverallOpen ? ' open' : ''}" data-act="toggleGenreOverall"
           aria-expanded="${state.genreOverallOpen}"><span>Popular overall</span>
           <span class="genreOverallChev">${state.genreOverallOpen ? '⌄' : '›'}</span></button>
-        ${state.genreOverallOpen ? arrangedRow(catalog.popularOverall, false) : ''}
+        ${state.genreOverallOpen ? arrangedRow(catalog.popularOverall, 'overall') : ''}
         <div class="genreSec"><h3 class="sec dimSec branchHead"><span>Genre groups</span></h3>
           ${groupsHtml}</div>
-        <p class="genreHint">tap YES · close genres move beside it · hold NO</p>`;
+        <p class="genreHint">tap YES · hold NO</p>`;
     }
     const searchOpen = state.genreSearchOpen || !!state.genreQuery;
     return {
       head: '',
-      /* v3.7.3 (Andrew): hide that freaking search bar under the
-         tabs by default. A slim handle with a search icon sits
-         under the tabs; tap it or pull the list down at its top
-         to reveal, scrolling the list collapses it again. */
+      /* v3.7.4 (Andrew): no magnifier handle occupying space —
+         the bar is hidden under the tabs by default when the
+         Reference page opens, and pull-down at the top of the
+         list is the only reveal. Scrolling collapses it again. */
       bar: `<div class="genreSearchWrap${searchOpen ? ' open' : ''}">
-          <button class="genreSearchHandle" data-act="toggleGenreSearch"
-            aria-expanded="${searchOpen}" aria-label="Search genres">
-            <span aria-hidden="true">⌕</span></button>
           <div class="genreSearchSlide"><input id="genreSearch"
             class="search tabSearch genreSearchBar" type="search"
             placeholder="Search genres…" value="${esc(state.genreQuery)}"
@@ -4412,6 +4419,7 @@ if (typeof document !== 'undefined') {
     const effectiveY = window.scrollY - panelTransform;
     const setupOpen = refY !== null && effectiveY < refY - 48;
     state.tab = tab; state.songLayersOpen = false;
+    if (tab === 'genre' && !state.genreQuery) state.genreSearchOpen = false;
     resetRecLensForLanding();
     ensureDeals(); render(false);
     scrollToPanel(setupOpen ? 0 : 1);
@@ -4422,6 +4430,7 @@ if (typeof document !== 'undefined') {
     if (tab) state.tab = tab; /* explicit entry (genre/vibe door) */
     ensureAddedTabs();
     state.songLayersOpen = false;
+    if (!state.genreQuery) state.genreSearchOpen = false;
     resetRecLensForLanding();
     ensureDeals();
     render(false);
@@ -5117,15 +5126,14 @@ if (typeof document !== 'undefined') {
       originScroll: m.originScroll, fromT: m.T,
       dur: target !== m.panel ? 240 : 280 });
   }
-  /* Genre search reveal/collapse without a re-render (v3.7.3):
+  /* Genre search reveal/collapse without a re-render (v3.7.3;
+     v3.7.4: pull-down only, no magnifier handle):
      toggling a class under the finger can never reset scroll. */
   function setGenreSearchOpen(open, focus) {
     state.genreSearchOpen = open;
     const wrap = document.querySelector('.genreSearchWrap');
     if (wrap) {
       wrap.classList.toggle('open', open);
-      const handle = wrap.querySelector('.genreSearchHandle');
-      if (handle) handle.setAttribute('aria-expanded', String(open));
       const input = wrap.querySelector('#genreSearch');
       if (input) {
         input.tabIndex = open ? 0 : -1;
@@ -5701,7 +5709,8 @@ if (typeof document !== 'undefined') {
         journey = newJourney();
         Object.assign(state, { journeyOpen: true, view: { kind: 'journey' },
           tab: 'song', songLayer: 'filtered', query: '',
-          genreQuery: '', regionQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
+          genreQuery: '', genreSearchOpen: false, genreProximity: [],
+          regionQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
           referenceSheet: false, addedSheet: false,
           lensBorn: '', knownLensKeys: [],
@@ -5813,7 +5822,6 @@ if (typeof document !== 'undefined') {
       render(true); },
     dealShelf: () => { dealShelf(); render(true); },
     toggleGenreOverall: () => { state.genreOverallOpen = !state.genreOverallOpen; render(true); },
-    toggleGenreSearch: () => { setGenreSearchOpen(!state.genreSearchOpen, true); },
     dealRecs: () => { dealRecs(); render(true); },
     recLens: el => {
       if (el.dataset.id === state.recLens) toggleLensReveal();
@@ -6131,7 +6139,7 @@ if (typeof document !== 'undefined') {
     clearTimeout(holdTimer);
     holdTimer = setTimeout(() => {
       holdFired = true;
-      applyExclusive(el.dataset.hold, el.dataset.word, 'hold');
+      applyExclusive(el.dataset.hold, el.dataset.word, 'hold', el);
     }, HOLD_MS);
   });
   /* Moving = scrolling/pulling, not holding: never fire NO mid-scroll. */
@@ -6146,7 +6154,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('contextmenu', ev => {
     if (ev.target.closest('[data-hold]')) ev.preventDefault();
   });
-  function applyExclusive(kind, word, action) {
+  function applyExclusive(kind, word, action, el) {
     if (kind === 'vibe') J().vibes = toggleExclusive(J().vibes, word, action);
     else if (kind === 'country') {
       J().countries = toggleExclusive(
@@ -6158,7 +6166,18 @@ if (typeof document !== 'undefined') {
       J().eras = toggleExclusive(
         statementMap(J(), 'eras', 'era'), word, action);
       J().era = statedWords(J().eras, 'yes')[0] || '';
-    } else J().genres = toggleExclusive(J().genres, word, action);
+    } else {
+      J().genres = toggleExclusive(J().genres, word, action);
+      /* Local proximity (v3.7.4): a YES expands only in the
+         region tapped; un-YES / NO retracts that anchor there.
+         Other regions' expansions are untouched. */
+      const region = (el && el.dataset && el.dataset.region) ||
+        ('group:' + genreGroupOf(word));
+      state.genreProximity = (state.genreProximity || [])
+        .filter(e => !(e.region === region && e.anchor === word));
+      if (J().genres[word] === 'yes')
+        state.genreProximity.push({ region, anchor: word });
+    }
     statementsChanged(kind === 'vibe' ? 'vibes' :
       kind === 'genre' ? 'genre' : 'region');
     render(true);
@@ -6167,7 +6186,7 @@ if (typeof document !== 'undefined') {
   function dispatchTap(holdEl, el, ev) {
     if (holdEl) {
       if (holdFired) { holdFired = false; return; }
-      applyExclusive(holdEl.dataset.hold, holdEl.dataset.word, 'tap');
+      applyExclusive(holdEl.dataset.hold, holdEl.dataset.word, 'tap', holdEl);
       return;
     }
     const keepSel = ['selectCard', 'cardLike', 'cardKick', 'cardLater',
