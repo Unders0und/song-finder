@@ -460,10 +460,10 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   ok(!appSrc.includes('data-act="play"'),
     'clean unselected cards: no play buttons in source');
   ok(appSrc.includes('selectCard') && appSrc.includes('playSelected') &&
-     appSrc.includes('cardLike') && appSrc.includes('openReferenceSheet') &&
+     appSrc.includes('cardLike') && appSrc.includes('openAddedModal') &&
      appSrc.includes('seedToggle') && appSrc.includes('finalRemove') &&
      !appSrc.includes('magicCard') && !appSrc.includes('endSections'),
-    'v3.4.5 card actions + reference/added sheets; magic cards gone');
+    'v3.9.0 card actions + merged Added modal; magic cards gone');
   ok(app.spotifyEmbedUrl('abc', true).includes('autoplay=1'),
     'next/prev embed carries autoplay=1');
   ok(!app.spotifyEmbedUrl('abc', false).includes('autoplay'),
@@ -538,7 +538,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
       'bottom-half dealing draws from new pool');
   }
-  ok(appSrc.includes('playerLike') && appSrc.includes('kickToward') &&
+  ok(appSrc.includes('playerLike') && appSrc.includes('kickRoute') &&
      appSrc.includes('laterAddSpotify'), 'player Like/Kick/Later actions present');
   // v3.1.1 art queue discipline + single-embed src changes.
   ok(app.ART_MAX_CONCURRENT === 2, 'art concurrency capped at 2');
@@ -576,14 +576,25 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'tap with buttons visible = undo Like');
   // v3.5.5 recommendation tap: buttons immediately, no auto-harvest;
   // retap with buttons visible unselects.
-  ok(app.cardTapAction(false, false, true) === 'showButtons',
-    'rec tap unpicked = buttons immediately, no auto-harvest');
+  ok(app.cardTapAction(false, false, true) === 'like',
+    'v3.9.0 rec tap unpicked = like/harvest');
   ok(app.cardTapAction(true, false, true) === 'showButtons',
     'rec tap added = buttons');
   ok(app.cardTapAction(false, true, true) === 'unlike',
     'rec retap with buttons = unselect/dismiss');
   ok(app.cardTapAction(true, true, true) === 'unlike',
     'rec retap with buttons added = unselect from playlist');
+  ok(appSrc.includes('openKick') && appSrc.includes('kickNever') &&
+     appSrc.includes('kickUndo') && appSrc.includes('cardHoldFired') &&
+     appSrc.indexOf('kickNever') < appSrc.indexOf('Where does it belong?') &&
+     !appSrc.includes('kickDifferent') && !appSrc.includes('kickHate'),
+    'v3.9.0 kicking: hold kick, Never first, genre/vibes routing, undo');
+  ok(appSrc.includes('addedModalTab') && appSrc.includes('seedRemove') &&
+     appSrc.includes('addedRemove') &&
+     appSrc.includes("addedButtonHtml(act === 'dealRecs' ? 'added' : 'reference')") &&
+     !appSrc.includes('openReferenceSheet') &&
+     !appSrc.includes('openAddedSheet'),
+    'v3.9.0 one Added button, Reference/Added tabs, rows removable');
   ok(!appSrc.includes('data-act="closeReferenceSheet">Done') &&
      !appSrc.includes('data-act="closeAddedSheet">Done'),
     'v3.5.5 Reference/Added sheets have no Done button');
@@ -768,15 +779,15 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      !appSrc.includes('END_SECTIONS') &&
      appSrc.includes("dealRowHtml('dealShelf', 'refresh reference')") &&
      appSrc.includes("dealRowHtml('dealRecs', 'refresh recommendations')") &&
-     appSrc.includes('referenceButtonHtml') &&
-     appSrc.includes('referenceSheetHtml') &&
      appSrc.includes('addedButtonHtml') &&
-     appSrc.includes('addedSheetHtml') &&
+     appSrc.includes('addedModalHtml') &&
+     appSrc.includes('addedButtonHtml') &&
+     appSrc.includes('kickSheetHtml') &&
      appSrc.includes('addedRecommendationIds') &&
      appSrc.includes('rememberAddedRecommendation') &&
-     appSrc.includes("const side = act === 'dealRecs' ? addedButtonHtml()") &&
+     appSrc.includes("addedButtonHtml(act === 'dealRecs' ? 'added' : 'reference')") &&
      appSrc.includes('return `<div class="dealRow">${side}<button class="dealBtn"'),
-    'v3.4.5 clean end: Reference/Added LEFT of refresh buttons');
+    'v3.9.0 clean end: one Added LEFT of refresh buttons, context tab');
   ok(appSrc.includes('state.recByLens') &&
      appSrc.includes('function liveRedealRecs(changedLens)') &&
      appSrc.includes("add('journey'); add('song'); add(changedLens); add(state.recLens);") &&
@@ -1007,7 +1018,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      !appSrc.includes('finalBtn') && !appSrc.includes('portalTop'),
     'no layer toggle, no top playlist button');
   ok(appSrc.includes('isRecContext') &&
-     appSrc.includes('Later lives only here'),
+     appSrc.includes('Later only on recommendations'),
     'Later only on recommendations');
   {
     const filtered = app.allRingGradient(

@@ -349,55 +349,56 @@ ok(window.__embedCalls.slice(callsBeforePrev).some(c => c.startsWith('loadEntity
    window.__embedCalls.slice(callsBeforePrev).includes('play'),
   'Previous: loadEntity + play() (autoplay)');
 const frameEl = document.querySelector('.playerSheet iframe');
+ok(!!frameEl, 'player embed present before kick');
 click('[data-act="playerKick"]');
-ok(document.querySelector('.playerSheet iframe') === frameEl,
-  'single controller iframe: panel re-render does not reload embed');
-click('[data-act="playerKick"]');
-click('[data-act="closePlayer"]');
+ok(document.querySelector('.kickSheet') &&
+   document.querySelector('[data-act="kickNever"]') &&
+   text().indexOf('Never') < text().indexOf('Where does it belong?'),
+  'v3.9.0 player Kick opens smart kick screen, Never first');
+click('[data-act="kickUndo"]');
+ok(!document.querySelector('.kickSheet') && text().includes('Kick undone'),
+  'v3.9.0 Undo kick restores and closes');
+click('.snapLayer1 .grid .card.picked, .snapLayer1 .grid .card');
 ok(document.querySelector('.playerWrap').hidden, 'player closes back to list');
 ok(window.__embedCalls.includes('pause') && window.__embedCalls.includes('destroy'),
   'closing modal stops song: pause + destroy controller');
 ok(!document.querySelector('.playerSheet iframe'),
   'closing modal removes embed iframe (src gone, song cannot continue)');
-// kick from reference card: seed, buttons, Kick (no Later here)
-[...document.querySelectorAll('.snapLayer1 .grid .card')]
-  .find(e => !e.classList.contains('picked'))
-  .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-[...document.querySelectorAll('.snapLayer1 .grid .card')]
-  .find(e => e.classList.contains('picked'))
+// v3.9.0 kicking: tap like, Kick button/hold opens smart screen,
+// Never first, genre/vibes routing, kicking undoes like.
+const kickTarget = [...document.querySelectorAll('.snapLayer1 .grid .card')]
+  .find(e => !e.classList.contains('picked'));
+const kickedSeedId = kickTarget.dataset.id;
+kickTarget.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+document.querySelector('.snapLayer1 .grid .card[data-id="' + kickedSeedId + '"]')
   .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 ok(!document.querySelector('.cardWrap.sel [data-act="cardLater"]'),
   'reference buttons have no Later');
 click('[data-act="cardKick"]');
-ok(text().includes('Different vibe') && text().includes('Hate it'), 'kick choices');
-click('[data-act="kickDifferent"]');
-ok(document.querySelector('[data-act="kickToward"]'), 'different-vibe word choices');
-click('[data-act="kickToward"]');
-ok(document.body.textContent.includes('Floating ·'), 'kick routes toward chosen vibe');
-// v3.5.5 recommendation tap: buttons immediately, no auto-harvest;
-// retap unselects. Later only here.
+ok(document.querySelector('.kickSheet') &&
+   text().includes('Kicked · like removed') &&
+   document.querySelector('[data-act="kickNever"]') &&
+   document.querySelector('[data-act="kickGenre"]') &&
+   document.querySelector('[data-act="kickVibe"]') &&
+   document.getElementById('kickSearch') &&
+   !document.querySelector('[data-act="kickDifferent"]'),
+  'v3.9.0 kick screen: Never first + genre/vibes routing, no old doors [' + [!!document.querySelector('.kickSheet'), text().includes('Kicked · like removed'), !!document.querySelector('[data-act="kickNever"]'), !!document.querySelector('[data-act="kickGenre"]'), !!document.querySelector('[data-act="kickVibe"]'), !!document.getElementById('kickSearch')].join(',') + '] ' + (document.querySelector('.kickLabel')||{}).textContent);
+ok(!document.querySelector('.snapLayer1 .grid .card[data-id="' + kickedSeedId + '"].picked'),
+  'kicking undoes like');
+click('[data-act="kickRoute"]');
+ok(document.body.textContent.includes('Floating ·'),
+  'kick routes toward picked genre/vibes, listen later there');
+// v3.9.0 recommendation tap = like/harvest; tap liked = buttons;
+// retap with buttons unselects. Later only here.
 click('#recSection .card');
-ok(!document.querySelector('#recSection .card.picked'),
-  'rec tap does NOT auto-harvest to final playlist');
+ok(document.querySelector('#recSection .card.picked .likeHeart'),
+  'v3.9.0 rec tap likes/harvests with heart');
+click('#recSection .card.picked');
 ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="cardKick"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="cardLater"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="playSelected"]'),
-  'rec tap opens Add/Kick/Later/Play immediately');
-ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]')
-     .textContent.trim() === 'Add', 'rec action is Add before adding');
-// retap while buttons visible, not added: dismiss, still not added
-click('#recSection .cardWrap.sel .card');
-ok(!document.querySelector('#recSection .cardWrap.sel') &&
-   !document.querySelector('#recSection .card.picked'),
-  'rec retap with buttons dismisses without adding');
-// tap again -> buttons -> Add harvests explicitly
-click('#recSection .card');
-click('#recSection .cardWrap.sel [data-act="cardLike"]');
-ok(document.querySelector('#recSection .card.picked') &&
-   !document.querySelector('#recSection .cardWrap.sel'),
-  'explicit Add harvests rec to final playlist');
-click('#recSection .card.picked');
+  'tap liked rec opens Added/Kick/Later/Play');
 ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]')
      .textContent.trim() === 'Added ✓', 'added rec action shows Added ✓');
 click('#recSection .cardWrap.sel [data-act="cardLater"]');
@@ -406,17 +407,18 @@ ok(text().includes('Listen later') && text().includes('Specific playlist'),
 click('[data-act="laterListen"]');
 ok(text().includes('Later ✓'), 'later saves to listen later');
 ok(!document.querySelector('.cardWrap.sel'), 'Later action: card normal');
-// specific playlist via another rec (buttons first, no harvest)
+// specific playlist via another rec: tap like, tap liked, Later
 click('#recSection .card:not(.picked)');
+click('#recSection .card.picked');
 ok(document.querySelector('#recSection .cardWrap.sel'),
-  'unpicked rec tap shows buttons for Later');
+  'tap liked rec shows buttons for Later');
 click('#recSection .cardWrap.sel [data-act="cardLater"]');
 click('[data-act="laterPlaylist"]');
 ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices');
 click('[data-act="laterAddSpotify"]');
 ok(text().includes('Added ·'), 'playlist add confirmed');
 ok(!document.querySelector('.cardWrap.sel'), 'playlist add: card normal');
-// retap with buttons visible unselects an added rec; re-add it
+// retap with buttons visible unselects an added rec; re-like it
 click('#recSection .card.picked');
 ok(document.querySelector('#recSection .cardWrap.sel'), 'buttons on added rec');
 const unselectId = document.querySelector('#recSection .cardWrap.sel .card').dataset.id;
@@ -425,9 +427,8 @@ ok(!document.querySelector('#recSection .cardWrap.sel') &&
    !document.querySelector('#recSection .card[data-id="' + unselectId + '"].picked'),
   'rec retap with buttons unselects from playlist');
 click('#recSection .card[data-id="' + unselectId + '"]');
-click('#recSection .cardWrap.sel [data-act="cardLike"]');
 ok(document.querySelector('#recSection .card[data-id="' + unselectId + '"].picked'),
-  're-Add after unselect harvests again');
+  're-tap after unselect likes/harvests again');
 assertRecsNew('after rec add/unselect');
 // three snap layers: nothing hidden, portal returns to top
 ok(document.querySelector('.pillBar') && document.getElementById('songSearch') &&
@@ -635,7 +636,8 @@ ok(nearBubbles.every(e => {
   'v3.7.4 proximity: every near bubble shares its row region (no distant insertion)');
 /* Tap a recommended bubble: proximity keeps expanding in that region. */
 const recBubble = nearBubbles.find(e =>
-  !e.classList.contains('yes') && !e.classList.contains('no'));
+  e.dataset.nearTo && !e.classList.contains('yes') &&
+  !e.classList.contains('no'));
 const nearBefore = document.querySelectorAll('.genreBubble.near').length;
 if (recBubble) recBubble.dispatchEvent(
   new window.MouseEvent('click', { bubbles: true }));
@@ -723,26 +725,27 @@ ok([...document.querySelectorAll('#recSection .card')]
   'lens switch/reference switch does not redeal Genre lens');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS BASED ON',
   'rec header names current lens');
-// v3.4.5 buttons: Added left of refresh recommendations shows
-// recommendations added so far; Reference left of refresh reference.
+// v3.9.0 one Added button both rows; modal Reference/Added tabs
+// opens on context tab; rows removable from list entirely.
 click('[data-act="recLens"][data-id="journey"]');
 {
   const row = document.querySelector('#recSection .dealRow');
   const acts = row ? [...row.querySelectorAll('button')]
     .map(b => b.dataset.act) : [];
-  ok(acts.join(',') === 'openAddedSheet,dealRecs' &&
-     !row.querySelector('[data-act="openReferenceSheet"]'),
-    'Added button LEFT of refresh recommendations: ' + acts.join(','));
+  ok(acts.join(',') === 'openAddedModal,dealRecs' &&
+     row.querySelector('[data-act="openAddedModal"]').dataset.tab === 'added',
+    'Added button LEFT of refresh recommendations, Added context: ' + acts.join(','));
 }
 const addedBtnText = document.querySelector(
-  '#recSection [data-act="openAddedSheet"]').textContent.trim();
+  '#recSection [data-act="openAddedModal"]').textContent.trim();
 ok(/^Added · [1-9]\d*$/.test(addedBtnText),
-  'Added button shows harvested count: ' + addedBtnText);
-click('#recSection [data-act="openAddedSheet"]');
+  'Added button shows picked count: ' + addedBtnText);
+click('#recSection [data-act="openAddedModal"]');
 ok(document.querySelector('.addedSheet') &&
+   document.querySelector('.addedTab.on').dataset.tab === 'added' &&
    document.querySelectorAll('.addedRow').length >= 1 &&
    document.querySelectorAll('.addedRow.on').length >= 1,
-  'Added sheet lists recommendations added so far');
+  'Added modal opens on Added tab from recommendations');
 const addedOnBefore = document.querySelectorAll('.addedRow.on').length;
 click('.addedRow.on [data-act="addedToggle"]');
 ok(document.querySelectorAll('.addedRow.on').length ===
@@ -752,40 +755,55 @@ ok(document.querySelectorAll('.addedRow.on').length ===
 click('.addedRow:not(.on) [data-act="addedToggle"]');
 ok(document.querySelectorAll('.addedRow.on').length === addedOnBefore,
   'Added toggle re-adds recommendation');
+const addedRowsBefore = document.querySelectorAll('.addedRow').length;
+click('.addedRow [data-act="addedRemove"]');
+ok(document.querySelectorAll('.addedRow').length === addedRowsBefore - 1,
+  'v3.9.0 Added row ✕ removes recommendation from Added list');
 ok(![...document.querySelectorAll('.addedSheet button')]
      .some(b => b.textContent.trim() === 'Done'),
-  'Added sheet has no Done button');
-click('.sheetWrap[data-act="closeAddedSheet"]');
+  'Added modal has no Done button');
+click('.sheetWrap[data-act="closeAddedModal"]');
 ok(!document.querySelector('.addedSheet'),
-  'Added sheet closes by tapping outside');
-// Reference button LEFT of refresh reference (Song/Filtered),
-// opening the seeds sheet.
+  'Added modal closes by tapping outside');
+// Reference context: same Added button, opens Reference tab.
 click('[data-act="tab"][data-id="song"]');
 {
   const row = document.querySelector('.snapLayer1 .dealRow');
   const acts = row ? [...row.querySelectorAll('button')]
     .map(b => b.dataset.act) : [];
-  ok(acts.join(',') === 'openReferenceSheet,dealShelf',
-    'Reference button LEFT of refresh reference: ' + acts.join(','));
+  ok(acts.join(',') === 'openAddedModal,dealShelf' &&
+     row.querySelector('[data-act="openAddedModal"]').dataset.tab === 'reference',
+    'Added button LEFT of refresh reference, Reference context: ' + acts.join(','));
 }
-const refBtnText = document.querySelector(
-  '.snapLayer1 [data-act="openReferenceSheet"]').textContent.trim();
-ok(/^Reference · \d+$/.test(refBtnText),
-  'Reference button shows seed count: ' + refBtnText);
-click('.snapLayer1 [data-act="openReferenceSheet"]');
-ok(document.querySelector('.referenceSheet') &&
+click('.snapLayer1 [data-act="openAddedModal"]');
+ok(document.querySelector('.addedSheet') &&
+   document.querySelector('.addedTab.on').dataset.tab === 'reference' &&
    document.querySelectorAll('.seedRow').length >= 1,
-  'seeds sheet lists picked reference songs only');
+  'Added modal opens on Reference tab from reference');
 const seedRowsBefore = document.querySelectorAll('.seedRow.on').length;
-click('.seedRow:not(.on) [data-act="seedToggle"]');
-ok(document.querySelectorAll('.seedRow.on').length === seedRowsBefore + 1,
-  'seed toggle adds seed to final playlist');
-ok(![...document.querySelectorAll('.referenceSheet button')]
-     .some(b => b.textContent.trim() === 'Done'),
-  'Reference sheet has no Done button');
-click('.sheetWrap[data-act="closeReferenceSheet"]');
-ok(!document.querySelector('.referenceSheet'),
-  'Reference sheet closes by tapping outside');
+if (document.querySelector('.seedRow:not(.on) [data-act="seedToggle"]')) {
+  click('.seedRow:not(.on) [data-act="seedToggle"]');
+  ok(document.querySelectorAll('.seedRow.on').length === seedRowsBefore + 1,
+    'seed toggle adds seed to final playlist');
+}
+click('[data-act="addedModalTab"][data-tab="added"]');
+ok(document.querySelector('.addedTab.on').dataset.tab === 'added',
+  'Added modal tabs switch inside modal');
+click('[data-act="addedModalTab"][data-tab="reference"]');
+const seedCountBefore = document.querySelectorAll('.seedRow').length;
+click('.seedRow [data-act="seedRemove"]');
+ok(document.querySelectorAll('.seedRow').length === seedCountBefore - 1,
+  'v3.9.0 Reference row ✕ removes seed from Reference list');
+click('[data-act="addedModalTab"][data-tab="added"]');
+if (!document.querySelector('[data-act="addedAddAll"]').disabled)
+  click('[data-act="addedAddAll"]');
+click('.sheetWrap[data-act="closeAddedModal"]');
+ok(!document.querySelector('.addedSheet'),
+  'Added modal closes by tapping outside from Reference');
+click('#recSection .card:not(.picked)');
+click('#recSection .card:not(.picked)');
+ok(document.querySelectorAll('#recSection .card.picked').length >= 2,
+  'another rec tap-like before final');
 // final via portal: PLAYLIST only, nothing auto-added
 click('.mainNav [data-main="build"]');
 ok(!document.querySelector('.mcard') && !document.querySelector('#threads') &&
@@ -905,15 +923,15 @@ ok(!!document.querySelector('#finalWrap [data-act="endJourney"]'),
 {
   const row=document.querySelector('#finalWrap .finalEndRow');
   const acts=row?[...row.querySelectorAll('button')].map(b=>b.dataset.act):[];
-  ok(acts.join(',')==='openReferenceSheet,endJourney',
-    'Reference button beside End journey in final: '+acts.join(','));
+  ok(acts.join(',')==='openAddedModal,endJourney',
+    'Added button beside End journey in final: '+acts.join(','));
 }
-click('#finalWrap [data-act="openReferenceSheet"]');
-ok(document.querySelector('.referenceSheet .seedRow'),
-  'final Reference button opens seeds sheet');
-click('.sheetWrap[data-act="closeReferenceSheet"]');
-ok(!document.querySelector('.referenceSheet') && document.querySelector('#finalWrap'),
-  'final Reference sheet closes by tapping outside');
+click('#finalWrap [data-act="openAddedModal"]');
+ok(document.querySelector('.addedSheet .addedTab.on').dataset.tab === 'added',
+  'final Added button opens Added tab');
+click('.sheetWrap[data-act="closeAddedModal"]');
+ok(!document.querySelector('.addedSheet') && document.querySelector('#finalWrap'),
+  'final Added modal closes by tapping outside');
 click('#finalWrap [data-act="endJourney"]');
 ok(text().includes('End this journey?') &&
    text().includes('Saved playlists, listen-later and fed art stay saved'),
@@ -1005,7 +1023,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.8.1 · 2026-12-31'), 'v3.8.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.9.0 · 2026-12-31'), 'v3.9.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

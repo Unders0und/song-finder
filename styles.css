@@ -1353,3 +1353,49 @@ transition:max-height .28s ease,opacity .22s ease}
 .regionSecs .chip.external.yes{background:#556b1f;
   border-color:#8aa84b;color:#f4ffd8}
 .chip.external.no{color:#7d7e86;border-color:var(--border)}
+
+/* ---- v3.9.0 Kicking + merged Added modal (Andrew) ----
+   Tap like (heart), hold kick (screen: Never first, genre/vibes
+   routing). One Added button, Reference/Added tabs inside,
+   rows removable from the list (✕). ---- */
+.likeHeart{position:absolute;top:10px;right:10px;z-index:2;
+width:26px;height:26px;border-radius:50%;background:#0d7a6f;color:#fff;
+display:flex;align-items:center;justify-content:center;font-size:14px}
+.card{position:relative}
+.card.kickHeld,.trow.kickHeld{transform:rotate(-2deg) scale(.97);
+border-color:#ff5a5a}
+.addedTabs{display:flex;gap:8px;margin-bottom:8px}
+.addedTab{flex:1;min-height:48px;border-radius:999px;
+border:1px solid var(--border2);background:transparent;color:var(--muted);
+font-size:14.5px;font-weight:750}
+.addedTab.on{background:#f2f2f0;color:#111;border-color:#f2f2f0}
+.seedRemove{color:#ff8a8a}
+.kickWrap{z-index:58}
+.kickSheet{max-height:92dvh}
+.kickLabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+color:var(--muted);margin:2px 0 12px}
+.kickSong{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.kickArt{width:76px;height:76px;border-radius:12px;flex:none;
+transform:rotate(-3deg);box-shadow:inset 0 0 0 3px #ff5a5a}
+.kickTitle{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.kickNever{width:100%;min-height:60px;border-radius:18px;
+border:1px solid #ff5a5a;background:#2a1216;color:#fff;text-align:left;
+padding:10px 18px;font-size:17px;font-weight:800}
+.kickNever span{display:block;font-size:12.5px;font-weight:400;color:#ffb3b3;margin-top:2px}
+.kickOr{display:flex;align-items:center;gap:12px;color:#777781;
+font-size:12px;margin:14px 0 2px}
+.kickOr:before,.kickOr:after{content:"";flex:1;height:1px;background:#2b2b32}
+.kickH{font-size:18px;margin:10px 0 4px}
+.kickSub{margin:0 0 4px}
+.kickSec{font-size:11px;letter-spacing:.13em;text-transform:uppercase;
+color:var(--muted);margin:14px 0 7px}
+.kickVibeChip{min-height:48px;padding:12px 16px}
+.kickVibeChip.on{background:#2a1d4d;border-color:#8b7cf0;color:#ddd3ff;font-weight:700}
+.kickSearch{margin-top:12px;min-height:52px;border-radius:999px}
+.kickRoute{margin-top:12px;padding:14px 16px;border-radius:16px;
+background:#191423;border:1px solid #4b3577;color:#d9d0ff;
+font-size:14px;line-height:1.45}
+.kickRoute b{color:#fff}
+.kickConfirm{width:100%;min-height:56px;margin-top:12px}
+.kickUndo{min-height:50px;margin-top:10px}
+.refCard.picked::after{content:none}

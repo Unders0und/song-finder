@@ -1362,13 +1362,59 @@ transition:max-height .28s ease,opacity .22s ease}
 .regionSecs .chip.external.yes{background:#556b1f;
   border-color:#8aa84b;color:#f4ffd8}
 .chip.external.no{color:#7d7e86;border-color:var(--border)}
+
+/* ---- v3.9.0 Kicking + merged Added modal (Andrew) ----
+   Tap like (heart), hold kick (screen: Never first, genre/vibes
+   routing). One Added button, Reference/Added tabs inside,
+   rows removable from the list (✕). ---- */
+.likeHeart{position:absolute;top:10px;right:10px;z-index:2;
+width:26px;height:26px;border-radius:50%;background:#0d7a6f;color:#fff;
+display:flex;align-items:center;justify-content:center;font-size:14px}
+.card{position:relative}
+.card.kickHeld,.trow.kickHeld{transform:rotate(-2deg) scale(.97);
+border-color:#ff5a5a}
+.addedTabs{display:flex;gap:8px;margin-bottom:8px}
+.addedTab{flex:1;min-height:48px;border-radius:999px;
+border:1px solid var(--border2);background:transparent;color:var(--muted);
+font-size:14.5px;font-weight:750}
+.addedTab.on{background:#f2f2f0;color:#111;border-color:#f2f2f0}
+.seedRemove{color:#ff8a8a}
+.kickWrap{z-index:58}
+.kickSheet{max-height:92dvh}
+.kickLabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+color:var(--muted);margin:2px 0 12px}
+.kickSong{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.kickArt{width:76px;height:76px;border-radius:12px;flex:none;
+transform:rotate(-3deg);box-shadow:inset 0 0 0 3px #ff5a5a}
+.kickTitle{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.kickNever{width:100%;min-height:60px;border-radius:18px;
+border:1px solid #ff5a5a;background:#2a1216;color:#fff;text-align:left;
+padding:10px 18px;font-size:17px;font-weight:800}
+.kickNever span{display:block;font-size:12.5px;font-weight:400;color:#ffb3b3;margin-top:2px}
+.kickOr{display:flex;align-items:center;gap:12px;color:#777781;
+font-size:12px;margin:14px 0 2px}
+.kickOr:before,.kickOr:after{content:"";flex:1;height:1px;background:#2b2b32}
+.kickH{font-size:18px;margin:10px 0 4px}
+.kickSub{margin:0 0 4px}
+.kickSec{font-size:11px;letter-spacing:.13em;text-transform:uppercase;
+color:var(--muted);margin:14px 0 7px}
+.kickVibeChip{min-height:48px;padding:12px 16px}
+.kickVibeChip.on{background:#2a1d4d;border-color:#8b7cf0;color:#ddd3ff;font-weight:700}
+.kickSearch{margin-top:12px;min-height:52px;border-radius:999px}
+.kickRoute{margin-top:12px;padding:14px 16px;border-radius:16px;
+background:#191423;border:1px solid #4b3577;color:#d9d0ff;
+font-size:14px;line-height:1.45}
+.kickRoute b{color:#fff}
+.kickConfirm{width:100%;min-height:56px;margin-top:12px}
+.kickUndo{min-height:50px;margin-top:10px}
+.refCard.picked::after{content:none}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.8.1 · 2026-12-31</p>
+  <p class="note">Active Listening v3.9.0 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -3512,18 +3558,12 @@ function importSpotifyLibrary(opts) {
       return lib;
     });
 }
-/* Card tap state machine (v3.5.5, Andrew):
-   reference/library cards: tap = seed (Like); tap already-seeded =
-   show buttons (Like/Kick/Play — NO Later on reference songs);
-   tap while buttons visible = undo seed.
-   Recommendation cards: tap brings up buttons immediately
-   (Add/Kick/Later/Play — Later lives only here), with NO
-   auto-harvest on first tap; tap while buttons visible =
-   unselect (dismiss, and remove from playlist if added). */
-function cardTapAction(liked, buttonsVisible, isRecommendation) {
-  if (isRecommendation) {
-    return buttonsVisible ? 'unlike' : 'showButtons';
-  }
+/* Card tap state machine (v3.9.0 kicking, Andrew: tap like,
+   hold kick): tap = like (reference seed / recommendation
+   harvest); tap already-liked = show buttons (Like/Kick/Play,
+   Later only on recommendations); tap while buttons visible =
+   undo like. Hold = kick screen, kicking undoes the like. */
+function cardTapAction(liked, buttonsVisible) {
   if (buttonsVisible) return 'unlike';
   return liked ? 'showButtons' : 'like';
 }
@@ -3983,7 +4023,7 @@ if (typeof document !== 'undefined') {
     genreProximity: [], regionQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     lensBorn: '',
-    knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
+    knownLensKeys: [], addedModal: '', kickSheet: null, lastPickId: '',
     player: null, playerQuery: '', confirm: null, sheet: null, notice: '',
     exportSheet: null, syncSheet: null,
     welcome: !isTestVersion && !syncedLibrary &&
@@ -4492,26 +4532,12 @@ if (typeof document !== 'undefined') {
   /* ---- clean journey end (v3.4.4, Andrew) ----
      No magic cards, no threads/strings, no stack. Recommendations
      are harvested into J().finalIds during the journey; the final
-     is the PLAYLIST only. Reference seeds live behind a small
-     Reference button to the LEFT of refresh reference (v3.4.5);
-     on Recommendations, an Added button to the left of refresh
-     recommendations shows the recommendations added so far.
-     Both open sheets where songs toggle in/out of the playlist. */
-  function referenceButtonHtml() {
-    const n = J().referenceIds.length;
-    const inPl = J().referenceIds
-      .filter(id => J().finalIds.includes(id)).length;
-    return `<button class="refBtn${inPl ? ' on' : ''}"
-      data-act="openReferenceSheet" aria-haspopup="dialog"
-      aria-label="Reference songs, ${n} seeds, ${inPl} in playlist">` +
-      `Reference · ${n}</button>`;
-  }
-  /* Recommendations added so far (v3.4.5, Andrew): every genuinely
-     new song harvested into the playlist this journey, remembered
-     in addedRecIds so toggling one out in the Added sheet keeps
-     its row (unchecked, re-addable). Current finalIds that are
-     genuinely new always count too (saved playlists reopened,
-     journeys started before this field existed). */
+     is the PLAYLIST only. v3.9.0 (Andrew): Reference/Added merged
+     into ONE Added button; its modal has Reference / Added tabs
+     and opens on the tab matching the context (refresh reference
+     -> Reference, refresh recommendations / final -> Added).
+     Rows toggle in/out of the playlist AND can be removed from
+     the Reference/Added list entirely (✕). */
   function addedRecommendationIds() {
     const ids = [...(J().addedRecIds || []),
       ...J().finalIds.filter(id => newIdSet.has(id))];
@@ -4523,88 +4549,170 @@ if (typeof document !== 'undefined') {
     if (!Array.isArray(J().addedRecIds)) J().addedRecIds = [];
     J().addedRecIds = addIdOnce(J().addedRecIds, id);
   }
-  function addedButtonHtml() {
-    const ids = addedRecommendationIds();
-    const inPl = ids.filter(id => J().finalIds.includes(id)).length;
+  function addedButtonHtml(tab) {
+    const n = new Set([...J().referenceIds,
+      ...addedRecommendationIds()]).size;
+    const inPl = [...new Set([...J().referenceIds,
+      ...addedRecommendationIds()])]
+      .filter(id => J().finalIds.includes(id)).length;
     return `<button class="refBtn addedBtn${inPl ? ' on' : ''}"
-      data-act="openAddedSheet" aria-haspopup="dialog"
-      aria-label="Added recommendations, ${inPl} in playlist">` +
-      `Added · ${inPl}</button>`;
+      data-act="openAddedModal" data-tab="${tab || 'added'}"
+      aria-haspopup="dialog"
+      aria-label="Added songs, ${n} picked, ${inPl} in playlist">` +
+      `Added · ${n}</button>`;
   }
   function dealRowHtml(act, label) {
-    const side = act === 'dealRecs' ? addedButtonHtml()
-      : referenceButtonHtml();
+    const side = addedButtonHtml(act === 'dealRecs' ? 'added' : 'reference');
     return `<div class="dealRow">${side}<button class="dealBtn" ` +
       `data-act="${act}">↻ ${label}</button></div>`;
   }
-  function referenceSheetHtml() {
-    if (!state.referenceSheet) return '';
+  function addedModalHtml() {
+    if (!state.addedModal) return '';
+    const tab = state.addedModal === 'reference' ? 'reference' : 'added';
     const seeds = J().referenceIds.map(id => byId.get(id)).filter(Boolean);
-    const inPl = seeds.filter(t => J().finalIds.includes(t.id)).length;
-    const rows = seeds.map(t => {
+    const addedIds = addedRecommendationIds();
+    const added = addedIds.map(id => byId.get(id)).filter(Boolean);
+    const songs = tab === 'reference' ? seeds : added;
+    const listIds = tab === 'reference' ? J().referenceIds : addedIds;
+    const inPl = songs.filter(t => J().finalIds.includes(t.id)).length;
+    const rows = songs.map(t => {
       const on = J().finalIds.includes(t.id);
-      return `<div class="seedRow${on ? ' on' : ''}">
-        <button class="seedChk" data-act="seedToggle" data-id="${t.id}"
-          aria-pressed="${on}"
+      return `<div class="seedRow${tab === 'added' ? ' addedRow' : ''}${on ? ' on' : ''}">
+        <button class="seedChk${tab === 'added' ? ' addedChk' : ''}"
+          data-act="${tab === 'reference' ? 'seedToggle' : 'addedToggle'}"
+          data-id="${t.id}" aria-pressed="${on}"
           aria-label="${on ? 'Remove' : 'Add'} ${esc(t.title)} ` +
           `${on ? 'from' : 'to'} playlist">${on ? '✓' : ''}</button>
         ${artHtml('track', t.id, t.title, 'rowArt')}
         <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
           <span class="trowSub">${esc(t.artist)}</span></span>
         <button class="micon" data-act="playSelected"
-          ${playerAttrs(t, { from: 'reference-sheet', mode: 'final',
-            listIds: J().referenceIds })}
+          ${playerAttrs(t, { from: tab + '-sheet', mode: 'final', listIds })}
           aria-label="Play ${esc(t.title)}">▶</button>
+        <button class="micon seedRemove"
+          data-act="${tab === 'reference' ? 'seedRemove' : 'addedRemove'}"
+          data-id="${t.id}"
+          aria-label="Remove ${esc(t.title)} from ${tab === 'reference' ? 'reference' : 'added'}">✕</button>
       </div>`;
     }).join('');
-    return `<div class="sheetWrap" data-act="closeReferenceSheet">
-      <div class="sheet referenceSheet" role="dialog" aria-modal="true"
-        aria-label="Reference songs">
-        <div class="seedHead"><h3>Reference · ${seeds.length}</h3>
-          <span class="muted small">${inPl} in playlist</span></div>
+    return `<div class="sheetWrap" data-act="closeAddedModal">
+      <div class="sheet referenceSheet addedSheet" role="dialog" aria-modal="true"
+        aria-label="Added songs">
+        <div class="addedTabs" role="tablist" aria-label="Added songs">
+          <button class="addedTab${tab === 'reference' ? ' on' : ''}"
+            data-act="addedModalTab" data-tab="reference" role="tab"
+            aria-selected="${tab === 'reference'}">Reference · ${seeds.length}</button>
+          <button class="addedTab${tab === 'added' ? ' on' : ''}"
+            data-act="addedModalTab" data-tab="added" role="tab"
+            aria-selected="${tab === 'added'}">Added · ${added.length}</button>
+        </div>
+        <div class="seedHead"><span class="muted small">${inPl} in playlist</span></div>
         <div class="seedRows">${rows || '<p class="muted">—</p>'}</div>
         <div class="btnRow">
-          <button class="btnGhost grow" data-act="seedAddAll"
-            ${seeds.length && inPl < seeds.length ? '' : 'disabled'}>Add all</button>
-          <button class="btnGhost grow" data-act="seedClear"
+          <button class="btnGhost grow"
+            data-act="${tab === 'reference' ? 'seedAddAll' : 'addedAddAll'}"
+            ${songs.length && inPl < songs.length ? '' : 'disabled'}>Add all</button>
+          <button class="btnGhost grow"
+            data-act="${tab === 'reference' ? 'seedClear' : 'addedClear'}"
             ${inPl ? '' : 'disabled'}>Remove all</button>
         </div>
       </div></div>`;
   }
 
-  function addedSheetHtml() {
-    if (!state.addedSheet) return '';
-    const ids = addedRecommendationIds();
-    const songs = ids.map(id => byId.get(id)).filter(Boolean);
-    const inPl = songs.filter(t => J().finalIds.includes(t.id)).length;
-    const rows = songs.map(t => {
-      const on = J().finalIds.includes(t.id);
-      return `<div class="seedRow addedRow${on ? ' on' : ''}">
-        <button class="seedChk addedChk" data-act="addedToggle" data-id="${t.id}"
-          aria-pressed="${on}"
-          aria-label="${on ? 'Remove' : 'Add'} ${esc(t.title)} ` +
-          `${on ? 'from' : 'to'} playlist">${on ? '✓' : ''}</button>
-        ${artHtml('track', t.id, t.title, 'rowArt')}
-        <span class="trowMain"><span class="trowTitle">${esc(t.title)}</span>
-          <span class="trowSub">${esc(t.artist)}</span></span>
-        <button class="micon" data-act="playSelected"
-          ${playerAttrs(t, { from: 'added-sheet', mode: 'final',
-            listIds: ids })}
-          aria-label="Play ${esc(t.title)}">▶</button>
-      </div>`;
-    }).join('');
-    return `<div class="sheetWrap" data-act="closeAddedSheet">
-      <div class="sheet referenceSheet addedSheet" role="dialog" aria-modal="true"
-        aria-label="Added recommendations">
-        <div class="seedHead"><h3>Added · ${inPl}</h3>
-          <span class="muted small">${songs.length} picked</span></div>
-        <div class="seedRows">${rows || '<p class="muted">—</p>'}</div>
-        <div class="btnRow">
-          <button class="btnGhost grow" data-act="addedAddAll"
-            ${songs.length && inPl < songs.length ? '' : 'disabled'}>Add all</button>
-          <button class="btnGhost grow" data-act="addedClear"
-            ${inPl ? '' : 'disabled'}>Remove all</button>
-        </div>
+  /* ---- Kicking (v3.9.0, Andrew, preview-kicking3) ----
+     Tap like, hold kick, kicking undoes like no matter what.
+     Kick screen: Never FIRST, then a genre/vibes routing picker
+     (picking a genre = "later, that direction" — it floats to
+     listen-later there, out of this journey). No Later/Not now
+     doors. Undo kick restores the exact pre-kick state. */
+  function kickSuggestions(t) {
+    const catalog = genreCatalogNow();
+    const matching = trackGenreKeys(t).slice(0, 4);
+    const recScore = new Map();
+    matching.forEach((g, i) => similarGenres(catalog, g, 6)
+      .forEach((sim, j) => {
+        if (!matching.includes(sim))
+          recScore.set(sim, Math.max(recScore.get(sim) || 0,
+            (matching.length - i) * (6 - j)));
+      }));
+    let recommended = [...recScore.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([k]) => k).slice(0, 4);
+    /* Genre-less track: routing picker still needs doors. */
+    if (!matching.length && !recommended.length)
+      recommended = catalog.popularLibrary.slice(0, 4);
+    const vibes = COMPASS_WORDS.map(w => ({ w, score: vibeMatch(t, vibeWordKey(w)) }))
+      .sort((a, b) => b.score - a.score || a.w.localeCompare(b.w))
+      .slice(0, 8).map(x => x.w);
+    return { matching, recommended, vibes };
+  }
+  function kickSheetHtml() {
+    const k = state.kickSheet;
+    if (!k) return '';
+    const t = byId.get(k.id);
+    if (!t) return '';
+    const catalog = genreCatalogNow();
+    const q = norm(k.query || '');
+    let genreOpts, vibeOpts;
+    if (q) {
+      genreOpts = catalog.all.map(e => e.name)
+        .filter(n => norm(n).includes(q)).slice(0, 18)
+        .map(n => ({ name: n, rec: false }));
+      vibeOpts = COMPASS_WORDS.filter(w => norm(w).includes(q))
+        .slice(0, 12).map(w => ({ name: w, rec: false }));
+    } else {
+      genreOpts = [...k.sug.matching.map(n => ({ name: n, rec: false })),
+        ...k.sug.recommended.map(n => ({ name: n, rec: true }))];
+      vibeOpts = k.sug.vibes.map((w, i) => ({ name: w, rec: i >= 2 && i < 5 }));
+    }
+    /* Selected picks always stay visible, search or not. */
+    k.genres.forEach(n => {
+      if (!genreOpts.some(o => o.name === n)) genreOpts.push({ name: n, rec: false });
+    });
+    k.vibes.forEach(n => {
+      if (!vibeOpts.some(o => o.name === n)) vibeOpts.push({ name: n, rec: false });
+    });
+    const bubble = o => {
+      const on = k.genres.includes(o.name);
+      const entry = catalog.byKey.get(genreKey(o.name));
+      const external = !!(entry && entry.external);
+      const longest = Math.max(...o.name.split(/[\s-]/).map(w => w.length), 1);
+      const fs = Math.min(12, (66 - 14) / (longest * 0.58));
+      return `<button class="genreBubble${o.rec && !on ? ' near' : ''}${external ? ' external' : ''}${on ? ' yes' : ''}"
+        data-act="kickGenre" data-id="${esc(o.name)}" aria-pressed="${on}"
+        aria-label="${esc(o.name)}${external ? ', not in your library' : ''}"
+        style="font-size:${fs.toFixed(1)}px"><span>${esc(o.name)}</span></button>`;
+    };
+    const vibeChip = o => {
+      const on = k.vibes.includes(o.name);
+      return `<button class="chip kickVibeChip${on ? ' on' : o.rec ? ' recChip' : ''}"
+        data-act="kickVibe" data-id="${esc(o.name)}" aria-pressed="${on}">${esc(o.name)}</button>`;
+    };
+    const toward = [...k.genres, ...k.vibes.map(w => w.toLowerCase())];
+    return `<div class="sheetWrap kickWrap" data-act="closeKickSheet">
+      <div class="sheet kickSheet" role="dialog" aria-modal="true"
+        aria-label="Kick ${esc(t.title)}">
+        <p class="kickLabel">Kicked${k.wasLiked ? ' · like removed' : ''}</p>
+        <div class="kickSong">${artHtml('track', t.id, t.title, 'kickArt')}
+          <span class="trowMain"><span class="kickTitle">${esc(t.title)}</span>
+          <span class="trowSub">${esc(t.artist)}</span></span></div>
+        <button class="kickNever" data-act="kickNever">Never
+          <span>never recommend this again</span></button>
+        <div class="kickOr">or it belongs somewhere else</div>
+        <h3 class="kickH">Where does it belong?</h3>
+        <p class="muted small kickSub">Pick its genre / vibes. It leaves this journey and floats there — listen later, when you're in that mood.</p>
+        <p class="kickSec">Genre · suggested</p>
+        <div class="bubbleRow">${genreOpts.map(bubble).join('') || '<p class="muted">—</p>'}</div>
+        <p class="kickSec">Vibes · suggested</p>
+        <div class="chipRow">${vibeOpts.map(vibeChip).join('') || '<p class="muted">—</p>'}</div>
+        <input id="kickSearch" class="search kickSearch" type="search"
+          placeholder="Search genre / vibe…" value="${esc(k.query || '')}"
+          aria-label="Search genre or vibe">
+        <div class="kickRoute">↪ Floats toward <b>${esc(toward.join(' · ') || '—')}</b><br>
+          Listen later there, out of this journey.</div>
+        <button class="btnPrimary kickConfirm" data-act="kickRoute"
+          ${toward.length ? '' : 'disabled'}>Route it there</button>
+        <button class="btnGhost full kickUndo" data-act="kickUndo">↩ Undo kick</button>
       </div></div>`;
   }
 
@@ -4634,22 +4742,6 @@ if (typeof document !== 'undefined') {
   /* Kick/Later sub-choices, shared by the selected card and the player. */
   function songPanel(t, panel) {
     if (!panel) return '';
-    if (panel === 'kick') return `<div class="playerPanel cardPanel" role="group" aria-label="Kick choices">
-        <button class="btnGhost full" data-act="kickDifferent">Different vibe…</button>
-        <button class="btnGhost full" data-act="kickHate">Hate it…</button>
-        <button class="btnGhost full" data-act="kickNeutral">Just deal another</button>
-      </div>`;
-    if (panel === 'kickVibe') {
-      const words = [...new Set([...(t._genres || []), ...COMPASS_WORDS])].slice(0, 36);
-      return `<div class="playerPanel cardPanel" role="group" aria-label="Different vibe choices">
-        <div class="chipRow playerChips">${words.map(w =>
-          `<button class="chip small" data-act="kickToward" data-id="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-      </div>`;
-    }
-    if (panel === 'kickHate') return `<div class="playerPanel cardPanel" role="group" aria-label="Hate it scope">
-        <button class="btnGhost full" data-act="kickHateNow">Hate it · this playlist</button>
-        <button class="btnDanger full" data-act="kickHateNever">Hate it · never</button>
-      </div>`;
     if (panel === 'later') return `<div class="playerPanel cardPanel" role="group" aria-label="Later choices">
         <button class="btnGhost full" data-act="laterListen">${isLater(t.id) ? 'Listen later ✓' : 'Listen later'}</button>
         <button class="btnGhost full" data-act="laterPlaylist">Specific playlist…</button>
@@ -4685,8 +4777,7 @@ if (typeof document !== 'undefined') {
     return `<div class="cardSide" role="group" aria-label="Song actions">
         <button class="playerAct${liked ? ' on' : ''}" data-act="cardLike"
           aria-pressed="${liked}" aria-label="${rec || o.mode === 'final' ? (liked ? 'Added, in playlist' : 'Add to playlist') : 'Like, reference'}">${rec || o.mode === 'final' ? (liked ? 'Added ✓' : 'Add') : 'Like' + (liked ? ' ✓' : '')}</button>
-        <button class="playerAct${sel.panel.startsWith('kick') ? ' on' : ''}" data-act="cardKick"
-          aria-expanded="${sel.panel.startsWith('kick')}">Kick</button>
+        <button class="playerAct" data-act="cardKick">Kick</button>
         ${rec ? `<button class="playerAct${sel.panel.startsWith('later') ? ' on' : ''}" data-act="cardLater"
           aria-expanded="${sel.panel.startsWith('later')}">Later</button>` : ''}
       </div>
@@ -4708,6 +4799,7 @@ if (typeof document !== 'undefined') {
         aria-label="${esc(t.title)} by ${esc(t.artist)}${liked ? (rec ? ', in playlist' : ', reference') : ''}">
         ${artHtml('track', t.id, t.title, 'cardArt')}
         ${rec ? '<span class="newPill">NEW</span>' : ''}
+        ${liked ? '<span class="likeHeart" aria-hidden="true">♥</span>' : ''}
         <span class="cardText">
           <span class="cardTitle">${esc(t.title)}</span>
           <span class="cardArtist">${esc(t.artist)}</span>
@@ -6065,7 +6157,7 @@ if (typeof document !== 'undefined') {
           <button class="btnGhost" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy links</button>
         </div>
       </section>
-      <div class="finalEndRow">${referenceButtonHtml()}
+      <div class="finalEndRow">${addedButtonHtml('added')}
         <button class="btnDanger endJourneyFinal" data-act="endJourney">End journey</button>
       </div>
     </div>`;
@@ -6152,7 +6244,7 @@ if (typeof document !== 'undefined') {
       try { anchorPanel = currentPanel(panelOffsets()); } catch (e) {}
     }
     app.innerHTML = viewHtml() + confirmSheet() + actionSheet() +
-      referenceSheetHtml() + addedSheetHtml() + exportSheetHtml() +
+      addedModalHtml() + kickSheetHtml() + exportSheetHtml() +
       syncSheetHtml() + welcomeHtml();
     const fr = document.getElementById('finalRows');
     if (fr && finalRowsScroll) fr.scrollTop = finalRowsScroll;
@@ -6265,8 +6357,7 @@ if (typeof document !== 'undefined') {
     cancelPanelMotion();
     state.view = { kind: 'end' };
     state.selected = null;
-    state.referenceSheet = false;
-    state.addedSheet = false;
+    state.addedModal = '';
     render(false);
     window.scrollTo(0, 0);
   }
@@ -6550,8 +6641,7 @@ if (typeof document !== 'undefined') {
     actionsEl.innerHTML = `
           <button class="playerAct${liked ? ' on' : ''}" data-act="playerLike"
             aria-pressed="${liked}">Like${liked ? ' ✓' : ''}</button>
-          <button class="playerAct${p.panel.startsWith('kick') ? ' on' : ''}" data-act="playerKick"
-            aria-expanded="${p.panel.startsWith('kick')}">Kick</button>
+          <button class="playerAct" data-act="playerKick">Kick</button>
           ${rec ? `<button class="playerAct${p.panel.startsWith('later') ? ' on' : ''}" data-act="playerLater"
             aria-expanded="${p.panel.startsWith('later')}">Later</button>` : ''}`;
     root.querySelector('[data-player-panel]').innerHTML = songPanel(t, p.panel);
@@ -6581,15 +6671,6 @@ if (typeof document !== 'undefined') {
     root.querySelector('.playerOpen').href = 'https://open.spotify.com/track/' + t.id;
     mountPlayerFrame();
   }
-  function playerKick(why, status) {
-    const p = state.player || state.selected; if (!p) return;
-    if (why === 'never') store.neverIds = addIdOnce(store.neverIds, p.id);
-    doKick(p.id, p.context, why, true);
-    p.panel = ''; p.status = status;
-    /* Card context: action done, card goes back to normal. */
-    if (!state.player) { state.selected = null; notice(status); }
-    save(); render(true);
-  }
   const activeSong = () => state.player || state.selected;
   /* Like = reference (journey/library) or in-final (journey end). */
   const isLikedId = (id, mode) => mode === 'final'
@@ -6607,30 +6688,48 @@ if (typeof document !== 'undefined') {
       delete J().kicked[id];
       state.lastPickId = id;
     }
-    /* Songs lens is born with the first seed, dies with the last.
-       Recommendations update immediately (v3.5.3). */
     statementsChanged('song', true);
     return on ? 'Reference ✓' : 'Reference —';
   }
-  function kickSheet(id, from) {
+  /* Hold kick / Kick button (v3.9.0): kicking undoes the like
+     immediately and deals a replacement; the sheet then decides
+     Never vs routing. Undo restores the exact pre-kick snapshot
+     (like, playlist, Added, shelf/rec deals, never, later). */
+  function openKick(id, from) {
     const t = byId.get(id);
-    const yes = [...statedWords(J().vibes, 'yes'), ...statedWords(J().genres, 'yes')];
-    const options = [
-      { label: 'Not for this playlist', run: () => {
-          const toward = yes[0] || '';
-          if (!isLater(id)) toggleLater(id, toward);
-          doKick(id, from, 'not-right-now');
-          notice('Floating · ' + (toward || 'later'));
-        } },
-      ...yes.slice(0, 3).map(w => ({
-        label: 'Too much ' + w.toLowerCase() + ' for this one',
-        run: () => { doKick(id, from, 'too-much:' + w); } })),
-      { label: 'Never for me', run: () => doKick(id, from, 'never') },
-      { label: 'Just deal another', run: () => doKick(id, from, '') },
-    ];
-    state.sheet = { title: 'Kick “' + (t ? t.title : '') + '” — why?',
-      options };
-    render(true);
+    if (!t || state.kickSheet) return;
+    const wasLiked = J().referenceIds.includes(id) ||
+      J().finalIds.includes(id);
+    const undo = JSON.parse(JSON.stringify({
+      referenceIds: J().referenceIds, finalIds: J().finalIds,
+      addedRecIds: J().addedRecIds || [], kicked: J().kicked,
+      seenShelf: J().seenShelf, seenRec: J().seenRec,
+      shelfIds: state.shelfIds, recIds: state.recIds,
+      recByLens: state.recByLens, lastPickId: state.lastPickId,
+      neverIds: store.neverIds, listenLater: store.listenLater,
+    }));
+    const sug = kickSuggestions(t);
+    state.kickSheet = { id, from: from || '', wasLiked, sug,
+      genres: sug.matching.slice(0, 2), vibes: sug.vibes.slice(0, 2),
+      query: '', undo };
+    state.selected = null;
+    if (state.player) { stopPlayerEmbed(); state.player = null; }
+    doKick(id, from, 'kicked', true);
+    save(); render(true);
+  }
+  function undoKick() {
+    const k = state.kickSheet;
+    if (!k) return;
+    const u = k.undo;
+    J().referenceIds = u.referenceIds; J().finalIds = u.finalIds;
+    J().addedRecIds = u.addedRecIds; J().kicked = u.kicked;
+    J().seenShelf = u.seenShelf; J().seenRec = u.seenRec;
+    state.shelfIds = u.shelfIds; state.recIds = u.recIds;
+    state.recByLens = u.recByLens; state.lastPickId = u.lastPickId;
+    store.neverIds = u.neverIds; store.listenLater = u.listenLater;
+    state.kickSheet = null;
+    syncLensAvailability();
+    save(); render(true); notice('Kick undone');
   }
   function doKick(id, from, why, keepPlayer) {
     if (why) J().kicked[id] = why;
@@ -6695,7 +6794,7 @@ if (typeof document !== 'undefined') {
     return !!(state.journeyOpen && state.view.kind !== 'end' &&
       !state.player && !state.confirm && !state.sheet && !state.exportSheet &&
       !state.syncSheet && !state.welcome &&
-      !state.referenceSheet &&
+      !state.addedModal && !state.kickSheet &&
       !document.body.classList.contains('dragLock'));
   }
   function panelOffsets() {
@@ -7438,18 +7537,31 @@ if (typeof document !== 'undefined') {
       const mode = (p.mode === 'final' || p.context === 'rec') ? 'final' : 'reference';
       p.status = setLiked(p.id, mode, !isLikedId(p.id, mode));
       p.panel = ''; save(); render(true); },
-    playerKick: () => { const p = state.player; if (!p) return;
-      p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
-    kickDifferent: () => { const p = activeSong(); if (p) { p.panel = 'kickVibe'; render(true); } },
-    kickToward: el => { const p = activeSong(); if (!p) return;
-      if (!isLater(p.id)) toggleLater(p.id, el.dataset.id);
-      else { const x = store.listenLater.find(y => y.id === p.id); if (x) x.toward = el.dataset.id; }
-      playerKick('different:' + el.dataset.id,
-        'Floating · ' + el.dataset.id); },
-    kickHate: () => { const p = activeSong(); if (p) { p.panel = 'kickHate'; render(true); } },
-    kickHateNow: () => playerKick('not-right-now', 'Kicked'),
-    kickHateNever: () => playerKick('never', 'Kicked · never'),
-    kickNeutral: () => playerKick('', 'Kicked'),
+    playerKick: () => { const p = state.player; if (p) openKick(p.id, p.context); },
+    kickGenre: el => { const k = state.kickSheet; if (!k) return;
+      k.genres = toggleInList(k.genres, el.dataset.id); render(true); },
+    kickVibe: el => { const k = state.kickSheet; if (!k) return;
+      k.vibes = toggleInList(k.vibes, el.dataset.id); render(true); },
+    kickNever: () => { const k = state.kickSheet; if (!k) return;
+      store.neverIds = addIdOnce(store.neverIds, k.id);
+      J().kicked[k.id] = 'never';
+      state.kickSheet = null; save(); render(true);
+      notice('Kicked · never'); },
+    kickRoute: () => { const k = state.kickSheet; if (!k) return;
+      const toward = [...k.genres,
+        ...k.vibes.map(w => w.toLowerCase())].join(' · ');
+      if (!toward) return;
+      const existing = store.listenLater.find(y => y.id === k.id);
+      if (existing) existing.toward = toward;
+      else store.listenLater.push({ id: k.id, toward });
+      J().kicked[k.id] = 'different:' + toward;
+      state.kickSheet = null; save(); render(true);
+      notice('Floating · ' + toward); },
+    kickUndo: () => undoKick(),
+    closeKickSheet: (el, ev) => {
+      if (el.classList.contains('sheetWrap') && ev.target !== el) return;
+      undoKick();
+    },
     playerLater: () => { const p = state.player; if (!p) return;
       p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
     laterListen: () => { const p = activeSong(); if (!p) return;
@@ -7475,18 +7587,15 @@ if (typeof document !== 'undefined') {
       p.panel = ''; save();
       if (!state.player) { notice(p.status); state.selected = null; }
       render(true); },
-    /* Exact tap cycle (reference/library): tap = Like; tap
+    /* Tap like / hold kick (v3.9.0): tap = like; tap
        already-liked = buttons; tap while buttons visible = undo.
-       Recommendations (context 'rec', v3.5.5): tap opens buttons
-       immediately, no auto-harvest; tap while buttons visible
-       unselects (removes from playlist if added). */
+       Hold (pointerdown timer below) = kick screen. */
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
       const mode = context === 'rec' ? 'final' : el.dataset.mode;
       const buttonsVisible = !!(state.selected && state.selected.id === id &&
         state.selected.context === context);
-      const act = cardTapAction(isLikedId(id, mode), buttonsVisible,
-        context === 'rec');
+      const act = cardTapAction(isLikedId(id, mode), buttonsVisible);
       state.cardQuery = '';
       const artEl = el.querySelector('.art');
       const fromRect = artEl ? artEl.getBoundingClientRect() : null;
@@ -7517,8 +7626,7 @@ if (typeof document !== 'undefined') {
       setLiked(p.id, p.mode, turningOn);
       save(); state.selected = null; render(true);
       if (turningOn) flyToPortal(fromRect, byId.get(p.id)); },
-    cardKick: () => { const p = state.selected; if (!p) return;
-      p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
+    cardKick: () => { const p = state.selected; if (p) openKick(p.id, p.context); },
     cardLater: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
     endJourney: () => {
@@ -7529,7 +7637,7 @@ if (typeof document !== 'undefined') {
           genreQuery: '', genreSearchOpen: false, genreProximity: [],
           regionQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
-          referenceSheet: false, addedSheet: false,
+          addedModal: '', kickSheet: null,
           lensBorn: '', knownLensKeys: [],
           songLayersOpen: false,
           lastPickId: '', selected: null, player: null,
@@ -7553,11 +7661,19 @@ if (typeof document !== 'undefined') {
         '. Saved playlists, listen-later and fed art stay saved.',
         'End journey', doEnd);
     },
-    openReferenceSheet: () => { state.referenceSheet = true; render(true); },
-    closeReferenceSheet: (el, ev) => {
+    openAddedModal: el => {
+      state.addedModal = el.dataset.tab === 'reference'
+        ? 'reference' : 'added';
+      render(true);
+    },
+    addedModalTab: el => {
+      state.addedModal = el.dataset.tab === 'reference'
+        ? 'reference' : 'added';
+      render(true);
+    },
+    closeAddedModal: (el, ev) => {
       if (el.classList.contains('sheetWrap') && ev.target !== el) return;
-      state.referenceSheet = false;
-      state.addedSheet = false; render(true);
+      state.addedModal = ''; render(true);
     },
     seedToggle: el => {
       const id = el.dataset.id;
@@ -7566,6 +7682,14 @@ if (typeof document !== 'undefined') {
         : J().finalIds.filter(x => x !== id);
       if (on) state.lastPickId = id;
       save(); render(true);
+    },
+    seedRemove: el => {
+      const id = el.dataset.id;
+      J().referenceIds = J().referenceIds.filter(x => x !== id);
+      J().finalIds = J().finalIds.filter(x => x !== id);
+      if (state.lastPickId === id) state.lastPickId = '';
+      statementsChanged('song', true);
+      save(); render(true); notice('Removed from reference');
     },
     seedAddAll: () => {
       J().referenceIds.forEach(id => {
@@ -7578,11 +7702,6 @@ if (typeof document !== 'undefined') {
       J().finalIds = J().finalIds.filter(id => !seeds.has(id));
       save(); render(true);
     },
-    openAddedSheet: () => { state.addedSheet = true; render(true); },
-    closeAddedSheet: (el, ev) => {
-      if (el.classList.contains('sheetWrap') && ev.target !== el) return;
-      state.addedSheet = false; render(true);
-    },
     addedToggle: el => {
       const id = el.dataset.id;
       rememberAddedRecommendation(id);
@@ -7591,6 +7710,13 @@ if (typeof document !== 'undefined') {
         : J().finalIds.filter(x => x !== id);
       if (on) state.lastPickId = id;
       save(); render(true);
+    },
+    addedRemove: el => {
+      const id = el.dataset.id;
+      J().addedRecIds = (J().addedRecIds || []).filter(x => x !== id);
+      J().finalIds = J().finalIds.filter(x => x !== id);
+      if (state.lastPickId === id) state.lastPickId = '';
+      save(); render(true); notice('Removed from added');
     },
     addedAddAll: () => {
       addedRecommendationIds().forEach(id => {
@@ -7663,8 +7789,7 @@ if (typeof document !== 'undefined') {
     },
     openEnd: () => { openEnd(); },
     backToJourney: () => { state.view = { kind: 'journey' };
-      state.referenceSheet = false;
-      state.addedSheet = false;
+      state.addedModal = '';
       const panel = state.journeyReturnPanel;
       /* Back to Recommendations: list/rest mode with the applied
          filter highlighted (not centered, not reset to ALL). */
@@ -7708,8 +7833,7 @@ if (typeof document !== 'undefined') {
       state.shelfIds = []; state.recIds = []; state.recLens = 'journey';
       state.lensRevealed = true; state.lensScrewAnim = null;
         state.recByLens = {};
-      state.referenceSheet = false;
-      state.addedSheet = false;
+      state.addedModal = '';
       state.lastPickId = J().finalIds[J().finalIds.length - 1] || '';
       save();
       state.journeyOpen = true;
@@ -7970,6 +8094,34 @@ if (typeof document !== 'undefined') {
   document.addEventListener('contextmenu', ev => {
     if (ev.target.closest('[data-hold]')) ev.preventDefault();
   });
+  /* Hold a song card/row = kick (v3.9.0, Andrew: tap like, hold
+     kick). 450ms still hold; moving = scroll/pull, never kick.
+     The release click/touch-tap after a fired hold is swallowed. */
+  let cardHoldTimer = null, cardHoldFired = false, cardHoldStart = null;
+  document.addEventListener('pointerdown', ev => {
+    const el = ev.target.closest('[data-act="selectCard"]');
+    if (!el || state.kickSheet) return;
+    cardHoldFired = false;
+    cardHoldStart = { x: ev.clientX, y: ev.clientY };
+    clearTimeout(cardHoldTimer);
+    cardHoldTimer = setTimeout(() => {
+      cardHoldFired = true;
+      el.classList.add('kickHeld');
+      if (navigator.vibrate) navigator.vibrate(15);
+      openKick(el.dataset.id, el.dataset.context);
+    }, HOLD_MS);
+  });
+  document.addEventListener('pointermove', ev => {
+    if (cardHoldStart && Math.hypot(ev.clientX - cardHoldStart.x,
+        ev.clientY - cardHoldStart.y) > 12) {
+      clearTimeout(cardHoldTimer); cardHoldStart = null;
+    }
+  }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(type =>
+    document.addEventListener(type, () => clearTimeout(cardHoldTimer)));
+  document.addEventListener('contextmenu', ev => {
+    if (ev.target.closest('[data-act="selectCard"]')) ev.preventDefault();
+  });
   function applyExclusive(kind, word, action, el) {
     if (kind === 'vibe') J().vibes = toggleExclusive(J().vibes, word, action);
     else if (kind === 'country') {
@@ -8018,19 +8170,20 @@ if (typeof document !== 'undefined') {
   }
 
   function dispatchTap(holdEl, el, ev) {
+    if (cardHoldFired) { cardHoldFired = false; return; }
     if (holdEl) {
       if (holdFired) { holdFired = false; return; }
       applyExclusive(holdEl.dataset.hold, holdEl.dataset.word, 'tap', holdEl);
       return;
     }
     const keepSel = ['selectCard', 'cardLike', 'cardKick', 'cardLater',
-      'playSelected', 'kickDifferent', 'kickToward', 'kickHate', 'kickHateNow',
-      'kickHateNever', 'kickNeutral', 'laterListen', 'laterPlaylist',
+      'playSelected', 'kickGenre', 'kickVibe', 'kickNever', 'kickRoute',
+      'kickUndo', 'closeKickSheet', 'laterListen', 'laterPlaylist',
       'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
       'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
-      'playerBackdrop', 'openReferenceSheet', 'closeReferenceSheet',
-      'seedToggle', 'seedAddAll', 'seedClear', 'finalRemove',
-      'openAddedSheet', 'closeAddedSheet', 'addedToggle',
+      'playerBackdrop', 'openAddedModal', 'closeAddedModal',
+      'addedModalTab', 'seedToggle', 'seedRemove', 'seedAddAll',
+      'seedClear', 'finalRemove', 'addedToggle', 'addedRemove',
       'addedAddAll', 'addedClear',
       'playerRetryEmbed', 'dealSongPlaylist', 'tab', 'songLayer',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
@@ -8064,6 +8217,7 @@ if (typeof document !== 'undefined') {
     : 'act:' + el.dataset.act + ':' + (el.dataset.id || '')) : '';
   document.addEventListener('pointerdown', () => {
     suppressClickUntil = 0; clickToken = null; holdFired = false;
+    cardHoldFired = false;
   }, true);
   document.addEventListener('click', ev => {
     if (!clickToken) return; /* no expiry: a late synthetic click
@@ -8101,7 +8255,7 @@ if (typeof document !== 'undefined') {
     const dist = Math.max(tt.dist, Math.hypot(c.clientX - tt.x, c.clientY - tt.y));
     if (!tapDecision(dist, performance.now() - tt.t)) return;
     if (Date.now() < suppressClickUntil) return;
-    if (holdFired) return; /* hold NO already applied */
+    if (holdFired || cardHoldFired) return; /* hold already applied */
     clearTimeout(holdTimer); holdStart = null;
     clickToken = { key: tapKey(tt.el), until: Date.now() + 700 };
     dispatchTap(tt.el.dataset.hold ? tt.el : null,
@@ -8129,7 +8283,7 @@ if (typeof document !== 'undefined') {
     const id = ev.target.id;
     if (!['libSearch', 'songSearch', 'genreSearch', 'regionSearch', 'journeyName', 'playerPlSearch',
           'renamePl', 'newCollection', 'cardPlSearch', 'songPlaylistSearch',
-          'libPlaylistSearch'].includes(id)) return;
+          'libPlaylistSearch', 'kickSearch'].includes(id)) return;
     clearTimeout(inputTimer);
     inputTimer = setTimeout(() => {
       const v = ev.target.value;
@@ -8142,6 +8296,7 @@ if (typeof document !== 'undefined') {
       else if (id === 'cardPlSearch') state.cardQuery = v;
       else if (id === 'songPlaylistSearch') { state.songPlaylistQuery = v; state.plShowCount = 80; }
       else if (id === 'libPlaylistSearch') { state.libPlaylistQuery = v; state.showCount = 80; }
+      else if (id === 'kickSearch') { if (state.kickSheet) state.kickSheet.query = v; }
       else if (id === 'renamePl') {
         const pl = DATA.playlists.find(p => p.id === state.view.id);
         if (pl) {

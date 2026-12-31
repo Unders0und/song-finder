@@ -505,7 +505,7 @@ sub-48 targets in measurements).
   touch-tap click-suppression token no longer expires before a
   late synthetic click can double-toggle.
 
-## v3.8.1 · 2026-12-31 — Popular + not-in-library on other tabs
+## v3.9.0 · 2026-12-31 — Popular + not-in-library on other tabs
 - Andrew: corresponding "Popular in your library" for the other
   tabs, and the layer of options not in the library colored a
   different shade there too.
@@ -523,3 +523,19 @@ sub-48 targets in measurements).
   words he reuses in playlist names), journey/style names, then
   More name ideas — combinations not already in his library,
   shaded.
+
+
+## v3.9.0 — Kicking + merged Added modal (2026-12-31)
+
+Tap like (heart), hold kick — kicking undoes the like no matter
+what. The kick screen puts **Never** first, then a genre/vibes
+routing picker (suggested bubbles/chips, search, not-in-library
+shade): picking a genre means "later, that direction" — the song
+leaves the journey and floats to listen-later there. No
+Later/Not now doors. Undo kick restores the exact pre-kick state.
+
+Reference/Added merged into one **Added** button (left of both
+refresh buttons and beside End journey). Its modal has
+Reference / Added tabs and opens on the context tab; rows toggle
+in/out of the playlist and ✕ removes a song from the
+Reference/Added list entirely.
