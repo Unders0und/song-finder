@@ -783,6 +783,38 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes("mode: ev.target.closest('#recSection') ? 'lens' : 'tab'") &&
      appSrc.includes("data-act=\"recLens\""),
     'lenses: landing resets to Journey; swipe in recs switches lenses');
+  {
+    const three = app.REC_LENSES.slice(0, 3), four = app.REC_LENSES.slice(0, 4),
+      five = app.REC_LENSES.slice(0, 5);
+    ok(app.lensSlotPx(three, 380) === 149 &&
+       app.lensSlotPx(three, 380) * 3 > 380 + 64 &&
+       app.lensSlotPx(four, 380) === 112 &&
+       app.lensSlotPx(five, 380) === 89 &&
+       app.lensSlotPx(app.REC_LENSES, 380) === 86 &&
+       app.lensSlotPx(three, 488) === 185 &&
+       appSrc.includes('nearestCopy') && appSrc.includes('allNearest'),
+      'v3.4.2 no visible lens repetition: slot widens for few lenses, cycle exceeds bar, duplicate copies suppressed');
+  }
+  {
+    const jm = Object.assign(app.newJourney(), {
+      countries: { Japan: 'yes', Brazil: 'yes', Korea: 'no' },
+      eras: { '80s': 'yes', '90s': 'yes', '60s': 'no' } });
+    const ctx = app.journeyContext(jm, 'genre', new Map(), []);
+    const jp = { title: 'x', artist: 'y', lang: 'Japanese',
+      genres: ['City pop'], vibe: [50,50,50,50] };
+    const kr = { title: 'x', artist: 'y', lang: 'Korean',
+      genres: ['K-pop'], vibe: [50,50,50,50] };
+    ok(ctx.yesCountries.join() === 'Japan,Brazil' &&
+       ctx.noCountries.join() === 'Korea' &&
+       ctx.yesEras.join() === '80s,90s' && ctx.noEras.join() === '60s' &&
+       app.journeyScore(jp, ctx) > app.journeyScore(kr, ctx) &&
+       app.eraMatch(jp, '80s') === 1 &&
+       app.statementMap({ country: 'Japan' }, 'countries', 'country').Japan === 'yes' &&
+       appSrc.includes('quickFilters') &&
+       appSrc.includes("kind === 'country'") &&
+       appSrc.includes("kind === 'era'"),
+      'v3.4.2 country/era quick filters: multiple YES/NO sets in context+scoring, legacy migrated');
+  }
   ok(appSrc.includes('lensSlotOffset') &&
      appSrc.includes('toggleLensReveal') &&
      appSrc.includes('lensRevealed = true') &&

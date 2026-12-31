@@ -460,8 +460,9 @@ ok(document.querySelector('.screwedFilter .lensLabel').textContent.trim() === 'V
      e.querySelector(':scope > .lensLabel')?.textContent.trim()),
   'v3.3.12: label under each lens travels with it, Vibes active label lit');
 ok(document.querySelector('.allTrackLabel:not(.lensGhost)')?.textContent.trim() === 'ALL' &&
-   document.querySelector('.allTrackLabel:not(.lensGhost)').style.getPropertyValue('--slotX') === '86px',
-  'ALL label floats in next track slot while Vibes applied (3-lens cycle)');
+   document.querySelector('.allTrackLabel:not(.lensGhost)').style.getPropertyValue('--slotX') === '185px' &&
+   [...document.querySelectorAll('.lensGhost')].every(e => e.classList.contains('dist3') || e.classList.contains('screwedFilter')),
+  'v3.4.2 ALL label in widened slot, ghost copies hidden (no visible repetition)');
 click('[data-act="recLens"][data-id="vibes"]');
 ok(document.querySelector('.lensBar.revealed'),
   'v3.3.9: tap screwed Vibes reveals all');
@@ -503,7 +504,19 @@ const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
   .map(e => e.dataset.word);
 ok(['Alternative rock', 'Dream pop', 'Jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
-ok(text().includes('Country') && text().includes('Era'), 'country + era filters');
+ok(document.querySelector('.quickFilters') &&
+   document.querySelector('[data-hold="country"][data-word="Japan"]') &&
+   document.querySelector('[data-hold="era"][data-word="80s"]'),
+  'v3.4.2 country/era quick filters atop Genre Reference, tap/hold chips');
+click('[data-hold="country"][data-word="Japan"]');
+click('[data-hold="country"][data-word="Brazil"]');
+click('[data-hold="era"][data-word="80s"]');
+click('[data-hold="era"][data-word="90s"]');
+ok(document.querySelector('[data-hold="country"][data-word="Japan"]').classList.contains('yes') &&
+   document.querySelector('[data-hold="country"][data-word="Brazil"]').classList.contains('yes') &&
+   document.querySelector('[data-hold="era"][data-word="80s"]').classList.contains('yes') &&
+   document.querySelector('[data-hold="era"][data-word="90s"]').classList.contains('yes'),
+  'v3.4.2 multiple countries/eras selectable at once');
 assertRecsNew('genre reference, Journey lens landing');
 // name tab via + menu
 click('[data-act="addTabMenu"]');
@@ -807,7 +820,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.4.1 · 2026-12-30'), 'v3.4.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.4.2 · 2026-12-30'), 'v3.4.2 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

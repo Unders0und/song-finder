@@ -120,3 +120,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - **v3.4.1 verdict pending** (Andrew, 2026-12-30): lenses only
   after non-song material; final PLAYLIST on top, ALL/Reference
   cards below, swipe down to cards / up back.
+
+- **v3.4.2 verdict pending** (Andrew, 2026-12-30): no visible lens
+  repetition with few lenses (slot widens, ghosts suppressed,
+  endless long drag); country/era quick filters atop Genre
+  Reference, tap YES / hold NO, multiple countries/eras.

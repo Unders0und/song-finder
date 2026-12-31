@@ -1116,3 +1116,15 @@ align-items:center;cursor:pointer}
 #stack{margin-top:4px}
 @media (prefers-reduced-motion:reduce){
 #finalPanels{transition:none}}
+
+/* ---- v3.4.2 ---- */
+/* No visible lens repetition (Andrew): ghost copies are hidden at
+   rest; during a drag only the copy of each lens nearest the
+   camera gets inline opacity, so duplicates never show together
+   while the endless cycle still wraps. Slot spacing widens for
+   few lenses (lensSlotPx) so a full cycle exceeds the bar. */
+.lensPill.lensGhost{opacity:0}
+/* Country/era quick filters atop Genre Reference (v3.4.2). */
+.quickFilters{border:1px solid var(--border);border-radius:14px;
+padding:2px 10px 10px;margin-bottom:12px;background:rgba(255,255,255,.03)}
+.quickFilters .dimSec{margin-top:10px}

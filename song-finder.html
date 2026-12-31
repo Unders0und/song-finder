@@ -1125,13 +1125,25 @@ align-items:center;cursor:pointer}
 #stack{margin-top:4px}
 @media (prefers-reduced-motion:reduce){
 #finalPanels{transition:none}}
+
+/* ---- v3.4.2 ---- */
+/* No visible lens repetition (Andrew): ghost copies are hidden at
+   rest; during a drag only the copy of each lens nearest the
+   camera gets inline opacity, so duplicates never show together
+   while the endless cycle still wraps. Slot spacing widens for
+   few lenses (lensSlotPx) so a full cycle exceeds the bar. */
+.lensPill.lensGhost{opacity:0}
+/* Country/era quick filters atop Genre Reference (v3.4.2). */
+.quickFilters{border:1px solid var(--border);border-radius:14px;
+padding:2px 10px 10px;margin-bottom:12px;background:rgba(255,255,255,.03)}
+.quickFilters .dimSec{margin-top:10px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.4.1 · 2026-12-30</p>
+  <p class="note">Active Listening v3.4.2 · 2026-12-30</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -1853,6 +1865,35 @@ const COUNTRIES = [
   ['English-language', 'English', []],
 ];
 const ERAS = ['60s', '70s', '80s', '90s', '2000s', '2010s', '2020s'];
+/* Era quick-filter scoring (v3.4.2): snapshot tracks carry no
+   release year, so era matches by genre-era affinity (a track.year,
+   when present from imports, wins). Multiple eras/countries can be
+   YES and NO at once, same tap/hold logic as vibes/genres. */
+const ERA_GENRES = {
+  '60s': ['Soul', 'Blues', 'Jazz', 'Bossa nova', 'Samba', 'Folk', 'Classical'],
+  '70s': ['Soul', 'Funk', 'Disco', 'Blues', 'Jazz', 'MPB', 'Hard rock'],
+  '80s': ['New wave', 'Synth-pop', 'City pop', 'Goth', 'Post-punk', 'Synthwave'],
+  '90s': ['Grunge', 'Alternative rock', 'Hip-hop', 'Trip-hop', 'Shoegaze', 'Rap'],
+  '2000s': ['Indie rock', 'Garage rock', 'Electronic', 'Hip-hop', 'Alternative rock'],
+  '2010s': ['Indie rock', 'Dream pop', 'Electronic', 'Hip-hop', 'Lo-fi', 'K-pop'],
+  '2020s': ['Lo-fi', 'Japanese indie', 'Vocaloid', 'K-pop', 'Electronic'],
+};
+function statementMap(journey, mapKey, legacyKey) {
+  const j = journey || {};
+  const map = Object.assign({}, j[mapKey] || {});
+  if (j[legacyKey] && !map[j[legacyKey]]) map[j[legacyKey]] = 'yes';
+  return map;
+}
+function eraMatch(track, era) {
+  if (track.year) {
+    const y = Number(track.year);
+    const start = era === '2000s' ? 2000 : era === '2010s' ? 2010 :
+      era === '2020s' ? 2020 : 1900 + parseInt(era, 10);
+    return y >= start && y < start + 10 ? 1 : -1;
+  }
+  const gs = track._genres || expandGenres(track);
+  return (ERA_GENRES[era] || []).some(g => gs.includes(g)) ? 1 : 0;
+}
 
 /* Exclusive selection: tap = YES (tap again = unsaid),
    hold = NO (hold again = unsaid). Silence is not a no. */
@@ -1887,7 +1928,7 @@ const REF_TABS = [['song', 'Song'], ['vibes', 'Vibes'], ['genre', 'Genre'],
   ['name', 'Name'], ['image', 'Image']];
 function newJourney() {
   return { name: '', vibes: {}, genres: {}, referenceIds: [], finalIds: [],
-    country: '', era: '', imageId: '', imageLabels: [], kicked: {},
+    country: '', era: '', countries: {}, eras: {}, imageId: '', imageLabels: [], kicked: {},
     addedTabs: ['song'],
     seenShelf: [], seenRec: [], startedAt: Date.now() };
 }
@@ -1896,7 +1937,9 @@ function newJourney() {
    progress — what's saved stays saved. */
 function journeyHasProgress(j) {
   if (!j) return false;
-  return !!(j.name || j.country || j.era || j.imageId ||
+  return !!(j.name || j.country || j.era ||
+    Object.keys(j.countries || {}).length ||
+    Object.keys(j.eras || {}).length || j.imageId ||
     (j.referenceIds || []).length || (j.finalIds || []).length ||
     Object.keys(j.vibes || {}).length || Object.keys(j.genres || {}).length ||
     Object.keys(j.kicked || {}).length ||
@@ -1982,6 +2025,23 @@ function lensContextTab(lens) {
    motion. Release snaps the nearest candidate screwed on; a flick
    projects the drag a little further. */
 const LENS_SLOT_PX = 86;
+/* No visible lens repetition (v3.4.2, Andrew): with few lenses a
+   fixed 86px slot makes the whole cycle shorter than the bar, so a
+   ghost copy (Songs) sits inside the viewport beside the original.
+   Slot spacing therefore widens when there are few lenses until one
+   full cycle exceeds bar width + a lens width: each lens appears
+   once in the viewport, and a copy only enters an edge as its
+   original leaves the opposite edge, so long drags still cycle
+   endlessly without nothingness. */
+function lensSlotPx(lenses, barWidth) {
+  const n = Math.max(1, (lenses && lenses.length) || REC_LENSES.length);
+  const width = barWidth || 380;
+  return Math.max(LENS_SLOT_PX, Math.ceil((width + 65) / n));
+}
+function lensBarWidth() {
+  return typeof window !== 'undefined' && window.innerWidth
+    ? Math.min(520, window.innerWidth) - 32 : 380;
+}
 function lensStepsForDrag(dx, vx, slotPx) {
   const proj = Math.max(-70, Math.min(70, (vx || 0) * 70));
   return Math.round(-(dx + proj) / (slotPx || LENS_SLOT_PX));
@@ -2042,7 +2102,8 @@ function lensMaterial(journey, fedArt) {
       statedWords(j.vibes, 'no').length,
     genre: statedWords(j.genres, 'yes').length +
       statedWords(j.genres, 'no').length +
-      (j.country ? 1 : 0) + (j.era ? 1 : 0),
+      Object.keys(statementMap(j, 'countries', 'country')).length +
+      Object.keys(statementMap(j, 'eras', 'era')).length,
     name: Math.max(nameWords.length,
       String(j.name || '').trim() ? 1 : 0),
     image: Math.max(imageLabels.length, j.imageId ? 1 : 0),
@@ -2088,18 +2149,27 @@ function journeyContext(journey, tab, byId, fedArt) {
     noVibes: statedWords(j.vibes, 'no').map(vibeWordKey),
     yesGenres: statedWords(j.genres, 'yes'),
     noGenres: statedWords(j.genres, 'no'),
-    picks, country: j.country || '', era: j.era || '',
+    picks,
+    yesCountries: statedWords(statementMap(j, 'countries', 'country'), 'yes'),
+    noCountries: statedWords(statementMap(j, 'countries', 'country'), 'no'),
+    yesEras: statedWords(statementMap(j, 'eras', 'era'), 'yes'),
+    noEras: statedWords(statementMap(j, 'eras', 'era'), 'no'),
+    country: statedWords(statementMap(j, 'countries', 'country'), 'yes')[0] || '',
+    era: statedWords(statementMap(j, 'eras', 'era'), 'yes')[0] || '',
     nameWords, imageLabels,
   };
   if (!tab) return full;
   const empty = { yesVibes: [], noVibes: [], yesGenres: [], noGenres: [],
-    picks: [], country: '', era: '', nameWords: [], imageLabels: [] };
+    picks: [], yesCountries: [], noCountries: [], yesEras: [], noEras: [],
+    country: '', era: '', nameWords: [], imageLabels: [] };
   if (tab === 'song') return Object.assign(empty, { picks });
   if (tab === 'vibes') return Object.assign(empty, {
     yesVibes: statedWords(j.vibes, 'yes').map(vibeWordKey),
     noVibes: statedWords(j.vibes, 'no').map(vibeWordKey) });
   if (tab === 'genre') return Object.assign(empty, {
     yesGenres: full.yesGenres, noGenres: full.noGenres,
+    yesCountries: full.yesCountries, noCountries: full.noCountries,
+    yesEras: full.yesEras, noEras: full.noEras,
     country: full.country, era: full.era });
   if (tab === 'name') return Object.assign(empty, { yesVibes: nameWords, nameWords });
   if (tab === 'image') return Object.assign(empty, {
@@ -2134,10 +2204,25 @@ function journeyScore(track, ctx) {
     if (gs.includes(g)) score -= 90;
     else if ((RELATED[g] || []).some(r => gs.includes(r))) score -= 25;
   }
-  if (ctx.country) {
-    const m = countryMatch(track, ctx.country);
-    score += m > 0 ? 22 : m < 0 ? -45 : -6;
+  const yesCountries = ctx.yesCountries ||
+    (ctx.country ? [ctx.country] : []);
+  const noCountries = ctx.noCountries || [];
+  if (yesCountries.length) {
+    const ms = yesCountries.map(c => countryMatch(track, c));
+    score += ms.some(m => m > 0) ? 22 :
+      ms.every(m => m < 0) ? -45 : -6;
   }
+  for (const c of noCountries)
+    if (countryMatch(track, c) > 0) score -= 45;
+  const yesEras = ctx.yesEras || (ctx.era ? [ctx.era] : []);
+  const noEras = ctx.noEras || [];
+  if (yesEras.length) {
+    const ms = yesEras.map(e => eraMatch(track, e));
+    score += ms.some(m => m > 0) ? 16 :
+      ms.every(m => m < 0) ? -30 : -4;
+  }
+  for (const e of noEras)
+    if (eraMatch(track, e) > 0) score -= 30;
   return score;
 }
 function whyJourney(track, ctx) {
@@ -2161,7 +2246,11 @@ function whyJourney(track, ctx) {
       if (shared.length && !exact.length) bits.push('shares ' + shared[0] + ' with your reference songs');
     }
   }
-  if (ctx.country && countryMatch(track, ctx.country) > 0) bits.push(ctx.country);
+  const hitCountry = (ctx.yesCountries || []).find(c =>
+    countryMatch(track, c) > 0);
+  if (hitCountry) bits.push(hitCountry);
+  const hitEra = (ctx.yesEras || []).find(e => eraMatch(track, e) > 0);
+  if (hitEra) bits.push(hitEra);
   if (!bits.length) bits.push(gs.slice(0, 2).join(' + ') || 'close to your center');
   return bits.join(' · ');
 }
@@ -2347,8 +2436,10 @@ function nameSuggestions(journey, playlistNames) {
   const out = [];
   if (yes.length >= 2) out.push(yes[0] + ' ' + yes[1]);
   if (yes.length >= 1) out.push(yes[0] + ' songs');
-  if (j.country && yes.length) out.push(j.country + ' ' + yes[0].toLowerCase());
-  if (j.era && yes.length) out.push(j.era + ' ' + yes[0].toLowerCase());
+  const yesCountry = statedWords(statementMap(j, 'countries', 'country'), 'yes')[0];
+  const yesEra = statedWords(statementMap(j, 'eras', 'era'), 'yes')[0];
+  if (yesCountry && yes.length) out.push(yesCountry + ' ' + yes[0].toLowerCase());
+  if (yesEra && yes.length) out.push(yesEra + ' ' + yes[0].toLowerCase());
   const style = (playlistNames || []).filter(n =>
     n && n.length <= 28 && !/liked songs|your top|weekend vibes|jam #|\(b\)/i.test(n));
   return { fromJourney: [...new Set(out)].slice(0, 4), style: style.slice(0, 6) };
@@ -2379,12 +2470,12 @@ if (typeof module !== 'undefined' && module.exports) {
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, trackKey, libraryFence, isLibraryTrack,
-    isGenuinelyNew, toggleInList, closeGenres, nameSuggestions, countryMatch,
+    isGenuinelyNew, toggleInList, closeGenres, nameSuggestions, countryMatch, eraMatch, statementMap,
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
     cardTapAction, portalCharge, PORTAL_HUES, END_HUES, END_SECTIONS, REC_LENSES, REF_TABS, lensContextTab, LENS_SLOT_PX,
-    lensStepsForDrag, lensCandidateLens, existingLenses, lensRelativeSlot,
+    lensStepsForDrag, lensCandidateLens, existingLenses, lensRelativeSlot, lensSlotPx,
     lensRevealedOffsets, lensMaterial, allRingGradient,
     LENS_RING_COLORS,
     journeyHasProgress, PANEL_NAMES, panelResistance,
@@ -2861,9 +2952,10 @@ if (typeof document !== 'undefined') {
      +-172, opposite +-258 (offscreen, wraps to the other end).
      Each label sits at the bottom of its own lens and
      translates horizontally with it, but never rotates. */
-  function lensSlotOffset(lens, activeLens, lenses) {
-    return lensRelativeSlot(lens, activeLens,
-      lenses || currentLenses()) * LENS_SLOT_PX;
+  function lensSlotOffset(lens, activeLens, lenses, slotPx) {
+    const list = lenses || currentLenses();
+    return lensRelativeSlot(lens, activeLens, list) *
+      (slotPx || lensSlotPx(list, lensBarWidth()));
   }
   function lensFromOffset(lens, anim, lenses) {
     if (!anim) return null;
@@ -2892,7 +2984,7 @@ if (typeof document !== 'undefined') {
        (modulo the 516px cycle), so no tab traverses the track
        or jumps to find its place when the right lens snaps in. */
     if (animExtra && animExtra.fromPositions) {
-      const cycle = lenses.length * LENS_SLOT_PX;
+      const cycle = lenses.length * lensSlotPx(lenses, lensBarWidth());
       const norm = {};
       lenses.forEach(([k]) => {
         const from = animExtra.fromPositions[k];
@@ -3257,7 +3349,8 @@ if (typeof document !== 'undefined') {
     state.lensScrewAnim = null;
     const bornLens = state.lensBorn;
     state.lensBorn = '';
-    const cyclePx = lenses.length * LENS_SLOT_PX;
+    const slotPx = lensSlotPx(lenses, lensBarWidth());
+    const cyclePx = lenses.length * slotPx;
     const revealedOffsets = lensRevealedOffsets(lenses);
     const lensBtn = (k, label, cls, style, ariaExtra, slot, ghost) => {
       if (k === bornLens && !ghost) cls += ' lensBorn';
@@ -3303,8 +3396,8 @@ if (typeof document !== 'undefined') {
           const baseSlot = lensSlotOffset(k, state.recLens, lenses);
           return [-cyclePx, 0, cyclePx].map(copy => {
             const slot = baseSlot + copy;
-            const dist = Math.abs(slot) > 200 ? 3 :
-              Math.abs(slot) > 100 ? 2 : 1;
+            const dist = copy || Math.abs(slot) > lensBarWidth() / 2 + 32 ? 3 :
+              Math.abs(slot) > slotPx * 1.5 ? 2 : 1;
             let cls = 'filterLens sideFilter dist' + dist +
               (dist === 3 && !copy ? ' offTrack' : '');
             let style = `--slotX:${slot}px`;
@@ -3333,8 +3426,8 @@ if (typeof document !== 'undefined') {
          it sits center under the camera. The Journey button's own
          label is hidden in centered mode so ALL shows once. */
       const allSlot = lensSlotOffset('journey', state.recLens, lenses);
-      const allDist = Math.abs(allSlot) > 200 ? 3 :
-        Math.abs(allSlot) > 100 ? 2 : Math.abs(allSlot) > 0 ? 1 : 0;
+      const allDist = Math.abs(allSlot) > lensBarWidth() / 2 + 32 ? 3 :
+        Math.abs(allSlot) > slotPx * 1.5 ? 2 : Math.abs(allSlot) > 0 ? 1 : 0;
       let allCls = 'allTrackLabel dist' + allDist +
         (state.recLens === 'journey' ? ' on' : '');
       let allStyle = `--slotX:${allSlot}px`;
@@ -3764,18 +3857,22 @@ if (typeof document !== 'undefined') {
       return `<h3 class="sec dimSec">${esc(branch)}</h3><div class="chipRow">
         ${shown.map(g => chip(g, J().genres, 'genre')).join('')}</div>`;
     }).join('');
+    /* Country/era quick filters (v3.4.2, Andrew): at the TOP of
+       the Genre Reference panel, not buried in Setup. Tap YES /
+       hold NO, multiple countries and eras at once. */
+    const countries = statementMap(J(), 'countries', 'country');
+    const eras = statementMap(J(), 'eras', 'era');
+    const quick = `<div class="quickFilters">
+        <h3 class="sec dimSec">Country</h3><div class="chipRow">
+          ${COUNTRIES.map(([c]) => chip(c, countries, 'country')).join('')}
+        </div>
+        <h3 class="sec dimSec">Era</h3><div class="chipRow">
+          ${ERAS.map(e => chip(e, eras, 'era')).join('')}
+        </div></div>`;
     return {
       head: `<input id="genreSearch" class="search" type="search" placeholder="Search genres…"
-          value="${esc(state.genreQuery)}" aria-label="Search genres">
-        <h3 class="sec">Country</h3><div class="chipRow">
-          ${COUNTRIES.map(([c]) => `<button class="chip${J().country === c ? ' yes' : ''}"
-            data-act="country" data-id="${esc(c)}" aria-pressed="${J().country === c}">${esc(c)}</button>`).join('')}
-        </div>
-        <h3 class="sec">Era</h3><div class="chipRow">
-          ${ERAS.map(e => `<button class="chip${J().era === e ? ' yes' : ''}"
-            data-act="era" data-id="${e}" aria-pressed="${J().era === e}">${e}</button>`).join('')}
-        </div>`,
-      main: `${closeBlocks}${branches || '<p class="muted">—</p>'}` };
+          value="${esc(state.genreQuery)}" aria-label="Search genres">`,
+      main: `${quick}${closeBlocks}${branches || '<p class="muted">—</p>'}` };
   }
   function nameTabParts() {
     const words = parseNameWords(J().name);
@@ -5500,14 +5597,6 @@ if (typeof document !== 'undefined') {
     /* Tap the tabs area gaps: reveal the tab list once again
        (or collapse back to the centered carousel). */
     lensBar: () => { toggleLensReveal(); render(true); },
-    country: el => {
-      J().country = J().country === el.dataset.id ? '' : el.dataset.id;
-      statementsChanged(); render(true);
-    },
-    era: el => {
-      J().era = J().era === el.dataset.id ? '' : el.dataset.id;
-      statementsChanged(); render(true);
-    },
     setName: el => { J().name = el.dataset.id; statementsChanged(); render(true); },
     pickArt: el => {
       J().imageId = el.dataset.id;
@@ -5540,7 +5629,9 @@ if (typeof document !== 'undefined') {
       const entry = { id: 's' + Date.now(), name: J().name || 'Untitled journey',
         finalIds: [...J().finalIds], referenceIds: [...J().referenceIds],
         vibes: { ...J().vibes }, genres: { ...J().genres },
-        country: J().country, era: J().era, imageId: J().imageId,
+        country: J().country, era: J().era,
+        countries: { ...statementMap(J(), 'countries', 'country') },
+        eras: { ...statementMap(J(), 'eras', 'era') }, imageId: J().imageId,
         imageLabels: [...J().imageLabels],
         addedTabs: [...J().addedTabs], savedAt: Date.now() };
       store.savedPlaylists.unshift(entry);
@@ -5552,7 +5643,10 @@ if (typeof document !== 'undefined') {
       Object.assign(J(), { name: p.name === 'Untitled journey' ? '' : p.name,
         finalIds: [...p.finalIds], referenceIds: [...p.referenceIds],
         vibes: { ...p.vibes }, genres: { ...p.genres }, country: p.country || '',
-        era: p.era || '', imageId: p.imageId || '',
+        era: p.era || '',
+        countries: { ...statementMap(p, 'countries', 'country') },
+        eras: { ...statementMap(p, 'eras', 'era') },
+        imageId: p.imageId || '',
         imageLabels: [...(p.imageLabels || [])],
         addedTabs: [...(p.addedTabs || ['song'])] });
       ensureAddedTabs(); syncLensAvailability();
@@ -5797,7 +5891,15 @@ if (typeof document !== 'undefined') {
   });
   function applyExclusive(kind, word, action) {
     if (kind === 'vibe') J().vibes = toggleExclusive(J().vibes, word, action);
-    else J().genres = toggleExclusive(J().genres, word, action);
+    else if (kind === 'country') {
+      J().countries = toggleExclusive(
+        statementMap(J(), 'countries', 'country'), word, action);
+      J().country = statedWords(J().countries, 'yes')[0] || '';
+    } else if (kind === 'era') {
+      J().eras = toggleExclusive(
+        statementMap(J(), 'eras', 'era'), word, action);
+      J().era = statedWords(J().eras, 'yes')[0] || '';
+    } else J().genres = toggleExclusive(J().genres, word, action);
     statementsChanged();
     render(true);
   }
@@ -6162,7 +6264,7 @@ if (typeof document !== 'undefined') {
     const rest = !!(bar && bar.dataset.mode === 'revealed');
     const next = mode === 'lens'
       ? (Math.abs(dx) > 12
-        ? [lensCandidateLens(cur, dx, 0, rest ? 61 : LENS_SLOT_PX, list)] : null)
+        ? [lensCandidateLens(cur, dx, 0, rest ? 61 : lensSlotPx(list, bar ? bar.clientWidth : lensBarWidth()), list)] : null)
       : (Math.abs(dx) > 24 ? list[i + dir] : null);
     document.querySelectorAll(mode === 'lens' ? '.lensPill' : '.pillTab')
       .forEach(b => {
@@ -6187,6 +6289,7 @@ if (typeof document !== 'undefined') {
     const morph = revealed ? Math.min(1, Math.abs(dx) / 90) : 1;
     const lenses = currentLenses();
     const offsets = lensRevealedOffsets(lenses);
+    const slotPx = lensSlotPx(lenses, bar.clientWidth || lensBarWidth());
     const positions = {};
     lenses.forEach(([k], i) => {
       if (k === 'journey') {
@@ -6194,14 +6297,14 @@ if (typeof document !== 'undefined') {
         return;
       }
       const slot = k === active ? 0 :
-        lensSlotOffset(k, active, lenses);
+        lensSlotOffset(k, active, lenses, slotPx);
       const centeredPos = slot + dx;
       positions[k] = revealed
         ? (offsets[i] + dx) * (1 - morph) + centeredPos * morph
         : centeredPos;
     });
     return { positions, morph, active, revealed,
-      candidate: lensCandidateLens(active, dx, 0, LENS_SLOT_PX, lenses) };
+      candidate: lensCandidateLens(active, dx, 0, slotPx, lenses), slotPx };
   }
   function setLensDragX(dx, sw) {
     const bar = document.querySelector('.lensBar');
@@ -6211,8 +6314,9 @@ if (typeof document !== 'undefined') {
     const restStage = bar.dataset.mode === 'revealed';
     bar.classList.toggle('restCycling', restStage);
     const lenses = currentLenses();
+    const slotPx = lensSlotPx(lenses, bar.clientWidth || lensBarWidth());
     const cand = lensCandidateLens(bar.dataset.lens, dx, 0,
-      restStage ? 61 : LENS_SLOT_PX, lenses);
+      restStage ? 61 : slotPx, lenses);
     bar.classList.toggle('candidateFilter', cand !== 'journey');
     bar.classList.toggle('candidateAll', cand === 'journey');
     if (restStage) {
@@ -6256,23 +6360,39 @@ if (typeof document !== 'undefined') {
       Math.round(dx * 100) / 100 + 'px');
     /* ALL placeholder label rides the track (between Image and
        Songs) while the camera itself stays fixed center. */
-    const allPos = lensSlotOffset('journey', info.active, lenses) + dx;
-    bar.querySelectorAll('.allTrackLabel').forEach(allLab => {
-      const pos = Number(allLab.dataset.slot || 0) + dx;
+    const allPos = lensSlotOffset('journey', info.active, lenses, slotPx) + dx;
+    const allLabs = [...bar.querySelectorAll('.allTrackLabel')];
+    const allVisible = allLabs.map(allLab =>
+      Number(allLab.dataset.slot || 0) + dx);
+    const allNearest = allVisible.reduce((best, pos, i) =>
+      Math.abs(pos) < Math.abs(allVisible[best]) ? i : best, 0);
+    allLabs.forEach((allLab, labI) => {
+      const pos = allVisible[labI];
       allLab.style.transform = 'translateX(calc(-50% + ' +
         Math.round(pos * 100) / 100 + 'px))';
       allLab.classList.toggle('swipeTarget', cand === 'journey');
-      allLab.style.opacity = String(Math.round(
-        Math.max(0, Math.min(1, 1.15 - Math.abs(pos) / 300)) * 100) / 100);
+      /* Only the ALL copy nearest center may show; a duplicate
+         entering the viewport while another ALL is visible hides. */
+      allLab.style.opacity = labI === allNearest ? String(Math.round(
+        Math.max(0, Math.min(1, 1.15 - Math.abs(pos) / 300)) * 100) / 100) : '0';
     });
     if (sw) sw.lensAllLabelPos = allPos;
-    bar.querySelectorAll('.lensPill').forEach(b => {
+    const pillEls = [...bar.querySelectorAll('.lensPill')];
+    const pillPos = pillEls.map(b => b.dataset.id === 'journey' ? 0
+      : (b.dataset.slot !== undefined
+        ? Number(b.dataset.slot) + dx : info.positions[b.dataset.id]));
+    const nearestCopy = {};
+    pillEls.forEach((b, i) => {
+      const k = b.dataset.id;
+      if (nearestCopy[k] === undefined ||
+          Math.abs(pillPos[i]) < Math.abs(pillPos[nearestCopy[k]]))
+        nearestCopy[k] = i;
+    });
+    pillEls.forEach((b, pillI) => {
       const k = b.dataset.id;
       /* Duplicate copies ride their own cycle slot, so
          a long hold-drag cycles endlessly instead of emptying. */
-      const pos = k === 'journey' ? 0
-        : (b.dataset.slot !== undefined
-          ? Number(b.dataset.slot) + dx : info.positions[k]);
+      const pos = pillPos[pillI];
       if (pos === undefined) return;
       const layout = sw && sw.lensLayout && sw.lensLayout.get(b);
       const base = layout ? layout.center : 0;
@@ -6282,18 +6402,21 @@ if (typeof document !== 'undefined') {
       if (k === 'journey') { b.style.zIndex = '3'; return; }
       /* In FRONT of the camera: nearer center = higher, bigger,
          brighter; glass turns as it screws across the front. */
-      const prox = Math.max(0, 1 - Math.abs(pos) / LENS_SLOT_PX);
+      const prox = Math.max(0, 1 - Math.abs(pos) / slotPx);
       b.style.zIndex = String(10 + Math.round(prox * 10));
-      b.style.opacity = String(
+      /* Duplicate copies never show together: only the copy of
+         each lens nearest the camera is visible; ghosts take over
+         seamlessly as the original leaves the opposite edge. */
+      b.style.opacity = nearestCopy[k] === pillI ? String(
         Math.round((0.45 + 0.55 * Math.max(prox,
-          1 - Math.abs(pos) / (LENS_SLOT_PX * 2.4))) * 100) / 100);
+          1 - Math.abs(pos) / (slotPx * 2.4))) * 100) / 100) : '0';
       const baseGlass = layout ? layout.glass : 40;
       const targetGlass = 40 + 14 * prox;
       b.style.setProperty('--glassScale',
         String(Math.round(targetGlass / baseGlass * 1000) / 1000));
       b.style.setProperty('--glassDeg',
         Math.round(Math.max(-50, Math.min(50,
-          pos / LENS_SLOT_PX * 45)) * 10) / 10 + 'deg');
+          pos / slotPx * 45)) * 10) / 10 + 'deg');
     });
     if (sw) { sw.lensPositions = info.positions;
       sw.lensCandidate = info.candidate; }
@@ -6396,7 +6519,7 @@ if (typeof document !== 'undefined') {
            the actual release positions, so outgoing leaves and
            incoming arrives with the same residual timing. */
         const restStage = !!sw.lensRest;
-        const slotPx = restStage ? 61 : LENS_SLOT_PX;
+        const slotPx = restStage ? 61 : lensSlotPx(list, lensBarWidth());
         const candidate = type === 'pointercancel' ? cur
           : lensCandidateLens(cur, sw.dx, vx, slotPx, list);
         /* Rest stage: release locks the highlighted option in —
