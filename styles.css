@@ -1122,10 +1122,6 @@ align-items:center;cursor:pointer}
    while the endless cycle still wraps. Slot spacing widens for
    few lenses (lensSlotPx) so a full cycle exceeds the bar. */
 .lensPill.lensGhost{opacity:0}
-/* Country/era quick filters atop Genre Reference (v3.4.2). */
-.quickFilters{border:1px solid var(--border);border-radius:14px;
-padding:2px 10px 10px;margin-bottom:12px;background:rgba(255,255,255,.03)}
-.quickFilters .dimSec{margin-top:10px}
 
 /* ---- v3.4.3 Spotify playlist export ---- */
 .plActions button{padding:0 6px;font-size:13.5px;white-space:nowrap}
@@ -1226,3 +1222,32 @@ box-shadow:none}
 .finalEndRow{display:flex;gap:8px;align-items:stretch;flex:none}
 .finalEndRow .endJourneyFinal{flex:1;min-height:48px}
 .finalEndRow .refBtn{min-height:48px}
+
+/* ---- v3.6.0 Genre branch tree + Region/Era tab (Andrew) ---- */
+/* Six tabs all visible, Name/Image at the end; content filled. */
+.pillTab{font-size:12.5px;padding:0 2px;border-radius:18px}
+.pillTab.songPill{flex:1.18}
+.pillTab.tab-region{line-height:1.05}
+.pillTab.hasContent.tab-region{background:#556b1f;border-color:#8aa84b;color:#f4ffd8}
+.pillTab.hasContent.tab-region.on{background:#b7d977;color:#1c2608}
+.lensPill[data-lens="region"]{--filter:#b7d977;--filterSoft:rgba(183,217,119,.45)}
+.recLensBody.tint-region{--tintVignette:rgba(64,84,18,.18);--tintGlow:rgba(183,217,119,.05)}
+.snapRecs.tint-region{--lensTint:#b7d977;--lensTintSoft:rgba(183,217,119,.10)}
+.lensPill[data-lens="region"] .lensLabel{font-size:10.5px;white-space:nowrap}
+/* Search on top of Genre and Region/Era Reference panels. */
+.tabSearch{flex:none;margin:2px 0 6px;min-height:48px;border-radius:14px}
+/* Branch / section heads: pill label + rule, preview style. */
+.branchSec{margin-bottom:4px}
+h3.sec.dimSec.branchHead{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
+.branchHead span{background:#24242a;color:#f2f2f0;border-radius:10px;
+padding:7px 12px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.branchHead::after{content:"";flex:1;height:1px;background:var(--border)}
+.branchSec .chip{min-height:48px;border-radius:999px}
+.branchSec .chip.yes{background:#14665c;border-color:#2a9d8f;color:#e6fff9}
+.closeBlock{border:1px dashed rgba(127,212,193,.55);background:rgba(20,102,92,.14);
+border-radius:16px;padding:12px;margin:4px 0 10px}
+.closeHead{color:#7fd4c1;font-size:12px;font-weight:800;letter-spacing:.08em}
+.closeChip .chip{background:transparent;border:1px dashed rgba(127,212,193,.65);color:#b8fff4}
+.closeChip .chip.yes{background:#14665c;border-style:solid;color:#e6fff9}
+.closeChip .chip.no{color:#6e6e76;border-color:var(--border)}
+.regionSecs .chip.yes{background:#556b1f;border-color:#8aa84b;color:#f4ffd8}

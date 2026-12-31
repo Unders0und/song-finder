@@ -154,3 +154,7 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Taps/modals (v3.5.5): Reference/Added sheets no Done, backdrop
   close; rec tap = buttons immediately, retap unselects, explicit
   Add harvests; Reference beside End journey in final.
+- Genre branch tree + Region/Era tab (v3.6.0): six tabs, Genre
+  search-top branch tree with close affinity under tap; Country/
+  Language/Year in Region/Era, own lens, live recs. Kicking can
+  now borrow the genre screen.

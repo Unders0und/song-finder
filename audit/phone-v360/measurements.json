@@ -1,0 +1,120 @@
+{
+ "412x915": {
+  "genre": {
+   "tabs": [
+    "song",
+    "vibes",
+    "genre",
+    "region",
+    "name",
+    "image"
+   ],
+   "tabWidths": [
+    66,
+    57,
+    57,
+    57,
+    57,
+    57
+   ],
+   "searchTop": 82,
+   "firstBranchTop": 150,
+   "branches": [
+    "Punk",
+    "Rock",
+    "Pop",
+    "No parent word"
+   ],
+   "closeHead": "CLOSE TO POST-PUNK",
+   "closeChips": [
+    "Goth",
+    "New wave",
+    "Indie rock"
+   ],
+   "countryChips": 0,
+   "quick": false,
+   "genreFilled": true
+  },
+  "region": {
+   "sections": [
+    "COUNTRY",
+    "LANGUAGE",
+    "YEAR"
+   ],
+   "searchTop": 82,
+   "yes": [
+    "Japan",
+    "Brazil",
+    "Japanese",
+    "Portuguese",
+    "80s",
+    "90s"
+   ],
+   "regionFilled": true,
+   "lensRegion": true,
+   "recsChanged": true
+  },
+  "overflowX": false,
+  "footer": "Active Listening v3.6.0 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "genre": {
+   "tabs": [
+    "song",
+    "vibes",
+    "genre",
+    "region",
+    "name",
+    "image"
+   ],
+   "tabWidths": [
+    62,
+    53,
+    53,
+    53,
+    53,
+    53
+   ],
+   "searchTop": 82,
+   "firstBranchTop": 150,
+   "branches": [
+    "Punk",
+    "Rock",
+    "Pop",
+    "No parent word"
+   ],
+   "closeHead": "CLOSE TO POST-PUNK",
+   "closeChips": [
+    "Goth",
+    "New wave",
+    "Indie rock"
+   ],
+   "countryChips": 0,
+   "quick": false,
+   "genreFilled": true
+  },
+  "region": {
+   "sections": [
+    "COUNTRY",
+    "LANGUAGE",
+    "YEAR"
+   ],
+   "searchTop": 82,
+   "yes": [
+    "Japan",
+    "Brazil",
+    "Japanese",
+    "Portuguese",
+    "80s",
+    "90s"
+   ],
+   "regionFilled": true,
+   "lensRegion": true,
+   "recsChanged": true
+  },
+  "overflowX": false,
+  "footer": "Active Listening v3.6.0 · 2026-12-31",
+  "errors": []
+ }
+}

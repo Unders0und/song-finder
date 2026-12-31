@@ -1018,3 +1018,12 @@ Andrew: no Done button for Reference/Added sheets, tap outside
 closes. Recommendation tap brings buttons immediately (like
 reference), retap while buttons visible unselects. Reference
 button also beside End journey in final playlist.
+
+## 2026-12-31 — Genre branch tree + Region/Era shipped v3.6.0
+Reference feels like filters. Country/era are not genres and not
+quick filters, never above search. Separate Region/Era tab
+(Name/Image pushed to the end): Country/Language/Year sections,
+search top. Genre search top, branch tree, close affinity under
+the tapped genre's branch. Region/Era lens when material exists;
+all statements live-redeal recommendations. Kick screen waits on
+this genre screen: Never first, then genre/vibes routing = later.

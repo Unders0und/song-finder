@@ -130,14 +130,14 @@ ok(document.querySelector('.syncSheet') &&
 click('.syncSheet [data-act="syncCancel"]');
 ok(!document.querySelector('.syncSheet') && !document.querySelector('.welcomeSheet'),
   'sync sheet closes');
-ok(document.querySelectorAll('.pillBar .pillTab').length === 5 &&
+ok(document.querySelectorAll('.pillBar .pillTab').length === 6 &&
    [...document.querySelectorAll('.pillBar .pillTab')].map(e => e.dataset.id).join() ===
-     'song,vibes,genre,name,image' &&
+     'song,vibes,genre,region,name,image' &&
    !document.querySelector('[data-act="addTabMenu"]') &&
    !document.querySelector('.pillBar .hasContent') &&
    document.querySelector('.pillBar .pillTab.on').dataset.id === 'song' &&
    text().includes('refresh reference'),
-  'v3.5.4 default: all five tabs visible, no +, none filled yet');
+  'v3.6.0 default: all six tabs visible Name/Image end, no +, none filled yet');
 ok(document.querySelectorAll('.mainNav button').length === 3 &&
    document.querySelector('.mainNav button:nth-child(2)').dataset.main === 'build' &&
    document.querySelector('.mainNav .navPortal img') &&
@@ -174,7 +174,7 @@ click('[data-act="back"]');
 click('.mainNav [data-main="build"]');
 ok(!document.documentElement.classList.contains('allowPullRefresh'),
   'journey blocks pull-to-refresh');
-ok(document.querySelectorAll('.pillBar .pillTab').length === 5, 'all five pills at journey start');
+ok(document.querySelectorAll('.pillBar .pillTab').length === 6, 'all six pills at journey start');
 ok(text().includes('refresh reference'), 'song tab deal button');
 ok(document.querySelector('.recHead h3').textContent.trim() === 'RECOMMENDATIONS' && !document.querySelector('.headPill') &&
    !document.querySelector('.lensBar') &&
@@ -435,7 +435,7 @@ ok(document.querySelector('.pillBar') && document.getElementById('songSearch') &
    !document.querySelector('[data-act="openEnd"]'),
   'layer 0 reveals search only, pill bar in Reference; no back/top playlist button');
 ok(text().includes('Song') && text().includes('Filtered') &&
-   document.querySelectorAll('.pillBar .pillTab').length === 5,
+   document.querySelectorAll('.pillBar .pillTab').length === 6,
   'layer 1 pill bar: all tabs');
 ok(document.querySelector('.snapLayer1 .grid .card'),
   'layer 1 keeps song cards');
@@ -543,7 +543,7 @@ ok([...document.querySelectorAll('#recSection .card')]
 click('[data-act="tab"][data-id="genre"]');
 const alt = document.querySelector('[data-hold="genre"][data-word="Alternative rock"]');
 alt.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-ok(text().includes('close to Alternative rock'), 'close neighbors appear around tap');
+ok(text().includes('CLOSE TO ALTERNATIVE ROCK'), 'close neighbors appear around tap');
 for (const g of ['Dream pop', 'Jazz']) {
   const el = document.querySelector('[data-hold="genre"][data-word="' + g + '"]');
   if (el) el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -552,19 +552,40 @@ const yesGenres = [...document.querySelectorAll('[data-hold="genre"].yes')]
   .map(e => e.dataset.word);
 ok(['Alternative rock', 'Dream pop', 'Jazz'].every(g => yesGenres.includes(g)),
   'multiple genre YES persist: ' + yesGenres.join(','));
-ok(document.querySelector('.quickFilters') &&
-   document.querySelector('[data-hold="country"][data-word="Japan"]') &&
-   document.querySelector('[data-hold="era"][data-word="80s"]'),
-  'v3.4.2 country/era quick filters atop Genre Reference, tap/hold chips');
+ok(!document.querySelector('.quickFilters') &&
+   !document.querySelector('[data-hold="country"]') &&
+   document.getElementById('genreSearch') &&
+   document.querySelector('.tabPanel').firstElementChild.id === 'genreSearch' &&
+   [...document.querySelectorAll('.branchHead span')].map(e => e.textContent).join('/') ===
+     'Punk/Rock/Pop/No parent word' &&
+   document.querySelector('.closeBlock .closeHead').textContent.includes('CLOSE TO'),
+  'v3.6.0 Genre branch tree: search top, branches, close affinity under branch, no country/era');
+const recsBeforeRegion = [...document.querySelectorAll('#recSection .card')]
+  .map(e => e.dataset.id).join(',');
+click('[data-act="tab"][data-id="region"]');
+ok(document.getElementById('regionSearch') &&
+   document.querySelector('.tabPanel').firstElementChild.id === 'regionSearch' &&
+   [...document.querySelectorAll('.branchHead span')].map(e => e.textContent).join('/') ===
+     'COUNTRY/LANGUAGE/YEAR',
+  'v3.6.0 Region/Era sections Country/Language/Year, search top');
 click('[data-hold="country"][data-word="Japan"]');
 click('[data-hold="country"][data-word="Brazil"]');
+click('[data-hold="language"][data-word="Japanese"]');
 click('[data-hold="era"][data-word="80s"]');
 click('[data-hold="era"][data-word="90s"]');
 ok(document.querySelector('[data-hold="country"][data-word="Japan"]').classList.contains('yes') &&
    document.querySelector('[data-hold="country"][data-word="Brazil"]').classList.contains('yes') &&
+   document.querySelector('[data-hold="language"][data-word="Japanese"]').classList.contains('yes') &&
    document.querySelector('[data-hold="era"][data-word="80s"]').classList.contains('yes') &&
-   document.querySelector('[data-hold="era"][data-word="90s"]').classList.contains('yes'),
-  'v3.4.2 multiple countries/eras selectable at once');
+   document.querySelector('[data-hold="era"][data-word="90s"]').classList.contains('yes') &&
+   document.querySelector('.pillTab.tab-region.hasContent.on'),
+  'v3.6.0 multiple country/language/year selectable, Region tab filled');
+ok([...document.querySelectorAll('#recSection .card')]
+    .map(e => e.dataset.id).join(',') !== recsBeforeRegion,
+  'v3.6.0 Region/Era statements live-redeal recommendations');
+ok([...document.querySelectorAll('.lensBar .lensPill:not(.lensGhost)')]
+    .some(e => e.dataset.id === 'region'),
+  'v3.6.0 Region/Era lens appears with material');
 assertRecsNew('genre reference, Journey lens landing');
 // name tab
 click('[data-act="tab"][data-id="name"]');
@@ -574,11 +595,12 @@ ok(text().includes('Your naming style'), 'naming style suggestions');
 // image tab
 click('[data-act="tab"][data-id="image"]');
 ok(!document.querySelector('[data-act="addTabMenu"]') &&
-   document.querySelectorAll('.pillBar .pillTab').length === 5 &&
+   document.querySelectorAll('.pillBar .pillTab').length === 6 &&
    document.querySelector('.pillTab.tab-vibes.hasContent') &&
    document.querySelector('.pillTab.tab-genre.hasContent') &&
+   document.querySelector('.pillTab.tab-region.hasContent') &&
    !document.querySelector('.pillTab.tab-name.hasContent'),
-  'five pills, content tabs filled, empty Name plain');
+  'six pills, content tabs filled, empty Name plain');
 ok(text().includes('Feed an image'), 'image feed');
 ok(document.getElementById('feedImage'), 'file input present');
 assertRecsNew('image reference, Journey lens landing');
@@ -882,7 +904,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.5.5 · 2026-12-31'), 'v3.5.5 footer');
+ok(document.body.textContent.includes('Active Listening v3.6.0 · 2026-12-31'), 'v3.6.0 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

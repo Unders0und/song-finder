@@ -785,7 +785,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('recLiveUpdate'),
     'v3.5.3 live recs: seed/statement change redeals ALL+Songs+changed+current, others invalidated');
   ok(JSON.stringify(app.REC_LENSES.map(x => x[1])) ===
-     JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Name', 'Image']) &&
+     JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Region/Era', 'Name', 'Image']) &&
      app.lensContextTab('journey') === null &&
      app.lensContextTab('song') === 'song' &&
      app.lensContextTab('vibes') === 'vibes',
@@ -809,8 +809,10 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   {
     const jm = Object.assign(app.newJourney(), {
       countries: { Japan: 'yes', Brazil: 'yes', Korea: 'no' },
+      languages: { Japanese: 'yes', Korean: 'no' },
       eras: { '80s': 'yes', '90s': 'yes', '60s': 'no' } });
-    const ctx = app.journeyContext(jm, 'genre', new Map(), []);
+    const ctx = app.journeyContext(jm, 'region', new Map(), []);
+    const genreCtx = app.journeyContext(jm, 'genre', new Map(), []);
     const jp = { title: 'x', artist: 'y', lang: 'Japanese',
       genres: ['City pop'], vibe: [50,50,50,50] };
     const kr = { title: 'x', artist: 'y', lang: 'Korean',
@@ -818,13 +820,20 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(ctx.yesCountries.join() === 'Japan,Brazil' &&
        ctx.noCountries.join() === 'Korea' &&
        ctx.yesEras.join() === '80s,90s' && ctx.noEras.join() === '60s' &&
+       ctx.yesLanguages.join() === 'Japanese' &&
+       ctx.noLanguages.join() === 'Korean' &&
+       genreCtx.yesCountries.length === 0 &&
+       genreCtx.yesLanguages.length === 0 && genreCtx.yesEras.length === 0 &&
        app.journeyScore(jp, ctx) > app.journeyScore(kr, ctx) &&
        app.eraMatch(jp, '80s') === 1 &&
        app.statementMap({ country: 'Japan' }, 'countries', 'country').Japan === 'yes' &&
-       appSrc.includes('quickFilters') &&
+       !appSrc.includes('quickFilters') &&
+       appSrc.includes('regionTabParts') &&
        appSrc.includes("kind === 'country'") &&
-       appSrc.includes("kind === 'era'"),
-      'v3.4.2 country/era quick filters: multiple YES/NO sets in context+scoring, legacy migrated');
+       appSrc.includes("kind === 'language'") &&
+       appSrc.includes("kind === 'era'") &&
+       appSrc.includes("statementsChanged(kind === 'vibe' ? 'vibes' :"),
+      'v3.6.0 Region/Era tab: country/language/year sets in region context+scoring, out of Genre, legacy migrated');
   }
   ok(appSrc.includes('lensSlotOffset') &&
      appSrc.includes('toggleLensReveal') &&
@@ -855,7 +864,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
       genres: { Jazz: 'yes' }, name: 'dark night', imageLabels: ['dreamy'] });
     const mat = app.lensMaterial(jm, []);
     ok(mat.song === 2 && mat.vibes === 2 && mat.genre === 1 &&
-       mat.name >= 1 && mat.image === 1,
+       mat.region === 0 && mat.name >= 1 && mat.image === 1,
       'v3.3.13 lens material counts per dimension: ' + JSON.stringify(mat));
     const empty = app.lensMaterial(app.newJourney(), []);
     ok(Object.values(empty).every(n => n === 0) &&
@@ -929,12 +938,12 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        app.lensRelativeSlot('journey', 'song', withGenre) === -1 &&
        JSON.stringify(app.lensRevealedOffsets(withGenre.slice(0, 2))) ===
          JSON.stringify([-30.5, 37.5]) &&
-       app.newJourney().addedTabs.join() === 'song,vibes,genre,name,image' &&
+       app.newJourney().addedTabs.join() === 'song,vibes,genre,region,name,image' &&
        !appSrc.includes('addTabMenu') && !appSrc.includes('tabBorn') &&
        appSrc.includes('hasContent') &&
        appSrc.includes('lensBorn') &&
        appSrc.includes('syncLensAvailability'),
-      'v3.5.4 lenses only after non-song material; all reference tabs visible, filled content, no +');
+      'v3.6.0 lenses only after non-song material; all six reference tabs visible, filled content, no +');
   }
   ok(!appSrc.includes('layoutThreads') && !appSrc.includes('magicDots') &&
      !appSrc.includes('peekHead') && !appSrc.includes('id="threads"') &&
@@ -954,7 +963,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('endJourneyFinal'),
     'no Navigation/Journey back buttons; End journey only in PLAYLIST');
   ok(appSrc.includes('vibesTabParts') && appSrc.includes('genreTabParts') &&
-     appSrc.includes('nameTabParts') && appSrc.includes('imageTabParts') &&
+     appSrc.includes('regionTabParts') && appSrc.includes('nameTabParts') && appSrc.includes('imageTabParts') &&
      appSrc.includes('tabScroll') && appSrc.includes('interiorCanScroll'),
     'all tabs Setup/Reference parts + interior scroll with overscroll panels');
   ok(appSrc.includes('previewSwipePill') && appSrc.includes('setTabContentX') &&

@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.4.5 · 2026-12-30.**
+Andrew's personal music library + playlist-building app. **v3.6.0 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -37,8 +37,9 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 
 ## Build a playlist — the journey
 
-All five reference tabs — Song / Vibes / Genre / Name / Image —
-are visible at once; there is no + creation step (v3.5.4). A tab
+All six reference tabs — Song / Vibes / Genre / Region/Era /
+Name / Image (Name/Image at the end) — are visible at once;
+there is no + creation step (v3.5.4/v3.6.0). A tab
 holding content stays filled in its dimension color, an empty tab
 stays plain, and the open tab gets a white ring. No counters, no
 dots. Tabs are swipeable/tappable pills over one shared state, same height (56px) as the
@@ -87,10 +88,12 @@ Reference panel with momentum; it never makes the panel taller.
   Temperature, Aesthetic, Situations), parent first, flavors after.
   **Tap = YES (filled), hold = NO (struck), unsaid = outline.**
   Silence is not a no.
-- **Genre** — organized chips by branch (name rule), tap YES / hold NO,
-  affinity "close" genres gather around every tap, search, country
-  filter, era statement (snapshot has no release years yet, so era
-  doesn't filter until a refresh).
+- **Genre** — branch tree (name rule), search on top of the
+  Reference panel, tap YES / hold NO, close affinity neighbors
+  open under the branch holding the tapped genre.
+- **Region/Era** — Country / Language / Year sections, search on
+  top, tap YES / hold NO, multiple at once. Not genres, not
+  quick filters (v3.6.0).
 - **Name** — the name's words feed the journey; suggestions from the
   journey so far + Andrew's own playlist naming style.
 - **Image** — feed art (downscaled, stored on device), label it with
@@ -103,11 +106,11 @@ focusing only on what matters now. **ALL is the camera lens**
 (glossy black concentric lens, deep center glass highlight,
 always largest; its white outer ring is colored proportionally
 by stated reference material — songs amber / vibes violet /
-genre teal / name rose / image blue, plain white when nothing
+genre teal / region olive / name rose / image blue, plain white when nothing
 stated). Lenses **only start appearing after something other
 than songs** — seeds alone would only ever show ALL/Songs, so
 songs-only material has **no lens row at all**, just
-recommendations (ALL). Once genre/vibes/name/image material
+recommendations (ALL). Once genre/region/vibes/name/image material
 exists, the row appears: ALL + every dimension with material,
 Songs included when there are seeds. The first non-song filter
 is born animated; clearing all non-song material removes the
@@ -337,3 +340,12 @@ sub-48 targets in measurements).
   immediately, no auto-harvest; retap while buttons visible
   unselects (removes from playlist if added). Explicit Add
   harvests. Reference beside End journey in final playlist.
+
+## v3.6.0 · 2026-12-31 — Genre branch tree + Region/Era tab
+- Six tabs Song/Vibes/Genre/Region/Era/Name/Image, all visible,
+  content-filled; Name/Image pushed to the end.
+- Genre: search top, branch tree, close affinity under the tap's
+  branch. Country/language/year out of Genre entirely.
+- Region/Era: Country/Language/Year sections, search top, tap
+  YES / hold NO multiple; own lens when material exists;
+  statements live-redeal recommendations.
