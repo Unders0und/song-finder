@@ -140,6 +140,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   Reference, tap YES / hold NO, multiple countries/eras.
 
 ## Done 2026-12-31
+- Baked Spotify Client ID (v3.5.2): no setup screen, one-tap
+  Connect for sync/export; 403 = tell Andrew to allowlist.
 - Proper Spotify sync (v3.5.0): PKCE connect, paginated import, local
   synced library replaces snapshot, enrichment merge/derivation,
   resync/disconnect, per-account saved state, first-run welcome.

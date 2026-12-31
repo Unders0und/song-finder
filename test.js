@@ -1091,8 +1091,14 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
         headers: { get: () => null }, json: () => Promise.resolve({}) }),
       token: 'tok', ids: ['a'], sleepFn: () => Promise.resolve() });
   } catch (e) { err403 = e.message; }
-  ok(/403/.test(err403) && /User Management/.test(err403),
-    '403 error plain + User Management hint');
+  ok(/403/.test(err403) && /allowlist/.test(err403) &&
+     /Tell Andrew to add you/.test(err403),
+    '403 error plain: not allowlisted, tell Andrew to add you');
+  ok(appSrc.includes("BAKED_SPOTIFY_CLIENT_ID = 'ebede73c8bca4e62b11c906ff7a6cc6b'") &&
+     !appSrc.includes('clientIdSetupHtml') &&
+     !appSrc.includes('Paste Client ID') &&
+     !appSrc.includes('Spotify for Developers'),
+    'v3.5.2 baked Client ID, setup screen removed');
   ok(appSrc.includes('openExport') && appSrc.includes('exportSheetHtml') &&
      appSrc.includes('handleSpotifyReturn') &&
      appSrc.includes('SS_SPOTIFY_PENDING') &&

@@ -121,13 +121,12 @@ ok(document.querySelector('.welcomeSheet') &&
   'v3.5.0 first-run welcome before snapshot library');
 click('[data-act="welcomeConnect"]');
 ok(document.querySelector('.syncSheet') &&
-   document.getElementById('syncClientId') &&
-   text().includes('You only do this once on this device') &&
-   document.querySelector('[data-act="startSync"]'),
-  'v3.5.0 sync sheet plain Client ID setup');
-click('[data-act="startSync"]');
-ok(text().includes('Paste the Spotify Client ID first'),
-  'sync without Client ID: plain error, no navigation');
+   !document.getElementById('syncClientId') &&
+   !document.querySelector('.syncSheet').textContent.includes('Client ID') &&
+   !document.querySelector('.syncSheet').textContent.includes('Spotify for Developers') &&
+   document.querySelector('[data-act="startSync"]') &&
+   document.querySelector('.syncSheet').textContent.includes('Connect Spotify & sync'),
+  'v3.5.2 sync sheet: baked Client ID, no setup screen');
 click('.syncSheet [data-act="syncCancel"]');
 ok(!document.querySelector('.syncSheet') && !document.querySelector('.welcomeSheet'),
   'sync sheet closes');
@@ -651,17 +650,18 @@ ok(document.querySelector('.exportSheet') &&
    /^Active Listening \d{4}-\d{2}-\d{2}$/.test(
      document.getElementById('exportName').value) &&
    document.querySelector('[data-act="exportVis"][data-id="private"]').classList.contains('yes') &&
-   document.getElementById('exportClientId') &&
-   text().includes('developer.spotify.com/dashboard') &&
+   !document.getElementById('exportClientId') &&
+   !document.querySelector('.exportSheet').textContent.includes('Client ID') &&
+   !document.querySelector('.exportSheet').textContent.includes('developer.spotify.com/dashboard') &&
    document.querySelector('[data-act="startExport"]') &&
    document.querySelector('[data-act="copyLinks"]'),
-  'export sheet: date name, private default, Client ID setup, Copy links remains');
+  'export sheet: date name, private default, no Client ID setup, Copy links remains');
 click('[data-act="exportVis"][data-id="public"]');
 ok(document.querySelector('[data-act="exportVis"][data-id="public"]').classList.contains('yes'),
   'export visibility toggles to Public');
-click('[data-act="startExport"]');
-ok(text().includes('Paste the Spotify Client ID first'),
-  'export without Client ID: plain setup error, no navigation');
+ok(document.querySelector('[data-act="startExport"]') &&
+   document.querySelector('.exportSheet').textContent.includes('Connect Spotify & export'),
+  'v3.5.2 export: one-tap Connect, no Client ID setup');
 click('.exportSheet [data-act="exportCancel"]');
 ok(!document.querySelector('.exportSheet'), 'export sheet cancels cleanly');
 // play from playlist, Like there, close stops
@@ -829,7 +829,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.5.1 · 2026-12-31'), 'v3.5.1 footer');
+ok(document.body.textContent.includes('Active Listening v3.5.2 · 2026-12-31'), 'v3.5.2 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

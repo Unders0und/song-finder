@@ -1,0 +1,32 @@
+{
+ "412x915": {
+  "connect": {
+   "sheet": true,
+   "clientInput": false,
+   "clientIdText": false,
+   "setupText": false,
+   "connectBtn": true,
+   "overflowX": false,
+   "footer": "Active Listening v3.5.2 · 2026-12-31"
+  },
+  "authClientId": "ebede73c8bca4e62b11c906ff7a6cc6b",
+  "authScopes": "user-library-read playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public",
+  "pkceClientId": null,
+  "errors": []
+ },
+ "390x844": {
+  "connect": {
+   "sheet": true,
+   "clientInput": false,
+   "clientIdText": false,
+   "setupText": false,
+   "connectBtn": true,
+   "overflowX": false,
+   "footer": "Active Listening v3.5.2 · 2026-12-31"
+  },
+  "authClientId": "ebede73c8bca4e62b11c906ff7a6cc6b",
+  "authScopes": "user-library-read playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public",
+  "pkceClientId": null,
+  "errors": []
+ }
+}

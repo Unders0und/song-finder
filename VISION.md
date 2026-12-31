@@ -993,3 +993,8 @@ First-run welcome; synced library fully replaces Andrew snapshot (no leak);
 enrichment preserved for known tracks, derived for new/unknown libraries;
 candidate pool generic + fenced; saved state per account/device.
 Client ID friction remains (no server): plain one-time setup, ID reused.
+
+## 2026-12-31 — baked Client ID shipped v3.5.2
+Andrew rejected Client ID setup for other people. His Spotify app
+Client ID baked in; setup screen removed; Connect one tap to login
+sync/export; 403 plainly says tell Andrew to add them to allowlist.

@@ -1252,9 +1252,8 @@ function spotifyErrorMessage(status) {
   if (status === 401)
     return 'Spotify login expired or was not approved. Connect again.';
   if (status === 403)
-    return 'Spotify refused access (403). If the app is in development ' +
-      'mode, this Spotify account must be added under User Management ' +
-      'in the Spotify dashboard.';
+    return 'This Spotify account is not on the allowlist yet (403). ' +
+      'Tell Andrew to add you, then connect again.';
   if (status === 429)
     return 'Spotify is rate-limiting right now (429). Wait a minute and ' +
       'try again in a minute.';
@@ -1298,8 +1297,8 @@ function exchangeSpotifyCode(fetchFn, clientId, redirectUri, code, verifier) {
     body: body.toString(),
   }).then(res => {
     if (!res.ok) throw new Error('Spotify login could not be completed (' +
-      res.status + '). Check the Client ID and that the redirect URI in ' +
-      'the Spotify dashboard matches exactly, then connect again.');
+      res.status + '). If this account is not on the allowlist yet, ' +
+      'tell Andrew to add you, then connect again.');
     return res.json();
   }).then(data => {
     if (!data.access_token)
@@ -2919,8 +2918,11 @@ if (typeof document !== 'undefined') {
 
   /* ---- Spotify sync + export (v3.5.0 / v3.4.3) ----
      One PKCE login, combined scopes: read library + modify playlists.
-     Client ID is entered once, saved on this device, reused for sync
-     and export. Token stays in sessionStorage only. */
+     Andrew's Spotify app Client ID is baked in (v3.5.2): Connect is
+     one tap to Spotify login, no setup screen. A localStorage
+     override is still honored for advanced use, never shown.
+     Token stays in sessionStorage only. */
+  const BAKED_SPOTIFY_CLIENT_ID = 'ebede73c8bca4e62b11c906ff7a6cc6b';
   const LS_SPOTIFY_CLIENT = 'activeListeningSpotifyClientId';
   const SS_SPOTIFY_PKCE = 'activeListeningSpotifyPkce';
   const SS_SPOTIFY_TOKEN = 'activeListeningSpotifyToken';
@@ -2947,7 +2949,8 @@ if (typeof document !== 'undefined') {
     return auth.token;
   }
   function spotifyClientId() {
-    return localStorage.getItem(LS_SPOTIFY_CLIENT) || '';
+    return localStorage.getItem(LS_SPOTIFY_CLIENT) ||
+      BAKED_SPOTIFY_CLIENT_ID;
   }
   function syncStatusLabel() {
     if (!syncedLibrary) return 'Not connected';
@@ -2958,25 +2961,6 @@ if (typeof document !== 'undefined') {
       (syncMeta ? syncMeta.liked + ' liked · ' +
         syncMeta.playlists + ' playlists' : 'Synced') +
       (when ? ' · ' + when : '');
-  }
-  function clientIdSetupHtml(inputId, clientId, busy) {
-    const redirect = spotifyRedirectUri();
-    return `<label class="fieldLab">Spotify Client ID
-        <input id="${inputId}" class="search" type="text" autocomplete="off"
-          spellcheck="false" placeholder="Paste Client ID"
-          value="${esc(clientId || '')}" ${busy ? 'disabled' : ''}></label>
-      ${clientId ? `<p class="muted small">Saved on this device and reused ` +
-        `for sync + export. It is not a password.</p>` : `
-      <ol class="exportSteps">
-        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify for Developers</a> and log in with your Spotify account.</li>
-        <li>Tap <strong>Create app</strong>. Any name works, for example “Active Listening”.</li>
-        <li>For <strong>Redirect URI</strong>, paste exactly:
-          <code class="exportCode">${esc(redirect)}</code></li>
-        <li>Tick <strong>Web API</strong>, save, then copy the app's <strong>Client ID</strong> and paste it above. You only do this once on this device.</li>
-      </ol>
-      <p class="muted small">Why? This app has no server, so Spotify needs
-        your own free app ID to let it read your library. Your library
-        stays in this browser; the login token stays in this session.</p>`}`;
   }
   function welcomeHtml() {
     if (!state.welcome) return '';
@@ -3011,7 +2995,6 @@ if (typeof document !== 'undefined') {
             songs and playlists, then recommendations learn from your
             library instead of the built-in sample.</p>`}
         ${s.result ? `<div class="exportDone">✓ Synced · ${esc(s.result)}</div>` : ''}
-        ${clientIdSetupHtml('syncClientId', s.clientId, busy)}
         ${s.error ? `<div class="exportErr">${esc(s.error)}</div>` : ''}
         ${busy || s.status ? `<div class="exportProgress">
           <div class="muted">${esc(s.status || '')}</div>
@@ -3034,8 +3017,6 @@ if (typeof document !== 'undefined') {
   function readSyncInputs() {
     const s = state.syncSheet;
     if (!s) return;
-    const el = document.getElementById('syncClientId');
-    if (el) s.clientId = el.value.trim();
     const carry = document.getElementById('syncCarry');
     if (carry) s.carrySaved = carry.checked;
   }
@@ -3181,13 +3162,7 @@ if (typeof document !== 'undefined') {
       { carrySaved: s.carrySaved !== false });
     const token = storedSpotifyToken(SPOTIFY_SYNC_SCOPES.split(' '));
     if (token) { runSpotifySync(token, pending); return; }
-    const clientId = (s.clientId || '').trim();
-    if (!clientId) {
-      s.error = 'Paste the Spotify Client ID first — the steps above ' +
-        'take about a minute, once.';
-      render(true); return;
-    }
-    localStorage.setItem(LS_SPOTIFY_CLIENT, clientId);
+    const clientId = spotifyClientId();
     s.busy = true; s.error = ''; s.status = 'Opening Spotify login…';
     render(true);
     beginSpotifyOAuth(pending, clientId, msg => {
@@ -3240,7 +3215,6 @@ if (typeof document !== 'undefined') {
         ${s.result ? `<div class="exportDone">✓ “${esc(s.result.name)}” · ${s.result.added} songs added</div>
           <a class="btnPrimary full exportOpen" href="${esc(s.result.url)}"
             target="_blank" rel="noopener">Open in Spotify</a>` : `
-        ${clientIdSetupHtml('exportClientId', s.clientId, busy)}
         ${s.error ? `<div class="exportErr">${esc(s.error)}</div>` : ''}
         ${busy || s.status ? `<div class="exportProgress">
           <div class="muted">${esc(s.status || '')}</div>
@@ -3257,9 +3231,7 @@ if (typeof document !== 'undefined') {
     const s = state.exportSheet;
     if (!s) return;
     const nameEl = document.getElementById('exportName');
-    const clientEl = document.getElementById('exportClientId');
     if (nameEl) s.name = nameEl.value;
-    if (clientEl) s.clientId = clientEl.value.trim();
   }
   function openExportSheet(prefill) {
     state.exportSheet = Object.assign({
@@ -3311,12 +3283,7 @@ if (typeof document !== 'undefined') {
     if (!job.ids.length) { s.error = 'Playlist is empty.'; render(true); return; }
     const token = storedSpotifyToken(SPOTIFY_EXPORT_SCOPES.split(' '));
     if (token) { runSpotifyExport(token, job); return; }
-    const clientId = (s.clientId || '').trim();
-    if (!clientId) {
-      s.error = 'Paste the Spotify Client ID first (setup steps above).';
-      render(true); return;
-    }
-    localStorage.setItem(LS_SPOTIFY_CLIENT, clientId);
+    const clientId = spotifyClientId();
     const pending = pendingSnapshot('export', { job: job });
     s.busy = true; s.error = ''; s.status = 'Opening Spotify login…';
     render(true);

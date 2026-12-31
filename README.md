@@ -179,8 +179,8 @@ toggling in/out of the playlist (a toggled-out row stays,
 unchecked and re-addable; Add all / Remove all).
 **Export is real Spotify playlist creation** (v3.4.3):
 Authorization Code + PKCE in the browser (no secret/backend),
-scopes `playlist-modify-private playlist-modify-public`, Client ID
-entered once in the export sheet and saved on-device, token kept
+scopes `playlist-modify-private playlist-modify-public`, Andrew's
+Spotify app Client ID baked in (v3.5.2, no setup screen), token kept
 only in sessionStorage for the export session. Name defaults to
 the journey name, else `Active Listening YYYY-MM-DD`; private by
 default (Public toggle in the sheet). Creates via
@@ -189,12 +189,10 @@ default (Public toggle in the sheet). Creates via
 **Open in Spotify**; plain errors, Copy links remains the fallback.
 The OAuth redirect reloads the app, so the pending playlist is
 stashed in sessionStorage and restored on return before exporting.
-One-time setup: create an app at developer.spotify.com/dashboard
-with redirect URI exactly
-`https://unders0und.github.io/song-finder/` (Web API), paste its
-Client ID in the export sheet. If the app was created by someone
-else / is in development mode, the exporting Spotify account must
-be listed under the app's Settings → User Management. The journey stays open —
+No setup: Connect is one tap to Spotify login. The Spotify app is
+in development mode, so each person's account must be allowlisted
+by Andrew under Settings → User Management; a 403 in-app says
+plainly to tell Andrew to add them. The journey stays open —
 step back in anytime. Journeys can also start from the library
 (playlist, artist, genre, vibe).
 
@@ -292,7 +290,7 @@ sub-48 targets in measurements).
   user-library-read, playlist-read-private, playlist-read-collaborative,
   playlist-modify-private, playlist-modify-public. Client ID entered once,
   saved on device, reused. Plain setup steps in-app (own free Spotify app,
-  exact redirect URI shown).
+  exact redirect URI shown). Superseded by v3.5.2 baked Client ID.
 - Fully paginated liked songs + playlists + playlist tracks, progress,
   stored in localStorage; boot uses synced library, snapshot is fallback /
   sample only. Last synced + counts, Resync, Disconnect & clear synced,
@@ -306,3 +304,11 @@ sub-48 targets in measurements).
 - Saved app state is per Spotify account (`activeListening3:<userId>`);
   pre-sync state carries over on first sync. OAuth return restores
   journey + panel for sync and export.
+
+## v3.5.2 · 2026-12-31 — Baked Spotify Client ID
+- Andrew's Spotify app Client ID baked into main app; Client ID setup
+  screen/instructions removed from sync and export sheets entirely.
+- Connect Spotify = one tap to Spotify login for sync/export.
+  A localStorage override is still honored (advanced, never shown).
+- 403 plain message: account not on allowlist yet, tell Andrew to
+  add them.
