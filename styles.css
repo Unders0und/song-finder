@@ -1339,3 +1339,17 @@ transition:max-height .28s ease,opacity .22s ease}
 .genreBubble.external.yes{background:#0d7a6f;color:#eafffb;
   border:1px solid #0d7a6f}
 .genreBubble.external.no{color:#7d7e86}
+
+/* ---- v3.8.1 Popular + not-in-library on Vibes/Region/Name
+   (Andrew): same violet-gray shade as external genre bubbles,
+   YES fill still wins. ---- */
+.popularSec{margin-bottom:6px}
+.popularSec .branchHead{margin-top:2px}
+.chip.external{background:#262233;color:#bdb6cc;
+  border-color:rgba(183,156,255,.35)}
+.chip.external.recChip{border-style:dashed;
+  border-color:rgba(127,212,193,.65);color:#c9f5ef}
+.chip.external.yes{background:#0d7a6f;border-color:#0d7a6f;color:#eafffb}
+.regionSecs .chip.external.yes{background:#556b1f;
+  border-color:#8aa84b;color:#f4ffd8}
+.chip.external.no{color:#7d7e86;border-color:var(--border)}

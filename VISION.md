@@ -1090,3 +1090,10 @@ from his library with not-in-library Spotify genres in a
 different shade. Consequence he predicted: darkwave finally
 appears close to goth when tapped. Also fixed tapping recommended
 new wave untapping it.
+
+## 2026-12-31 — Popular + not-in-library other tabs shipped v3.8.1
+Andrew: corresponding "Popular in your library" for the other
+tabs, and the not-in-library layer shaded there too. Vibes,
+Region/Era and Name now mirror Genre: Based on your picks,
+Popular in your library, then groups/options mainly from his
+library with not-in-library options in the violet-gray shade.

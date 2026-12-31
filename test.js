@@ -1286,6 +1286,47 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      based.name.names.length >= 2 &&
      app.basedOnPicks([], gCat) === null,
     'v3.8.0 Based vibes/region/name from picks; no picks = no section');
+  /* v3.8.1 Popular in your library + not-in-library shade on
+     Vibes / Region/Era / Name, mirroring Genre. */
+  const vTracks = [];
+  for (let i = 0; i < 4; i++) vTracks.push({ id: 'vl' + i, title: 'V' + i,
+    artist: 'A', saved: true, library: true, genres: ['Indie rock'],
+    vibe: [55, 50, 65, 80], situations: ['Night drive'] });
+  for (let i = 0; i < 3; i++) vTracks.push({ id: 'vc' + i, title: 'E' + i,
+    artist: 'B', genres: ['Pop'], vibe: [60, 10, 98, 92],
+    situations: ['Shower'] });
+  const vCat = app.vibeCatalog(vTracks);
+  ok(vCat.popularLibrary.includes('driving') &&
+     vCat.byWord.get('driving').external === false &&
+     vCat.byWord.get('euphoric').external === true &&
+     vCat.byWord.get('euphoric').candidate >= 3,
+    'v3.8.1 vibe catalog: Popular in your library, euphoric not-in-library');
+  const rTracks = [];
+  for (let i = 0; i < 3; i++) rTracks.push({ id: 'rl' + i, title: 'R' + i,
+    artist: 'A', saved: true, library: true, genres: ['Japanese indie'],
+    lang: 'Japanese', year: 1982 });
+  for (let i = 0; i < 3; i++) rTracks.push({ id: 'rc' + i, title: 'K' + i,
+    artist: 'B', genres: ['K-pop'], lang: 'Korean', year: 2021 });
+  const rCat = app.regionCatalog(rTracks);
+  ok(rCat.popularLibrary.some(e => e.kind === 'country' && e.word === 'Japan') &&
+     rCat.popularLibrary.some(e => e.kind === 'language' && e.word === 'Japanese') &&
+     rCat.popularLibrary.some(e => e.kind === 'era' && e.word === '80s') &&
+     rCat.byKindWord.get('country:Korea').external === true &&
+     rCat.byKindWord.get('language:Korean').external === true &&
+     rCat.byKindWord.get('country:Italy').external === true &&
+     rCat.sections.map(x => x.title).join('/') === 'COUNTRY/LANGUAGE/YEAR' &&
+     rCat.sections[0].words.indexOf('Japan') <
+       rCat.sections[0].words.indexOf('Korea'),
+    'v3.8.1 region catalog: Popular per kind, Korea/Italy not-in-library after library');
+  const nCat = app.nameCatalog(
+    ['Dreamy shower', 'Goth shower', 'Cyberpunk night', 'Liked Songs'],
+    gCat, vCat, rCat);
+  ok(nCat.popularWords[0] === 'shower' &&
+     nCat.externalNames.length >= 3 &&
+     nCat.externalNames.every(n =>
+       !nCat.existingNames.has(n.toLowerCase())) &&
+     nCat.styleNames.includes('Dreamy shower'),
+    'v3.8.1 name catalog: Popular name words, external ideas not existing names');
   ok(app.similarGenres(gCat, 'post-punk').includes('darkwave') &&
      app.genreGroupOf('shoegaze') === 'Rock' &&
      app.genreGroupOf('new wave') === 'Punk' &&

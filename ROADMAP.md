@@ -190,3 +190,7 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   groups library mainly + not-in-library Spotify genres shaded;
   darkwave beside goth; recommended tap untap fixed.
   Andrew verdict pending.
+- Popular + not-in-library other tabs (v3.8.1): Vibes/Region/
+  Name mirror Genre — Based on your picks, Popular in your
+  library, groups/options mainly library with not-in-library
+  options shaded violet-gray. Andrew verdict pending.

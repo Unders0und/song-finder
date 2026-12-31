@@ -1,0 +1,404 @@
+{
+ "412x915": {
+  "vibes": {
+   "tab": "vibes",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "Vibe groups"
+   ],
+   "based": [
+    "weird",
+    "driving",
+    "Cool",
+    "raw",
+    "nostalgic",
+    "cyberpunk",
+    "Heavy",
+    "angry",
+    "romantic",
+    "cozy",
+    "groovy",
+    "Energetic"
+   ],
+   "popular": [
+    "driving",
+    "weird",
+    "raw",
+    "Cool",
+    "nostalgic",
+    "Warm",
+    "rainy",
+    "dreamy",
+    "Heavy",
+    "angry"
+   ],
+   "popularExternal": [],
+   "external": [
+    "romantic",
+    "cozy",
+    "euphoric",
+    "Calm",
+    "relaxing",
+    "cozy",
+    "cozy",
+    "romantic",
+    "cozy"
+   ],
+   "externalShade": "rgb(38, 34, 51)",
+   "overflowX": false
+  },
+  "genre": {
+   "tab": "genre",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "Genre groups",
+    "ROCK",
+    "PUNK",
+    "POP",
+    "HIP-HOP",
+    "METAL",
+    "ELECTRONIC",
+    "JAZZ & SOUL"
+   ],
+   "based": [
+    "alternative rock",
+    "blues",
+    "hard rock",
+    "indie rock",
+    "garage rock",
+    "classic rock",
+    "psychedelic rock",
+    "modern rock",
+    "jangle pop",
+    "country",
+    "post-punk",
+    "japanese indie"
+   ],
+   "popular": [],
+   "popularExternal": [],
+   "external": [
+    "psychedelic rock",
+    "modern rock",
+    "country",
+    "folk rock",
+    "japanese rock",
+    "modern rock",
+    "psychedelic rock",
+    "dance-punk",
+    "darkwave",
+    "deathrock",
+    "emo",
+    "hardcore punk",
+    "k-pop",
+    "art pop",
+    "chamber pop",
+    "electropop"
+   ],
+   "externalShade": null,
+   "overflowX": false
+  },
+  "region": {
+   "tab": "region",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "COUNTRY",
+    "LANGUAGE",
+    "YEAR"
+   ],
+   "based": [
+    "UK",
+    "US",
+    "English",
+    "70s",
+    "50s",
+    "60s",
+    "80s"
+   ],
+   "popular": [
+    "UK",
+    "US",
+    "Japan",
+    "Brazil",
+    "English",
+    "Japanese",
+    "Portuguese",
+    "Instrumental",
+    "2000s",
+    "2010s",
+    "90s",
+    "2020s"
+   ],
+   "popularExternal": [],
+   "external": [
+    "France",
+    "Korea",
+    "Sweden",
+    "Italy",
+    "Netherlands",
+    "Iceland",
+    "Finland",
+    "Norway",
+    "Denmark",
+    "French",
+    "Korean",
+    "Italian",
+    "Swedish",
+    "Dutch",
+    "Icelandic",
+    "Finnish"
+   ],
+   "externalShade": "rgb(38, 34, 51)",
+   "overflowX": false
+  },
+  "name": {
+   "tab": "name",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "More name ideas"
+   ],
+   "based": [
+    "weird alternative rock",
+    "alternative rock blues",
+    "70s weird",
+    "alternative rock songs"
+   ],
+   "popular": [
+    "rock",
+    "goth",
+    "cyberpunk",
+    "dreamy",
+    "funk",
+    "shower",
+    "silly",
+    "spooky",
+    "zef",
+    "brazilian"
+   ],
+   "popularExternal": [],
+   "external": [
+    "weird alternative rock",
+    "alternative rock blues",
+    "70s weird",
+    "alternative rock songs",
+    "driving indie rock",
+    "raw garage rock",
+    "cool electronic",
+    "classical night",
+    "k-pop shower",
+    "country midnight",
+    "2000s driving",
+    "2010s weird",
+    "Japan alternative rock"
+   ],
+   "externalShade": "rgb(38, 34, 51)",
+   "overflowX": false
+  },
+  "footer": "Active Listening v3.8.1 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "vibes": {
+   "tab": "vibes",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "Vibe groups"
+   ],
+   "based": [
+    "weird",
+    "driving",
+    "Cool",
+    "nostalgic",
+    "zef",
+    "Cold",
+    "distant",
+    "romantic",
+    "Warm",
+    "cozy",
+    "groovy",
+    "raw"
+   ],
+   "popular": [
+    "driving",
+    "weird",
+    "raw",
+    "Cool",
+    "nostalgic",
+    "Warm",
+    "rainy",
+    "dreamy",
+    "Heavy",
+    "angry"
+   ],
+   "popularExternal": [],
+   "external": [
+    "romantic",
+    "cozy",
+    "euphoric",
+    "Calm",
+    "relaxing",
+    "cozy",
+    "cozy",
+    "romantic",
+    "cozy"
+   ],
+   "externalShade": "rgb(38, 34, 51)",
+   "overflowX": false
+  },
+  "genre": {
+   "tab": "genre",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "Genre groups",
+    "ROCK",
+    "PUNK",
+    "POP",
+    "HIP-HOP",
+    "METAL",
+    "ELECTRONIC",
+    "JAZZ & SOUL"
+   ],
+   "based": [
+    "electronic",
+    "indie rock",
+    "psychedelic",
+    "house",
+    "alternative rock",
+    "techno",
+    "idm",
+    "garage rock",
+    "electroclash",
+    "jangle pop",
+    "dream pop"
+   ],
+   "popular": [],
+   "popularExternal": [],
+   "external": [
+    "house",
+    "techno",
+    "idm",
+    "electroclash",
+    "folk rock",
+    "japanese rock",
+    "modern rock",
+    "psychedelic rock",
+    "dance-punk",
+    "darkwave",
+    "deathrock",
+    "emo",
+    "hardcore punk",
+    "k-pop",
+    "art pop",
+    "chamber pop"
+   ],
+   "externalShade": null,
+   "overflowX": false
+  },
+  "region": {
+   "tab": "region",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "COUNTRY",
+    "LANGUAGE",
+    "YEAR"
+   ],
+   "based": [
+    "UK",
+    "US",
+    "English",
+    "2000s",
+    "2010s",
+    "90s",
+    "2020s"
+   ],
+   "popular": [
+    "UK",
+    "US",
+    "Japan",
+    "Brazil",
+    "English",
+    "Japanese",
+    "Portuguese",
+    "Instrumental",
+    "2000s",
+    "2010s",
+    "90s",
+    "2020s"
+   ],
+   "popularExternal": [],
+   "external": [
+    "France",
+    "Korea",
+    "Sweden",
+    "Italy",
+    "Netherlands",
+    "Iceland",
+    "Finland",
+    "Norway",
+    "Denmark",
+    "French",
+    "Korean",
+    "Italian",
+    "Swedish",
+    "Dutch",
+    "Icelandic",
+    "Finnish"
+   ],
+   "externalShade": "rgb(38, 34, 51)",
+   "overflowX": false
+  },
+  "name": {
+   "tab": "name",
+   "panelHeads": [
+    "Based on your picks",
+    "Popular in your library",
+    "More name ideas"
+   ],
+   "based": [
+    "weird electronic",
+    "electronic indie rock",
+    "2000s weird",
+    "electronic songs"
+   ],
+   "popular": [
+    "rock",
+    "goth",
+    "cyberpunk",
+    "dreamy",
+    "funk",
+    "shower",
+    "silly",
+    "spooky",
+    "zef",
+    "brazilian"
+   ],
+   "popularExternal": [],
+   "external": [
+    "weird electronic",
+    "electronic indie rock",
+    "2000s weird",
+    "electronic songs",
+    "driving indie rock",
+    "weird alternative rock",
+    "raw garage rock",
+    "cool electronic",
+    "classical night",
+    "k-pop shower",
+    "country midnight",
+    "2000s driving",
+    "2010s weird",
+    "Japan alternative rock"
+   ],
+   "externalShade": "rgb(38, 34, 51)",
+   "overflowX": false
+  },
+  "footer": "Active Listening v3.8.1 · 2026-12-31",
+  "errors": []
+ }
+}

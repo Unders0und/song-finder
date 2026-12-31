@@ -1348,13 +1348,27 @@ transition:max-height .28s ease,opacity .22s ease}
 .genreBubble.external.yes{background:#0d7a6f;color:#eafffb;
   border:1px solid #0d7a6f}
 .genreBubble.external.no{color:#7d7e86}
+
+/* ---- v3.8.1 Popular + not-in-library on Vibes/Region/Name
+   (Andrew): same violet-gray shade as external genre bubbles,
+   YES fill still wins. ---- */
+.popularSec{margin-bottom:6px}
+.popularSec .branchHead{margin-top:2px}
+.chip.external{background:#262233;color:#bdb6cc;
+  border-color:rgba(183,156,255,.35)}
+.chip.external.recChip{border-style:dashed;
+  border-color:rgba(127,212,193,.65);color:#c9f5ef}
+.chip.external.yes{background:#0d7a6f;border-color:#0d7a6f;color:#eafffb}
+.regionSecs .chip.external.yes{background:#556b1f;
+  border-color:#8aa84b;color:#f4ffd8}
+.chip.external.no{color:#7d7e86;border-color:var(--border)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.8.0 · 2026-12-31</p>
+  <p class="note">Active Listening v3.8.1 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -2028,7 +2042,7 @@ const VIBE_COMPASS = [
   ['Temperature', [['Warm', ['romantic', 'nostalgic', 'cozy', 'sunny']],
                    ['Cool', []],
                    ['Cold', ['distant']]]],
-  ['Aesthetic', [['cyberpunk', []], ['goth', []], ['oneiric', []], ['zef', []], ['weird', []]]],
+  ['Aesthetic', [['cyberpunk', []], ['goth', []], ['oneiric', []], ['zef', []], ['weird', []],]],
   ['Situations', [['shower', []], ['night', []], ['midnight', []], ['rainy', []], ['hot days', []]]],
 ];
 /* Scoring targets for compass words the v2 vibe list didn't have.
@@ -2263,15 +2277,24 @@ const COUNTRIES = [
   ['France', 'French', []],
   ['Germany', 'German', []],
   ['Sweden', 'Swedish', []],
+  ['Italy', 'Italian', []],
+  ['Spain', 'Spanish', []],
+  ['Netherlands', 'Dutch', []],
+  ['Iceland', 'Icelandic', []],
+  ['Finland', 'Finnish', []],
+  ['Norway', 'Norwegian', []],
+  ['Denmark', 'Danish', []],
 ];
 const LANGUAGES = ['Japanese', 'Portuguese', 'English', 'Korean',
-  'French', 'German', 'Spanish', 'Instrumental'];
-const ERAS = ['60s', '70s', '80s', '90s', '2000s', '2010s', '2020s'];
+  'French', 'German', 'Spanish', 'Instrumental', 'Italian', 'Swedish',
+  'Dutch', 'Russian', 'Icelandic', 'Finnish', 'Norwegian', 'Danish'];
+const ERAS = ['50s', '60s', '70s', '80s', '90s', '2000s', '2010s', '2020s'];
 /* Era scoring (v3.4.2; Region/Era tab v3.6.0): snapshot tracks carry no
    release year, so era matches by genre-era affinity (a track.year,
    when present from imports, wins). Multiple eras/countries can be
    YES and NO at once, same tap/hold logic as vibes/genres. */
 const ERA_GENRES = {
+  '50s': ['Jazz', 'Blues', 'Soul', 'Classical', 'Country'],
   '60s': ['Soul', 'Blues', 'Jazz', 'Bossa nova', 'Samba', 'Folk', 'Classical'],
   '70s': ['Soul', 'Funk', 'Disco', 'Blues', 'Jazz', 'MPB', 'Hard rock'],
   '80s': ['New wave', 'Synth-pop', 'City pop', 'Goth', 'Post-punk', 'Synthwave'],
@@ -3686,6 +3709,126 @@ function basedOnPicks(pickTracks, catalog) {
   };
 }
 
+
+/* Popular in your library + not-in-library layer on the other
+   tabs (v3.8.1, Andrew): Vibes / Region/Era / Name mirror Genre —
+   Based on your picks, then Popular in your library, then the
+   groups/options, mainly from his library with options that are
+   not in his library in a different shade (violet-gray, same as
+   external genre bubbles). YES still wins the fill. */
+function vibeCatalog(tracks) {
+  const byWord = new Map(COMPASS_WORDS.map(w => [w,
+    { word: w, library: 0, liked: 0, candidate: 0, external: false }]));
+  (tracks || []).forEach(t => {
+    const lib = isLibraryTrack(t);
+    COMPASS_WORDS.forEach(w => {
+      /* Strong match only: vibeMatch is continuous, so a word is
+         "in his library" when real library tracks sit right on it. */
+      if (vibeMatch(t, vibeWordKey(w)) < 95) return;
+      const e = byWord.get(w);
+      if (lib) { e.library++; if (t.saved) e.liked++; }
+      else e.candidate++;
+    });
+  });
+  const all = [...byWord.values()];
+  all.forEach(e => { e.external = e.library < 3; });
+  const popularLibrary = all.filter(e => e.library > 0)
+    .sort((a, b) => b.library - a.library || b.liked - a.liked ||
+      a.word.localeCompare(b.word)).slice(0, 10).map(e => e.word);
+  return { all, byWord, popularLibrary };
+}
+function regionCatalog(tracks) {
+  const make = (kind, words, matchFn) => words.map((word, i) => {
+    const e = { kind, word, order: i, library: 0, liked: 0,
+      candidate: 0, external: false };
+    (tracks || []).forEach(t => {
+      if (matchFn(t, word) <= 0) return;
+      if (isLibraryTrack(t)) { e.library++; if (t.saved) e.liked++; }
+      else e.candidate++;
+    });
+    e.external = e.library < 3;
+    return e;
+  });
+  const countries = make('country', COUNTRIES.map(([c]) => c), countryMatch);
+  const languages = make('language', LANGUAGES, languageMatch);
+  const eras = make('era', ERAS, eraMatch);
+  const all = [...countries, ...languages, ...eras];
+  const byKindWord = new Map(all.map(e => [e.kind + ':' + e.word, e]));
+  const top = rows => rows.filter(e => e.library > 0)
+    .sort((a, b) => b.library - a.library || b.liked - a.liked ||
+      a.order - b.order).slice(0, 4);
+  const popularLibrary = [...top(countries), ...top(languages),
+    ...top(eras)].map(e => ({ kind: e.kind, word: e.word }));
+  /* Groups: mainly his library first, not-in-library after —
+     same ordering as genre groups. */
+  const section = (title, kind, rows) => ({ title, kind,
+    words: [...rows].sort((a, b) =>
+      (a.external - b.external) || b.library - a.library ||
+      a.order - b.order).map(e => e.word) });
+  return { all, byKindWord, popularLibrary,
+    sections: [section('COUNTRY', 'country', countries),
+      section('LANGUAGE', 'language', languages),
+      section('YEAR', 'era', eras)] };
+}
+function nameCatalog(playlistNames, genreCat, vibeCat, regionCat) {
+  const names = (playlistNames || []).filter(Boolean);
+  const existing = new Set(names.map(n => norm(n).trim()));
+  /* His own naming, Spotify-generated names filtered out the same
+     way nameSuggestions does for "Your naming style". */
+  const own = names.filter(n => n.length <= 28 &&
+    !/liked songs|your top|weekend vibes|jam #|\(b\)|daylist|on repeat/i.test(n));
+  const stop = new Set(('the and for your songs song playlist mix radio ' +
+    'complete collection favorite favourites top all time new my of a in on ' +
+    'vol part days hot').split(' '));
+  /* Popular name words are the naming vocabulary he actually
+     reuses (vibe/genre/region words in his playlist names), not
+     artist fragments like "antwoord". */
+  const vocab = new Set([...COMPASS_WORDS, ...VIBES, ...GENRES,
+    ...COUNTRIES.map(c => c[0]), ...LANGUAGES, ...ERAS]
+    .flatMap(w => w.toLowerCase().split(/[\s-]+/)));
+  const freq = new Map();
+  own.forEach(n => {
+    const words = [...new Set(norm(n).match(/[a-z][a-z-]{2,}/g) || [])];
+    words.forEach(w => { if (!stop.has(w) && vocab.has(w))
+      freq.set(w, (freq.get(w) || 0) + 1); });
+  });
+  const popularWords = [...freq.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 10).map(([w]) => w);
+  const styleNames = nameSuggestions({}, names).style;
+  /* Not-in-library name ideas: combinations from what IS popular
+     in his library (vibes/genres/eras/countries) plus external
+     genres, none of them a name he already uses — shaded. */
+  const vibes = (vibeCat && vibeCat.popularLibrary) || [];
+  const genres = (genreCat && genreCat.popularLibrary) || [];
+  const externalGenres = genreCat
+    ? genreCat.all.filter(e => e.external && e.candidate >= 3)
+        .sort((a, b) => b.candidate - a.candidate).slice(0, 4)
+        .map(e => e.name) : [];
+  const eras = regionCat ? regionCat.popularLibrary
+    .filter(e => e.kind === 'era').map(e => e.word) : [];
+  const countries = regionCat ? regionCat.popularLibrary
+    .filter(e => e.kind === 'country' &&
+      !['UK', 'US'].includes(e.word)).map(e => e.word) : [];
+  const ideas = [];
+  const add = n => {
+    const clean = String(n || '').trim().replace(/\s+/g, ' ');
+    if (clean && !existing.has(norm(clean)) && !ideas.includes(clean))
+      ideas.push(clean);
+  };
+  vibes.slice(0, 4).forEach((v, i) =>
+    add(v.toLowerCase() + ' ' + (genres[i] || genres[0] || '')));
+  externalGenres.forEach((g, i) =>
+    add(g + ' ' + ['night', 'shower', 'midnight', 'rainy'][i % 4]));
+  eras.slice(0, 2).forEach((e, i) =>
+    add(e + ' ' + (vibes[i] || 'night').toLowerCase()));
+  countries.slice(0, 2).forEach((c, i) =>
+    add(c + ' ' + (genres[i + 1] || genres[0] || '')));
+  genres.slice(0, 3).forEach(g => add(g + ' songs'));
+  return { popularWords, styleNames, externalNames: ideas.slice(0, 10),
+    existingNames: existing };
+}
+
 /* Hold-and-drag reorder (never arrows): move one id within a list. */
 function reorderIds(ids, from, to) {
   const out = [...(ids || [])];
@@ -3714,7 +3857,8 @@ if (typeof module !== 'undefined' && module.exports) {
     isGenuinelyNew, regionFencedOut, effectiveLang, inferTitleLang, isInstrumentalTrack, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
     vibeWordKey, vibeMatch, genreKey, trackGenreKeys, genreGroupOf,
     genreCatalog, similarGenres, genreMatchScore, genreFencedOut,
-    basedOnPicks, GENRE_NEIGHBORS, SPOTIFY_GENRE_UNIVERSE,
+    basedOnPicks, vibeCatalog, regionCatalog, nameCatalog,
+    GENRE_NEIGHBORS, SPOTIFY_GENRE_UNIVERSE,
     GENRE_GROUP_ORDER, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,
@@ -4594,9 +4738,10 @@ if (typeof document !== 'undefined') {
   function chip(word, map, kind, opts) {
     const st = (map || {})[word];
     const rec = opts && opts.recommended && !st;
-    return `<button class="chip${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}${rec ? ' recChip' : ''}"
+    const external = !!(opts && opts.external);
+    return `<button class="chip${st === 'yes' ? ' yes' : st === 'no' ? ' no' : ''}${rec ? ' recChip' : ''}${external ? ' external' : ''}"
       data-hold="${kind}" data-word="${esc(word)}"${rec ? ' data-recommended="1"' : ''} aria-pressed="${st === 'yes'}"
-      aria-label="${esc(word)}${rec ? ', recommended from your picks' : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}">${esc(word)}</button>`;
+      aria-label="${esc(word)}${external ? ', not in your library' : ''}${rec ? ', recommended from your picks' : ''}${st ? ', ' + (st === 'yes' ? 'definitely this' : 'definitely not this') : ''}">${esc(word)}</button>`;
   }
   function recSection() {
     const lenses = syncLensAvailability();
@@ -5585,18 +5730,51 @@ if (typeof document !== 'undefined') {
   function basedHead() {
     return `<h3 class="sec dimSec branchHead"><span>Based on your picks</span></h3>`;
   }
+  function popularHead() {
+    return `<h3 class="sec dimSec branchHead"><span>Popular in your library</span></h3>`;
+  }
+  /* Popular + not-in-library catalogs for Vibes / Region/Era /
+     Name (v3.8.1, Andrew), cached per library like genres. */
+  let tabCatalogCache = null;
+  function tabCatalogsNow() {
+    if (!tabCatalogCache || tabCatalogCache.tracks !== DATA.tracks ||
+        tabCatalogCache.playlists !== DATA.playlists) {
+      const vibes = vibeCatalog(DATA.tracks);
+      const region = regionCatalog(DATA.tracks);
+      tabCatalogCache = { tracks: DATA.tracks, playlists: DATA.playlists,
+        vibes, region,
+        name: nameCatalog(DATA.playlists.map(pl => pl.name),
+          genreCatalogNow(), vibes, region) };
+    }
+    return tabCatalogCache;
+  }
   function vibesTabParts() {
+    /* Based on your picks, Popular in your library, then vibe
+       groups (v3.8.1, Andrew — mirroring Genre). Words with
+       almost no strong matches in his library are shaded
+       not-in-library; YES still wins the fill. */
+    const catalog = tabCatalogsNow().vibes;
+    const ext = w => !!(catalog.byWord.get(w) &&
+      catalog.byWord.get(w).external);
+    const vibeChip = (w, opts) => chip(w, J().vibes, 'vibe',
+      { ...(opts || {}), external: ext(w) });
     const based = basedNow();
     const basedHtml = based ? `<div class="basedSec">${basedHead()}
         <div class="chipRow">${based.vibes.matching
-          .map(w => chip(w, J().vibes, 'vibe')).join('')}${based.vibes.recommended
-          .map(w => chip(w, J().vibes, 'vibe', { recommended: true })).join('')}</div></div>` : '';
+          .map(w => vibeChip(w)).join('')}${based.vibes.recommended
+          .map(w => vibeChip(w, { recommended: true })).join('')}</div></div>` : '';
+    const popularHtml = `<div class="popularSec">${popularHead()}
+        <div class="chipRow">${catalog.popularLibrary
+          .map(w => vibeChip(w)).join('')}</div></div>`;
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
-      main: basedHtml + VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
+      main: basedHtml + popularHtml +
+        `<h3 class="sec dimSec branchHead"><span>Vibe groups</span></h3>` +
+        VIBE_COMPASS.map(([dim, parents]) => `<h3 class="sec dimSec">${esc(dim)}</h3>
         ${parents.map(([p, flavors]) => `<div class="chipRow">
-          ${chip(p, J().vibes, 'vibe')}
-          ${flavors.map(f => chip(f, J().vibes, 'vibe')).join('')}
+          ${vibeChip(p)}
+          ${[...flavors].sort((a, b) => ext(a) - ext(b))
+            .map(f => vibeChip(f)).join('')}
         </div>`).join('')}`).join('') };
   }
   function genreBubble(name, opts) {
@@ -5749,23 +5927,42 @@ if (typeof document !== 'undefined') {
     const countries = statementMap(J(), 'countries', 'country');
     const languages = J().languages || {};
     const eras = statementMap(J(), 'eras', 'era');
-    const section = (title, words, map, kind) => {
+    const maps = { country: countries, language: languages, era: eras };
+    /* Based on your picks, Popular in your library, then
+       Country/Language/Year groups (v3.8.1, Andrew — mirroring
+       Genre): mainly his library first, not-in-library options
+       after in a different shade. */
+    const catalog = tabCatalogsNow().region;
+    const ext = (kind, w) => {
+      const e = catalog.byKindWord.get(kind + ':' + w);
+      return !!(e && e.external);
+    };
+    const regionChip = (kind, w, opts) => chip(w, maps[kind], kind,
+      { ...(opts || {}), external: ext(kind, w) });
+    const section = ({ title, kind, words }) => {
       const shown = words.filter(w => !q || norm(w).includes(q));
       if (!shown.length) return '';
       return `<div class="branchSec"><h3 class="sec dimSec branchHead"><span>${title}</span></h3>
-        <div class="chipRow">${shown.map(w => chip(w, map, kind)).join('')}</div></div>`;
+        <div class="chipRow">${shown.map(w => regionChip(kind, w)).join('')}</div></div>`;
     };
-    const main = section('COUNTRY', COUNTRIES.map(([c]) => c), countries, 'country') +
-      section('LANGUAGE', LANGUAGES, languages, 'language') +
-      section('YEAR', ERAS, eras, 'era');
+    const main = catalog.sections.map(section).join('');
+    const popularShown = catalog.popularLibrary
+      .filter(e => !q || norm(e.word).includes(q));
+    const popularHtml = popularShown.length
+      ? `<div class="popularSec">${popularHead()}${['country', 'language', 'era']
+          .map(kind => {
+            const rows = popularShown.filter(e => e.kind === kind);
+            return rows.length ? `<div class="chipRow">${rows
+              .map(e => regionChip(kind, e.word)).join('')}</div>` : '';
+          }).join('')}</div>` : '';
     const based = basedNow();
     const basedChips = based ? [
-      ...based.region.countries.matching.map(w => chip(w, countries, 'country')),
-      ...based.region.countries.recommended.map(w => chip(w, countries, 'country', { recommended: true })),
-      ...based.region.languages.matching.map(w => chip(w, languages, 'language')),
-      ...based.region.languages.recommended.map(w => chip(w, languages, 'language', { recommended: true })),
-      ...based.region.eras.matching.map(w => chip(w, eras, 'era')),
-      ...based.region.eras.recommended.map(w => chip(w, eras, 'era', { recommended: true })),
+      ...based.region.countries.matching.map(w => regionChip('country', w)),
+      ...based.region.countries.recommended.map(w => regionChip('country', w, { recommended: true })),
+      ...based.region.languages.matching.map(w => regionChip('language', w)),
+      ...based.region.languages.recommended.map(w => regionChip('language', w, { recommended: true })),
+      ...based.region.eras.matching.map(w => regionChip('era', w)),
+      ...based.region.eras.recommended.map(w => regionChip('era', w, { recommended: true })),
     ].join('') : '';
     const basedHtml = based && basedChips && !q
       ? `<div class="basedSec">${basedHead()}<div class="chipRow">${basedChips}</div></div>` : '';
@@ -5773,24 +5970,47 @@ if (typeof document !== 'undefined') {
       head: '', /* v3.7.1: no panel title/header above the tabs */
       main: `<input id="regionSearch" class="search tabSearch" type="search" placeholder="Search country, language, year…"
           value="${esc(state.regionQuery)}" aria-label="Search country, language, year">
-        <div class="regionSecs">${basedHtml}${main || '<p class="muted">—</p>'}</div>` };
+        <div class="regionSecs">${basedHtml}${popularHtml}${main || '<p class="muted">—</p>'}</div>` };
   }
   function nameTabParts() {
+    /* Based on your picks, Popular in your library (name words he
+       reuses), journey/style names from his library, then
+       not-in-library name ideas shaded (v3.8.1, Andrew —
+       mirroring Genre). */
     const sug = nameSuggestions(J(), DATA.playlists.map(p => p.name));
     const based = basedNow();
+    const catalog = tabCatalogsNow().name;
+    const isExternal = n => !catalog.existingNames.has(norm(n).trim());
+    const nameChip = (n, opts) => {
+      const external = opts && opts.external !== undefined
+        ? opts.external : isExternal(n);
+      return `<button class="chip${opts && opts.rec ? ' recChip' : ''}${external ? ' external' : ''}"
+        data-act="setName" data-id="${esc(n)}"
+        aria-label="${esc(n)}${external ? ', not in your library' : ''}">${esc(n)}</button>`;
+    };
+    const shown = new Set([...(based ? based.name.names : []),
+      ...sug.fromJourney, ...sug.style]);
+    const externalNames = catalog.externalNames.filter(n => !shown.has(n));
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
       main: `<input id="journeyName" class="nameInput" type="text" placeholder="Playlist name…"
           value="${esc(J().name)}" aria-label="Playlist name">
         ${based && based.name.names.length ? `<div class="basedSec">${basedHead()}
           <div class="chipRow">${based.name.names.map(n =>
-            `<button class="chip recChip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
+            nameChip(n, { rec: true })).join('')}</div></div>` : ''}
+        ${catalog.popularWords.length ? `<div class="popularSec">${popularHead()}
+          <div class="chipRow">${catalog.popularWords.map(n =>
+            nameChip(n, { external: false })).join('')}</div></div>` : ''}
         ${sug.fromJourney.length ? `<h3 class="sec">From your journey so far</h3>
           <div class="chipRow">${sug.fromJourney.map(n =>
-            `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+            nameChip(n)).join('')}</div>` : ''}
         <h3 class="sec">Your naming style</h3>
         <div class="chipRow">${sug.style.map(n =>
-          `<button class="chip" data-act="setName" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</div>` };
+          nameChip(n)).join('')}</div>
+        ${externalNames.length ? `<div class="externalSec">
+          <h3 class="sec dimSec branchHead"><span>More name ideas</span></h3>
+          <div class="chipRow">${externalNames.map(n =>
+            nameChip(n)).join('')}</div></div>` : ''}` };
   }
   function imageTabParts() {
     const art = store.fedArt.find(a => a.id === J().imageId);

@@ -504,3 +504,22 @@ sub-48 targets in measurements).
   recommended bubble that does not look YES becomes YES, and the
   touch-tap click-suppression token no longer expires before a
   late synthetic click can double-toggle.
+
+## v3.8.1 · 2026-12-31 — Popular + not-in-library on other tabs
+- Andrew: corresponding "Popular in your library" for the other
+  tabs, and the layer of options not in the library colored a
+  different shade there too.
+- Vibes: Based on your picks, Popular in your library (strong
+  vibe matches across liked + playlists), then Vibe groups.
+  Words with almost no strong library matches (euphoric, Calm,
+  relaxing, cozy, romantic on the snapshot) are shaded
+  violet-gray, same as not-in-library genres; YES still wins.
+- Region/Era: Based on your picks, Popular in your library
+  (top countries / languages / years), then Country / Language /
+  Year groups — mainly his library first, not-in-library options
+  after shaded (Korea, France, Sweden, Italy, Netherlands,
+  Iceland, Finland, Norway, Denmark and their languages).
+- Name: Based on your picks, Popular in your library (name
+  words he reuses in playlist names), journey/style names, then
+  More name ideas — combinations not already in his library,
+  shaded.

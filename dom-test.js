@@ -543,6 +543,16 @@ assertRecsNew('Vibes lens deal more');
 ok([...document.querySelectorAll('#recSection .card')]
     .map(e => e.dataset.id).join(',') !== vibesLensRecs,
   'Refresh redeals current lens again on demand');
+click('[data-act="tab"][data-id="vibes"]');
+ok([...document.querySelectorAll('.tabPanel .branchHead span')]
+     .map(e => e.textContent).join('/') ===
+     'Based on your picks/Popular in your library/Vibe groups' &&
+   document.querySelector('.popularSec .chip[data-hold="vibe"]') &&
+   document.querySelector('.chip.external[data-hold="vibe"]') &&
+   css.includes('.chip.external{background:#262233'),
+  'v3.8.1 Vibes: Based + Popular in your library + groups, external shade: ' +
+  [...document.querySelectorAll('.chip.external[data-hold="vibe"]')]
+    .map(e => e.dataset.word).join(','));
 // genre tab: bubbles, popular sections, groups (v3.7.0)
 click('[data-act="tab"][data-id="genre"]');
 ok(text().includes('Based on your picks') &&
@@ -646,9 +656,12 @@ click('[data-act="tab"][data-id="region"]');
 ok(document.getElementById('regionSearch') &&
    document.querySelector('.tabPanel').firstElementChild.id === 'regionSearch' &&
    [...document.querySelectorAll('.branchHead span')].map(e => e.textContent).join('/') ===
-     'Based on your picks/COUNTRY/LANGUAGE/YEAR' &&
+     'Based on your picks/Popular in your library/COUNTRY/LANGUAGE/YEAR' &&
+   document.querySelector('.popularSec .chip[data-hold="country"]') &&
+   document.querySelector('.chip.external[data-hold="country"][data-word="Korea"]') &&
+   document.querySelector('.chip.external[data-hold="language"][data-word="Korean"]') &&
    document.querySelector('.basedSec .chip'),
-  'v3.8.0 Region/Era Based on your picks on top, then Country/Language/Year');
+  'v3.8.1 Region/Era Based + Popular on top, then Country/Language/Year, external shade');
 click('[data-hold="country"][data-word="Japan"]');
 click('[data-hold="country"][data-word="Brazil"]');
 click('[data-hold="language"][data-word="Japanese"]');
@@ -672,8 +685,11 @@ assertRecsNew('genre reference, Journey lens landing');
 click('[data-act="tab"][data-id="name"]');
 ok(document.querySelector('.basedSec') &&
    document.querySelector('.basedSec').textContent.includes('Based on your picks') &&
-   document.querySelector('.basedSec .chip[data-act="setName"]'),
-  'v3.8.0 Name Based on your picks on top');
+   document.querySelector('.basedSec .chip[data-act="setName"]') &&
+   document.querySelector('.popularSec').textContent.includes('Popular in your library') &&
+   document.querySelector('.popularSec .chip[data-act="setName"]:not(.external)') &&
+   document.querySelector('.externalSec .chip.external[data-act="setName"]'),
+  'v3.8.1 Name Based + Popular in your library + external name ideas shade');
 ok(document.getElementById('journeyName'), 'name field');
 assertRecsNew('name reference, Journey lens landing');
 ok(text().includes('Your naming style'), 'naming style suggestions');
@@ -989,7 +1005,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.8.0 · 2026-12-31'), 'v3.8.0 footer');
+ok(document.body.textContent.includes('Active Listening v3.8.1 · 2026-12-31'), 'v3.8.1 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 
