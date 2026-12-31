@@ -590,6 +590,12 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      !appSrc.includes('playerSheet') && !appSrc.includes('playerBackdrop') &&
      appSrc.includes('height: 80'),
     'v3.9.3 notice always clears; mini preview, no player modal');
+  const css394 = require('fs').readFileSync(__dirname + '/styles.css', 'utf8');
+  ok(css394.includes('.miniPlayer{position:fixed') &&
+     css394.includes('bottom:0;z-index:45') &&
+     css394.includes('height:calc(88px + env(safe-area-inset-bottom))') &&
+     !css394.includes('bottom:calc(68px'),
+    'v3.9.4 mini preview covers bottom bar, Added/refresh visible');
   ok(appSrc.includes('openKick') && appSrc.includes('kickNever') &&
      appSrc.includes('kickUndo') && appSrc.includes('cardHoldFired') &&
      appSrc.indexOf('kickNever') < appSrc.indexOf('Where does it belong?') &&

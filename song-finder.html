@@ -216,8 +216,9 @@ body.dragLock [data-reorder-item]{touch-action:none}
 .rowActions{display:flex;gap:6px}
 .rowActions .iconBtn{flex:1}
 
-/* Mini Spotify preview (v3.9.3, Andrew): tiny bar over the
-   refresh + bottom-bar area, no modal/backdrop; screen in focus. */
+/* Mini Spotify preview (v3.9.3, Andrew; lowered v3.9.4): tiny
+   bar covering the bottom nav, Added/refresh stays visible,
+   no modal/backdrop; screen in focus. */
 .playerHead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;min-width:0}
 .playerTitles{flex:1;min-width:0}
 .playerTitles h3{overflow-wrap:anywhere}
@@ -1430,12 +1431,19 @@ border-color:#fff}
 .pillTab.swipeTarget{transform:none}}
 
 /* ---- v3.9.3 mini preview + rec tap (Andrew) ---- */
+/* v3.9.4 (Andrew): player sits further down, covering the
+   bottom bar (Library/portal/Navigation, 80px + safe-area)
+   instead of Added/refresh. Height 88px + safe-area puts its
+   top exactly at the deal row's bottom edge (88px + safe-area
+   from the viewport bottom), so Added/refresh stays visible. */
 .miniPlayer{position:fixed;left:50%;transform:translateX(-50%);
-bottom:calc(68px + env(safe-area-inset-bottom));z-index:45;
-width:min(504px,calc(100vw - 16px));height:88px;
-display:flex;align-items:stretch;gap:6px;padding:4px;
+bottom:0;z-index:45;
+width:min(520px,100vw);height:calc(88px + env(safe-area-inset-bottom));
+display:flex;align-items:stretch;gap:6px;
+padding:4px 4px calc(4px + env(safe-area-inset-bottom));
 background:rgba(16,16,19,.97);border:1px solid var(--border2);
-border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.62);overflow:hidden}
+border-bottom:0;border-radius:16px 16px 0 0;
+box-shadow:0 -10px 36px rgba(0,0,0,.62);overflow:hidden}
 .miniEmbed{flex:1;min-width:0;display:flex;align-items:center}
 .miniEmbed [data-player-slot]{flex:1;min-width:0}
 .miniBtn{flex:0 0 40px;min-height:48px;border:1px solid var(--border);
@@ -1455,7 +1463,7 @@ display:inline-flex;align-items:center}
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.9.3 · 2026-12-31</p>
+  <p class="note">Active Listening v3.9.4 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>

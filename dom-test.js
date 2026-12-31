@@ -1085,7 +1085,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.9.3 · 2026-12-31'), 'v3.9.3 footer');
+ok(document.body.textContent.includes('Active Listening v3.9.4 · 2026-12-31'), 'v3.9.4 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

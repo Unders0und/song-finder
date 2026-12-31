@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.9.3 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.9.4 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -581,3 +581,12 @@ on pointerdown replaces the tapped element and mouse taps die).
 - Spotify preview is a tiny bar over the refresh + bottom-bar
   area (88px, 80px embed), no modal/backdrop; screen stays in
   focus, card buttons stay up, actions live on the songs.
+
+## v3.9.4 — Mini preview covers bottom bar (2026-12-31)
+
+Andrew: position the player further down, covering the bottom
+bar instead of Added/refresh. The mini preview now sits at
+bottom:0 (88px + safe-area tall, full nav width), covering
+Library/portal/Navigation; its top edge lands exactly at the
+deal row's bottom, so Added + refresh stay visible/tappable
+while a preview plays. Close it to get the bottom bar back.

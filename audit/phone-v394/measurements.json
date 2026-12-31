@@ -1,0 +1,62 @@
+{
+  "412mini": {
+    "mini": {
+      "top": 827,
+      "bottom": 915,
+      "height": 88,
+      "width": 412,
+      "fromBottom": 0
+    },
+    "nav": {
+      "top": 835,
+      "bottom": 915,
+      "height": 80,
+      "width": 412,
+      "fromBottom": 0
+    },
+    "deal": {
+      "top": 779,
+      "bottom": 827,
+      "height": 48,
+      "width": 380,
+      "fromBottom": 88
+    },
+    "coversNav": true,
+    "overlapsDealRow": false,
+    "dealTappable": true,
+    "modal": false,
+    "cardButtonsStay": true,
+    "overflow": 0
+  },
+  "412errors": [],
+  "390mini": {
+    "mini": {
+      "top": 756,
+      "bottom": 844,
+      "height": 88,
+      "width": 390,
+      "fromBottom": 0
+    },
+    "nav": {
+      "top": 764,
+      "bottom": 844,
+      "height": 80,
+      "width": 390,
+      "fromBottom": 0
+    },
+    "deal": {
+      "top": 708,
+      "bottom": 756,
+      "height": 48,
+      "width": 358,
+      "fromBottom": 88
+    },
+    "coversNav": true,
+    "overlapsDealRow": false,
+    "dealTappable": true,
+    "modal": false,
+    "cardButtonsStay": true,
+    "overflow": 0
+  },
+  "390errors": []
+}
