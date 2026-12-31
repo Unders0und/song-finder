@@ -374,41 +374,61 @@ click('[data-act="kickDifferent"]');
 ok(document.querySelector('[data-act="kickToward"]'), 'different-vibe word choices');
 click('[data-act="kickToward"]');
 ok(document.body.textContent.includes('Floating ·'), 'kick routes toward chosen vibe');
-// recommendation tap sends to final; Later only here
+// v3.5.5 recommendation tap: buttons immediately, no auto-harvest;
+// retap unselects. Later only here.
 click('#recSection .card');
-ok(document.querySelector('#recSection .card.picked'),
-  'rec tap sends to final playlist (picked/bloomed)');
-ok(!document.querySelector('#recSection .cardWrap.sel'),
-  'rec send: no buttons yet');
-click('#recSection .card.picked');
+ok(!document.querySelector('#recSection .card.picked'),
+  'rec tap does NOT auto-harvest to final playlist');
 ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="cardKick"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="cardLater"]') &&
    document.querySelector('#recSection .cardWrap.sel [data-act="playSelected"]'),
-  'sent rec tap opens Like/Kick/Later/Play');
+  'rec tap opens Add/Kick/Later/Play immediately');
+ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]')
+     .textContent.trim() === 'Add', 'rec action is Add before adding');
+// retap while buttons visible, not added: dismiss, still not added
+click('#recSection .cardWrap.sel .card');
+ok(!document.querySelector('#recSection .cardWrap.sel') &&
+   !document.querySelector('#recSection .card.picked'),
+  'rec retap with buttons dismisses without adding');
+// tap again -> buttons -> Add harvests explicitly
+click('#recSection .card');
+click('#recSection .cardWrap.sel [data-act="cardLike"]');
+ok(document.querySelector('#recSection .card.picked') &&
+   !document.querySelector('#recSection .cardWrap.sel'),
+  'explicit Add harvests rec to final playlist');
+click('#recSection .card.picked');
+ok(document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]')
+     .textContent.trim() === 'Added ✓', 'added rec action shows Added ✓');
 click('#recSection .cardWrap.sel [data-act="cardLater"]');
 ok(text().includes('Listen later') && text().includes('Specific playlist'),
   'later choices on recommendation');
 click('[data-act="laterListen"]');
 ok(text().includes('Later ✓'), 'later saves to listen later');
 ok(!document.querySelector('.cardWrap.sel'), 'Later action: card normal');
-// specific playlist via another sent rec
+// specific playlist via another rec (buttons first, no harvest)
 click('#recSection .card:not(.picked)');
-click('#recSection .card.picked');
+ok(document.querySelector('#recSection .cardWrap.sel'),
+  'unpicked rec tap shows buttons for Later');
 click('#recSection .cardWrap.sel [data-act="cardLater"]');
 click('[data-act="laterPlaylist"]');
 ok(document.querySelector('[data-act="laterAddSpotify"]'), 'specific playlist choices');
 click('[data-act="laterAddSpotify"]');
 ok(text().includes('Added ·'), 'playlist add confirmed');
 ok(!document.querySelector('.cardWrap.sel'), 'playlist add: card normal');
-// dismiss buttons stays sent
+// retap with buttons visible unselects an added rec; re-add it
 click('#recSection .card.picked');
-ok(document.querySelector('#recSection .cardWrap.sel'), 'buttons on sent rec');
+ok(document.querySelector('#recSection .cardWrap.sel'), 'buttons on added rec');
+const unselectId = document.querySelector('#recSection .cardWrap.sel .card').dataset.id;
 click('#recSection .cardWrap.sel .card');
 ok(!document.querySelector('#recSection .cardWrap.sel') &&
-   document.querySelector('#recSection .card.picked'),
-  'dismiss keeps song in final');
-assertRecsNew('after rec send');
+   !document.querySelector('#recSection .card[data-id="' + unselectId + '"].picked'),
+  'rec retap with buttons unselects from playlist');
+click('#recSection .card[data-id="' + unselectId + '"]');
+click('#recSection .cardWrap.sel [data-act="cardLike"]');
+ok(document.querySelector('#recSection .card[data-id="' + unselectId + '"].picked'),
+  're-Add after unselect harvests again');
+assertRecsNew('after rec add/unselect');
 // three snap layers: nothing hidden, portal returns to top
 ok(document.querySelector('.pillBar') && document.getElementById('songSearch') &&
    !document.querySelector('[data-act="closeJourney"]') &&
@@ -609,8 +629,12 @@ ok(document.querySelectorAll('.addedRow.on').length ===
 click('.addedRow:not(.on) [data-act="addedToggle"]');
 ok(document.querySelectorAll('.addedRow.on').length === addedOnBefore,
   'Added toggle re-adds recommendation');
-click('.addedSheet [data-act="closeAddedSheet"]');
-ok(!document.querySelector('.addedSheet'), 'Added sheet closes');
+ok(![...document.querySelectorAll('.addedSheet button')]
+     .some(b => b.textContent.trim() === 'Done'),
+  'Added sheet has no Done button');
+click('.sheetWrap[data-act="closeAddedSheet"]');
+ok(!document.querySelector('.addedSheet'),
+  'Added sheet closes by tapping outside');
 // Reference button LEFT of refresh reference (Song/Filtered),
 // opening the seeds sheet.
 click('[data-act="tab"][data-id="song"]');
@@ -633,8 +657,12 @@ const seedRowsBefore = document.querySelectorAll('.seedRow.on').length;
 click('.seedRow:not(.on) [data-act="seedToggle"]');
 ok(document.querySelectorAll('.seedRow.on').length === seedRowsBefore + 1,
   'seed toggle adds seed to final playlist');
-click('.referenceSheet [data-act="closeReferenceSheet"]');
-ok(!document.querySelector('.referenceSheet'), 'seeds sheet closes');
+ok(![...document.querySelectorAll('.referenceSheet button')]
+     .some(b => b.textContent.trim() === 'Done'),
+  'Reference sheet has no Done button');
+click('.sheetWrap[data-act="closeReferenceSheet"]');
+ok(!document.querySelector('.referenceSheet'),
+  'Reference sheet closes by tapping outside');
 // final via portal: PLAYLIST only, nothing auto-added
 click('.mainNav [data-main="build"]');
 ok(!document.querySelector('.mcard') && !document.querySelector('#threads') &&
@@ -751,6 +779,18 @@ ok(document.querySelector('.snapLayer1 .refCard.picked'),
 click('.mainNav [data-main="build"]'); /* portal -> final PLAYLIST on top */
 ok(!!document.querySelector('#finalWrap [data-act="endJourney"]'),
   'end journey button in final PLAYLIST');
+{
+  const row=document.querySelector('#finalWrap .finalEndRow');
+  const acts=row?[...row.querySelectorAll('button')].map(b=>b.dataset.act):[];
+  ok(acts.join(',')==='openReferenceSheet,endJourney',
+    'Reference button beside End journey in final: '+acts.join(','));
+}
+click('#finalWrap [data-act="openReferenceSheet"]');
+ok(document.querySelector('.referenceSheet .seedRow'),
+  'final Reference button opens seeds sheet');
+click('.sheetWrap[data-act="closeReferenceSheet"]');
+ok(!document.querySelector('.referenceSheet') && document.querySelector('#finalWrap'),
+  'final Reference sheet closes by tapping outside');
 click('#finalWrap [data-act="endJourney"]');
 ok(text().includes('End this journey?') &&
    text().includes('Saved playlists, listen-later and fed art stay saved'),
@@ -842,7 +882,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.5.4 · 2026-12-31'), 'v3.5.4 footer');
+ok(document.body.textContent.includes('Active Listening v3.5.5 · 2026-12-31'), 'v3.5.5 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

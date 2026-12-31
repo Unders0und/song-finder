@@ -151,3 +151,6 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   Real-login verdict pending (Andrew / next person).
 - All tabs visible (v3.5.4): Song/Vibes/Genre/Name/Image always
   present, content-filled dimension color, no +/counters/dots.
+- Taps/modals (v3.5.5): Reference/Added sheets no Done, backdrop
+  close; rec tap = buttons immediately, retap unselects, explicit
+  Add harvests; Reference beside End journey in final.

@@ -1,0 +1,94 @@
+{
+ "412x915": {
+  "recTap": {
+   "picked": 0,
+   "buttons": [
+    "P\n        NEW\n        \n          Push\n          Matchbox Twenty",
+    "Add",
+    "Kick",
+    "Later",
+    "▶ Play"
+   ]
+  },
+  "afterRetap": {
+   "sel": false,
+   "picked": 0
+  },
+  "afterAdd": 1,
+  "addedSheet": {
+   "rows": 1,
+   "done": false
+  },
+  "addedClosed": true,
+  "finalRow": [
+   {
+    "act": "openReferenceSheet",
+    "text": "Reference · 1",
+    "x": 12,
+    "w": 116,
+    "h": 48
+   },
+   {
+    "act": "endJourney",
+    "text": "End journey",
+    "x": 136,
+    "w": 264,
+    "h": 48
+   }
+  ],
+  "refSheet": {
+   "rows": 1,
+   "done": false
+  },
+  "refClosed": true,
+  "overflowX": false,
+  "footer": "Active Listening v3.5.5 · 2026-12-31",
+  "errors": []
+ },
+ "390x844": {
+  "recTap": {
+   "picked": 0,
+   "buttons": [
+    "SI\n        NEW\n        \n          Sleepless in a Hotel Room\n          Luke Combs",
+    "Add",
+    "Kick",
+    "Later",
+    "▶ Play"
+   ]
+  },
+  "afterRetap": {
+   "sel": false,
+   "picked": 0
+  },
+  "afterAdd": 1,
+  "addedSheet": {
+   "rows": 1,
+   "done": false
+  },
+  "addedClosed": true,
+  "finalRow": [
+   {
+    "act": "openReferenceSheet",
+    "text": "Reference · 1",
+    "x": 12,
+    "w": 116,
+    "h": 48
+   },
+   {
+    "act": "endJourney",
+    "text": "End journey",
+    "x": 136,
+    "w": 242,
+    "h": 48
+   }
+  ],
+  "refSheet": {
+   "rows": 1,
+   "done": false
+  },
+  "refClosed": true,
+  "overflowX": false,
+  "footer": "Active Listening v3.5.5 · 2026-12-31",
+  "errors": []
+ }
+}

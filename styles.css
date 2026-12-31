@@ -1221,3 +1221,8 @@ box-shadow:none}
 
 /* v3.5.4: swipe target must not wash out a filled tab */
 .pillTab.hasContent.swipeTarget{filter:brightness(1.25)}
+
+/* ---- v3.5.5 taps/modals + Reference beside End journey ---- */
+.finalEndRow{display:flex;gap:8px;align-items:stretch;flex:none}
+.finalEndRow .endJourneyFinal{flex:1;min-height:48px}
+.finalEndRow .refBtn{min-height:48px}

@@ -1012,3 +1012,9 @@ tabs visible at once; content tabs stay highlighted filled in
 dimension color, empty plain, open tab white ring; no counters
 (overwhelming), no dots (stupid). Song chip/strip solved, untouched.
 Reference area feels like filters shaping recommendations.
+
+## 2026-12-31 — taps/modals shipped v3.5.5
+Andrew: no Done button for Reference/Added sheets, tap outside
+closes. Recommendation tap brings buttons immediately (like
+reference), retap while buttons visible unselects. Reference
+button also beside End journey in final playlist.

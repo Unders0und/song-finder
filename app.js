@@ -1763,19 +1763,17 @@ function importSpotifyLibrary(opts) {
       return lib;
     });
 }
-/* Card tap state machine (v3.3.0 redesign):
+/* Card tap state machine (v3.5.5, Andrew):
    reference/library cards: tap = seed (Like); tap already-seeded =
    show buttons (Like/Kick/Play — NO Later on reference songs);
    tap while buttons visible = undo seed.
-   Recommendation cards (bottom, This-tab-only): tap SENDS the song
-   to the final playlist (not to Reference) and blooms it; tap an
-   already-sent recommendation = show buttons (Like/Kick/Later/
-   Play — Later lives only here); tap while buttons visible =
-   dismiss without unsending. */
+   Recommendation cards: tap brings up buttons immediately
+   (Add/Kick/Later/Play — Later lives only here), with NO
+   auto-harvest on first tap; tap while buttons visible =
+   unselect (dismiss, and remove from playlist if added). */
 function cardTapAction(liked, buttonsVisible, isRecommendation) {
   if (isRecommendation) {
-    if (buttonsVisible) return 'dismiss';
-    return liked ? 'showButtons' : 'sendFinal';
+    return buttonsVisible ? 'unlike' : 'showButtons';
   }
   if (buttonsVisible) return 'unlike';
   return liked ? 'showButtons' : 'like';
@@ -2582,7 +2580,6 @@ if (typeof document !== 'undefined') {
           <button class="btnGhost grow" data-act="seedClear"
             ${inPl ? '' : 'disabled'}>Remove all</button>
         </div>
-        <button class="btnGhost full" data-act="closeReferenceSheet">Done</button>
       </div></div>`;
   }
 
@@ -2619,7 +2616,6 @@ if (typeof document !== 'undefined') {
           <button class="btnGhost grow" data-act="addedClear"
             ${inPl ? '' : 'disabled'}>Remove all</button>
         </div>
-        <button class="btnGhost full" data-act="closeAddedSheet">Done</button>
       </div></div>`;
   }
 
@@ -2699,7 +2695,7 @@ if (typeof document !== 'undefined') {
       : J().referenceIds.includes(t.id);
     return `<div class="cardSide" role="group" aria-label="Song actions">
         <button class="playerAct${liked ? ' on' : ''}" data-act="cardLike"
-          aria-pressed="${liked}" aria-label="${rec || o.mode === 'final' ? 'Like, in playlist' : 'Like, reference'}">Like${liked ? ' ✓' : ''}</button>
+          aria-pressed="${liked}" aria-label="${rec || o.mode === 'final' ? (liked ? 'Added, in playlist' : 'Add to playlist') : 'Like, reference'}">${rec || o.mode === 'final' ? (liked ? 'Added ✓' : 'Add') : 'Like' + (liked ? ' ✓' : '')}</button>
         <button class="playerAct${sel.panel.startsWith('kick') ? ' on' : ''}" data-act="cardKick"
           aria-expanded="${sel.panel.startsWith('kick')}">Kick</button>
         ${rec ? `<button class="playerAct${sel.panel.startsWith('later') ? ' on' : ''}" data-act="cardLater"
@@ -3836,7 +3832,9 @@ if (typeof document !== 'undefined') {
           <button class="btnGhost" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy links</button>
         </div>
       </section>
-      <button class="btnDanger full endJourneyFinal" data-act="endJourney">End journey</button>
+      <div class="finalEndRow">${referenceButtonHtml()}
+        <button class="btnDanger endJourneyFinal" data-act="endJourney">End journey</button>
+      </div>
     </div>`;
   }
 
@@ -5122,8 +5120,9 @@ if (typeof document !== 'undefined') {
       render(true); },
     /* Exact tap cycle (reference/library): tap = Like; tap
        already-liked = buttons; tap while buttons visible = undo.
-       Recommendations (context 'rec') never auto-like: tap always
-       opens the buttons, tap again dismisses without liking. */
+       Recommendations (context 'rec', v3.5.5): tap opens buttons
+       immediately, no auto-harvest; tap while buttons visible
+       unselects (removes from playlist if added). */
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
       const mode = context === 'rec' ? 'final' : el.dataset.mode;
@@ -5134,14 +5133,11 @@ if (typeof document !== 'undefined') {
       state.cardQuery = '';
       const artEl = el.querySelector('.art');
       const fromRect = artEl ? artEl.getBoundingClientRect() : null;
-      if (act === 'like' || act === 'sendFinal') {
+      if (act === 'like') {
         setLiked(id, mode, true);
         state.selected = null;
         save(); render(true);
         flyToPortal(fromRect, byId.get(id));
-      } else if (act === 'dismiss') {
-        state.selected = null;
-        render(true);
       } else if (act === 'unlike') {
         setLiked(id, mode, false);
         state.selected = null;
@@ -5156,9 +5152,14 @@ if (typeof document !== 'undefined') {
     playSelected: el => { state.selected = null;
       openPlayer(el.dataset.id, el.dataset.context,
         el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)); },
-    cardLike: () => { const p = state.selected; if (!p) return;
-      setLiked(p.id, p.mode, !isLikedId(p.id, p.mode));
-      save(); state.selected = null; render(true); },
+    cardLike: (el) => { const p = state.selected; if (!p) return;
+      const turningOn = !isLikedId(p.id, p.mode);
+      const wrap = el && el.closest ? el.closest('.cardWrap,.rowWrap') : null;
+      const artEl = wrap ? wrap.querySelector('.art') : null;
+      const fromRect = artEl ? artEl.getBoundingClientRect() : null;
+      setLiked(p.id, p.mode, turningOn);
+      save(); state.selected = null; render(true);
+      if (turningOn) flyToPortal(fromRect, byId.get(p.id)); },
     cardKick: () => { const p = state.selected; if (!p) return;
       p.panel = p.panel.startsWith('kick') ? '' : 'kick'; render(true); },
     cardLater: () => { const p = state.selected; if (!p) return;

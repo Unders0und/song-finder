@@ -330,3 +330,10 @@ sub-48 targets in measurements).
   teal/rose/blue, matching the recommendation lenses); empty
   plain; open tab white-ringed. No counters, no dots.
 - Song chip/strip untouched.
+
+## v3.5.5 · 2026-12-31 — Tap/modals fix
+- Reference/Added sheets: no Done button; tap outside closes.
+- Recommendation card tap brings up Add/Kick/Later/Play
+  immediately, no auto-harvest; retap while buttons visible
+  unselects (removes from playlist if added). Explicit Add
+  harvests. Reference beside End journey in final playlist.

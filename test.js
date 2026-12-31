@@ -574,15 +574,19 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'tap already-liked = show buttons');
   ok(app.cardTapAction(true, true) === 'unlike',
     'tap with buttons visible = undo Like');
-  // v3.3.0 recommendation tap sends to final playlist.
-  ok(app.cardTapAction(false, false, true) === 'sendFinal',
-    'rec tap unpicked = send to final playlist');
+  // v3.5.5 recommendation tap: buttons immediately, no auto-harvest;
+  // retap with buttons visible unselects.
+  ok(app.cardTapAction(false, false, true) === 'showButtons',
+    'rec tap unpicked = buttons immediately, no auto-harvest');
   ok(app.cardTapAction(true, false, true) === 'showButtons',
-    'rec tap liked = buttons');
-  ok(app.cardTapAction(false, true, true) === 'dismiss',
-    'rec tap with buttons = dismiss, no unlike');
-  ok(app.cardTapAction(true, true, true) === 'dismiss',
-    'rec tap with buttons liked = dismiss, stays liked');
+    'rec tap added = buttons');
+  ok(app.cardTapAction(false, true, true) === 'unlike',
+    'rec retap with buttons = unselect/dismiss');
+  ok(app.cardTapAction(true, true, true) === 'unlike',
+    'rec retap with buttons added = unselect from playlist');
+  ok(!appSrc.includes('data-act="closeReferenceSheet">Done') &&
+     !appSrc.includes('data-act="closeAddedSheet">Done'),
+    'v3.5.5 Reference/Added sheets have no Done button');
   ok(app.spotifyTrackUri('abc') === 'spotify:track:abc', 'track URI for loadEntity');
   ok(appSrc.includes('embed/iframe-api/v1') && appSrc.includes('loadEntity') &&
      appSrc.includes('embedController.play()') &&
