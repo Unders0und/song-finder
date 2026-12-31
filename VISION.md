@@ -1032,3 +1032,12 @@ this genre screen: Never first, then genre/vibes routing = later.
 Andrew NO Brazil/Portuguese/Korea/Korean still got Brazilian and
 Korean recommendations: NO was a penalty, not a fence. Now any NO
 country/language/year match is excluded every lens.
+
+## 2026-12-31 — YES emphasizes, NO excludes shipped v3.6.2
+Andrew correction: "yes emphasizes, No excludes, it's very simple.
+There was no yes in my screenshot" — white chips are neutral,
+struck chips are NO. Epifania "o relógio me desperta" dealt under
+NO Brazil/Portuguese because lang:null hid her from the fence.
+Language now inferred from genre/script/title words and diacritics,
+19 candidates retagged; NO fences inferred languages every lens.
+YES is score emphasis only — unknown/mismatch never excluded.

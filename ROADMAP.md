@@ -160,3 +160,6 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   now borrow the genre screen.
 - Region/Era NO hard fence (v3.6.1): NO country/language/year
   excluded from recommendations every lens, YES strengthened.
+- Region/Era semantics (v3.6.2): YES emphasizes, NO excludes,
+  white/unsaid neutral. Title/genre/script language inference +
+  retags so NO fences Epifania etc; unknown stays in pool.

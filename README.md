@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.6.1 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.6.2 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -358,3 +358,25 @@ sub-48 targets in measurements).
 - Any NO country/language/year match is now excluded from
   recommendations in every lens (Region NOs ride into all lens
   contexts); YES country/language scoring strengthened.
+
+## v3.6.2 · 2026-12-31 — YES emphasizes, NO excludes
+- Semantics, Andrew's words: YES emphasizes, NO excludes, white/
+  unsaid chips are neutral. His Epifania screenshot had no YES at
+  all — NO Brazil/Korea/France + Portuguese/Korean/French/Spanish,
+  everything else neutral.
+- Root cause: Epifania "o relógio me desperta" carried `lang: null`,
+  so the NO Portuguese fence could not see her. Fix is language
+  inference/retags, not a YES allowlist (a held allowlist build was
+  reverted before shipping).
+- Effective language inferred from genre (J-pop/City pop/Vocaloid/
+  Japanese indie, K-pop, MPB/Bossa nova/Samba/Brazilian rock/
+  Brazilian), script (kana/kanji, hangul, Cyrillic) and title
+  words/diacritics (Portuguese ã/õ/ç + você/saudade/também/relógio/…;
+  Spanish/French/German/English likewise). Audit: 575/589 candidates
+  now resolve a language; 14 ambiguous/proper-noun titles stay
+  unknown and stay in the pool (neutral), never excluded by YES.
+- 19 candidates retagged in data.js + test/candidates.js (17
+  Portuguese incl. all 3 Epifania, 1 Russian, 1 French).
+- YES country/language/era is score emphasis only: match earns a
+  bonus, mismatch/unknown earns and loses nothing. NO country/
+  language/year remains the hard fence in every lens.

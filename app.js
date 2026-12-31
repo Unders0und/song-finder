@@ -706,7 +706,7 @@ const GENRE_BRANCHES = [
    them). */
 const COUNTRIES = [
   ['Japan', 'Japanese', ['Japanese indie', 'J-pop', 'City pop', 'Vocaloid']],
-  ['Brazil', 'Portuguese', ['MPB', 'Bossa nova', 'Samba', 'Brazilian rock']],
+  ['Brazil', 'Portuguese', ['MPB', 'Bossa nova', 'Samba', 'Brazilian rock', 'Brazilian']],
   ['Korea', 'Korean', ['K-pop']],
   ['UK', 'English', []],
   ['US', 'English', []],
@@ -1040,27 +1040,162 @@ function journeyContext(journey, tab, byId, fedArt) {
     yesVibes: imageLabels.map(vibeWordKey), imageLabels });
   return full;
 }
+/* Effective language (v3.6.2): many candidates carry lang:null, so a
+   tagged-only fence let Brazilian lo-fi through (Andrew, Region lens,
+   NO Brazil/Portuguese/Korea/Korean/France/French/Spanish and no YES
+   at all — white chips are neutral, struck chips are NO: Epifania
+   "o relógio me desperta", Lo-fi + lang null). Infer from genre,
+   script and title words/diacritics so NO can fence it; still-unknown
+   stays unknown (null), never a default-English guess. */
+const INSTRUMENTAL_GENRES = ['Classical', 'Ambient', 'Synthwave'];
+function trackGenres(track) {
+  if (!track._genres) track._genres = expandGenres(track);
+  return track._genres;
+}
+function isInstrumentalTrack(track) {
+  if (!track) return false;
+  if (track.lang === 'Instrumental') return true;
+  if (/\binstrumental\b/i.test(track.title || '')) return true;
+  /* A known non-English language wins over an instrumental-leaning
+     genre (Japanese ambient may sing); English-tagged Classical/
+     Ambient/Synthwave candidates are the instrumental ones. */
+  if (track.lang && track.lang !== 'English') return false;
+  return trackGenres(track).some(g => INSTRUMENTAL_GENRES.includes(g));
+}
+const PT_STRONG = new Set(('voce nao coracao saudade saudades tambem ' +
+  'brasileiro brasileira paciencia relogio lembro chove partiu curtir ' +
+  'acenda farol soubesse onde minha ela ele anjo ceu manha obrigado ' +
+  'obrigada danca rua cidade praia verao inverno vento fogo lua sonho ' +
+  'menina garota mulher vou fica olha sei foi sao ainda quando').split(' '));
+const PT_WORDS = new Set(('o a de do da dos das me eu que em um uma ao ' +
+  'amor vida noite tempo quero feliz certeza vem tambor sente desperta ' +
+  'gente sabe preciso dizer amo toda vez te com sem para mais muito ' +
+  'bem dia sol mar flor fica porque ja so tao casa terra agua musica ' +
+  'vivo meu seu sua nosso nossa esse essa isso aqui ali la pra pelo ' +
+  'pela pelos pelas num numa dum duma lhe nos vos').split(' '));
+const ES_WORDS = new Set(('quiero contigo noche corazon amor vida ' +
+  'siempre nunca donde cuando porque tambien corazon sueno corazon ' +
+  'baila bailando fiesta playa verano invierno fuego tierra agua ' +
+  'cielo luna sol mar flor tiempo dia noche hombre mujer casa calle ' +
+  'ciudad pueblo corazon').split(' '));
+const FR_WORDS = new Set(('je nous amour nuit coeur vie les une est ' +
+  'dans sur pour avec mon ton son aux des du la le et en au serpent ' +
+  'villes ville').split(' '));
+const DE_WORDS = new Set(('ich und liebe nacht herz leben der die das ' +
+  'ein eine nicht ist mit fur von zu den dem des im am an auf asche ' +
+  'staub alles dreht sich eiszeit abendrot').split(' '));
+const EN_WORDS = new Set(('the you your love my mine of and on to is it ' +
+  'all night heart baby girl boy man woman home time day life world ' +
+  'come go get got want need feel feeling let make take back down up ' +
+  'out over under with without for from this that what when where why ' +
+  'how who we they she he her him us them one two be been being am are ' +
+  'was were will would can could should do does did have has had not ' +
+  'no yes if but or as at by in into about after before again once ' +
+  'only own same than too very just like know think see look way ' +
+  'thing things year years people way ways man men child children ' +
+  'other others some any each few more most much many i wanna gonna ' +
+  'yours there goes god save queen face days boyish shoulda never ' +
+  'allowed lovers fluorescent adolescent jealous lovers rock roll ' +
+  'typical girls globe disorder birthday fallen leaves red flag police ' +
+  'truck american jesus heaven hell alone round living midnight ' +
+  'hallowed thy name electric eye summer let daisy rolling stone rebel ' +
+  'another bubble waterfall lean chimes freedom sitting still freak ' +
+  'mack knife solitude autumn leaves funny valentine little brown book ' +
+  'fever coffee cold feeling good born under bad sign sweet mannish ' +
+  'going down say prayer babe sexual healing boxer long nights fire ' +
+  'rain hurt bridge troubled water wild choosin texas broken window ' +
+  'serenade sunburn mexico honey bar song tipsy remember everything ' +
+  'sleepless hotel room super freak fantasy september words funkytown ' +
+  'thriller ring bell miss independent classic dilemma scrubs family ' +
+  'affair goodies without empire state mind mesmerize smack lose ' +
+  'yourself wanted living wrong place underground protection sea ' +
+  'eternal rest sound waves overcome unwritten bad romance promiscuous ' +
+  'lovefool hung applause sweet escape three birds here comes hotstepper ' +
+  'pass dutchie chase devil celebration lovely boat dawn patrol outer ' +
+  'space surf city snake dance maggot brain spooky nice decisions black ' +
+  'star blank into entombed fool free goodbye christmas transmission ' +
+  'public image change dominion mother russia shadowplay garden kiss ' +
+  'bang version nine while egypt lion king happy house dear prudence ' +
+  'disorder boy extended jealous loverman munich push override drive ' +
+  'shadows shine silhouette unwell champagne supernova mount everest ' +
+  'petrified modern sins fangs toes salmon pink california burnout ' +
+  'silence bird kryptonite fade alone limelight victim changes jenny ' +
+  'daisy restless selective perception ballet buildings voodoo child ' +
+  'slight return venus furs waterfall tambourine paradise solitude ' +
+  'fever hurt photographs memories boston sunburn fantasy september ' +
+  'tarzan words alive boo classic dilemma club without step yeah ' +
+  'hypnotic broke boys self aware makina mini game poker jamaican ' +
+  'wanted underground mysterons protection affirmation null overcome ' +
+  'unwritten dishes umbrella applause move celebration fame pipeline ' +
+  'tequila rider rescue mavericks alice spooky down walk limits sanity ' +
+  'picture starlust bloodhail andromeda days').split(' '));
+function titleWords(title) {
+  return norm(title || '').split(/[^a-z']+/).filter(Boolean);
+}
+function inferTitleLang(title, artist) {
+  const s = (title || '') + ' ' + (artist || '');
+  if (/[\u3040-\u30ff]/.test(s)) return 'Japanese';
+  if (/[\uac00-\ud7af]/.test(s)) return 'Korean';
+  if (/[\u4e00-\u9fff]/.test(s)) return 'Japanese';
+  if (/[\u0400-\u04ff]/.test(s)) return 'Russian';
+  const words = titleWords(title);
+  const count = set => words.filter(w => set.has(w)).length;
+  const ptStrong = count(PT_STRONG), pt = ptStrong + count(PT_WORDS);
+  if (/[ãõç]/i.test(title || '') && pt >= 1) return 'Portuguese';
+  if (ptStrong >= 1 || pt >= 2) return 'Portuguese';
+  if (/[ñ¡¿]/i.test(s) || count(ES_WORDS) >= 2) return 'Spanish';
+  if (count(FR_WORDS) >= 2 ||
+      (/[àâèêëîïôùûÿæœ]/i.test(title || '') && count(FR_WORDS) >= 1))
+    return 'French';
+  if (/ß|eiszeit|abendrot|asche/.test(norm(title || '')) || count(DE_WORDS) >= 2 ||
+      (/[äöü]/i.test(title || '') && count(DE_WORDS) >= 1))
+    return 'German';
+  if (/\b(amore|notte|cuore|vita|bella|bello)\b/i.test(title || ''))
+    return 'Italian';
+  if (words.some(w => /'(t|s|re|ve|ll|d|m)$/.test(w)) ||
+      words.some(w => /(ing|in)'?$/.test(w) && w.length > 4) ||
+      count(EN_WORDS) >= 2 ||
+      words.some(w => w.length >= 4 && EN_WORDS.has(w))) return 'English';
+  return null;
+}
+function effectiveLang(track) {
+  if (!track) return null;
+  if (track._effLang !== undefined) return track._effLang;
+  const lang = computeEffectiveLang(track);
+  track._effLang = lang;
+  return lang;
+}
+function computeEffectiveLang(track) {
+  if (isInstrumentalTrack(track)) return 'Instrumental';
+  if (track.lang) return track.lang;
+  const gs = trackGenres(track);
+  if (gs.some(g => ['Japanese indie', 'J-pop', 'City pop', 'Vocaloid']
+      .includes(g))) return 'Japanese';
+  if (gs.includes('K-pop')) return 'Korean';
+  if (gs.some(g => ['MPB', 'Bossa nova', 'Samba', 'Brazilian rock', 'Brazilian']
+      .includes(g))) return 'Portuguese';
+  return inferTitleLang(track.title, track.artist);
+}
 function countryMatch(track, country) {
   const def = COUNTRIES.find(c => c[0] === country);
   if (!def) return 0;
-  if (track.lang === def[1]) return 1;
-  const gs = track._genres || expandGenres(track);
-  if (def[2].some(g => gs.includes(g))) return 1;
-  if (track.lang) return -1;
+  if (def[2].some(g => trackGenres(track).includes(g))) return 1;
+  const lang = effectiveLang(track);
+  if (lang === def[1]) return 1;
+  if (lang && lang !== 'Instrumental') return -1;
   return 0;
 }
 function languageMatch(track, language) {
-  if (language === 'Instrumental')
-    return track.lang === 'Instrumental' ? 1 : track.lang ? -1 : 0;
-  if (track.lang === language) return 1;
-  return track.lang ? -1 : 0;
+  const lang = effectiveLang(track);
+  if (lang === language) return 1;
+  return lang ? -1 : 0;
 }
-/* Hard Region/Era fence (v3.6.1): any NO country/language/year match
-   removes the track from recommendations entirely, every lens.
-   Unknown tags (no lang, no country genre) pass — silence is not a
-   match — but Brazilian/Korean candidates are reliably tagged
-   (Samba/MPB/Bossa nova/Brazilian rock + Portuguese; K-pop + Korean,
-   audited v3.6.1), so the fence catches them. */
+/* Region/Era semantics, exactly as Andrew stated them: YES
+   emphasizes, NO excludes, white/unsaid is neutral. The fence is
+   NO-only: any NO country/language/year match removes the track
+   from recommendations entirely, every lens. YES never fences —
+   unknown or mismatched tracks stay in the pool; YES only adds
+   score in journeyScore. */
 function regionFencedOut(track, ctx) {
   if (!track || !ctx) return false;
   if ((ctx.noCountries || []).some(c => countryMatch(track, c) > 0))
@@ -1089,33 +1224,15 @@ function journeyScore(track, ctx) {
     if (gs.includes(g)) score -= 90;
     else if ((RELATED[g] || []).some(r => gs.includes(r))) score -= 25;
   }
+  /* YES emphasizes only: a match earns a bonus, mismatch/unknown
+     earns nothing and loses nothing. NO already excluded above. */
   const yesCountries = ctx.yesCountries ||
     (ctx.country ? [ctx.country] : []);
-  const noCountries = ctx.noCountries || [];
-  if (yesCountries.length) {
-    const ms = yesCountries.map(c => countryMatch(track, c));
-    score += ms.some(m => m > 0) ? 48 :
-      ms.every(m => m < 0) ? -70 : -12;
-  }
-  for (const c of noCountries)
-    if (countryMatch(track, c) > 0) score -= 45;
+  if (yesCountries.some(c => countryMatch(track, c) > 0)) score += 48;
   const yesLanguages = ctx.yesLanguages || [];
-  if (yesLanguages.length) {
-    const ms = yesLanguages.map(l => languageMatch(track, l));
-    score += ms.some(m => m > 0) ? 48 :
-      ms.every(m => m < 0) ? -70 : -12;
-  }
-  for (const l of ctx.noLanguages || [])
-    if (languageMatch(track, l) > 0) score -= 45;
+  if (yesLanguages.some(l => languageMatch(track, l) > 0)) score += 48;
   const yesEras = ctx.yesEras || (ctx.era ? [ctx.era] : []);
-  const noEras = ctx.noEras || [];
-  if (yesEras.length) {
-    const ms = yesEras.map(e => eraMatch(track, e));
-    score += ms.some(m => m > 0) ? 32 :
-      ms.every(m => m < 0) ? -50 : -8;
-  }
-  for (const e of noEras)
-    if (eraMatch(track, e) > 0) score -= 30;
+  if (yesEras.some(e => eraMatch(track, e) > 0)) score += 32;
   return score;
 }
 function whyJourney(track, ctx) {
@@ -1496,22 +1613,11 @@ function vibeForGenres(genres, playlistNames) {
   return base.map(v => Math.round(Math.max(0, Math.min(100, v))));
 }
 function guessTrackLang(title, artist) {
-  const s = (title || '') + ' ' + (artist || '');
-  if (/[\u3040-\u30ff]/.test(s)) return 'Japanese';
-  if (/[\uac00-\ud7af]/.test(s)) return 'Korean';
-  if (/[\u4e00-\u9fff]/.test(s)) return 'Japanese';
-  if (/[ãõç]/i.test(s) ||
-      /\b(não|nao|você|voce|coração|coracao|saudade|amor|vida|noite|manhã|manha)\b/i.test(s))
-    return 'Portuguese';
-  if (/[ñ¡¿]/i.test(s) ||
-      /\b(corazón|corazon|noche|amor|vida|quiero|contigo)\b/i.test(s))
-    return 'Spanish';
-  if (/[àâéèêëîïôùûüÿæœ]/i.test(s) &&
-      /\b(je|tu|nous|amour|nuit|coeur|cœur|vie)\b/i.test(s)) return 'French';
-  if (/[äöüß]/i.test(s) &&
-      /\b(ich|und|liebe|nacht|herz|leben)\b/i.test(s)) return 'German';
-  if (/\b(amore|notte|cuore|vita|bella|bello)\b/i.test(s)) return 'Italian';
-  return 'English';
+  /* Synced-library derivation: shared title inference (v3.6.2, incl.
+     Portuguese words/diacritics); English remains the library-only
+     fallback — candidate NO fences use effectiveLang, where unknown
+     stays unknown. */
+  return inferTitleLang(title, artist) || 'English';
 }
 function situationsForGenres(genres, playlistNames) {
   const out = [];
@@ -1929,7 +2035,7 @@ if (typeof module !== 'undefined' && module.exports) {
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, LANGUAGES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, trackKey, libraryFence, isLibraryTrack,
-    isGenuinelyNew, regionFencedOut, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
+    isGenuinelyNew, regionFencedOut, effectiveLang, inferTitleLang, isInstrumentalTrack, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,

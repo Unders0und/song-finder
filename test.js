@@ -880,6 +880,75 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
          genres: ['Pop'], year: 2015, vibe: [50,50,50,50] }, ctxEra),
       'v3.6.1 NO year hard fence by release year');
   }
+  {
+    /* v3.6.2 exact screenshot scenario, corrected semantics:
+       Andrew had NO YES at all — white chips are neutral, struck
+       chips are NO (Brazil/Korea/France, Portuguese/Korean/French/
+       Spanish). Epifania "o relógio me desperta" (Lo-fi, was
+       lang:null) dealt anyway because unknown tags passed the NO
+       fence. Fix is language inference/retags so NO Portuguese
+       fences her — NOT a YES allowlist. YES emphasizes, NO
+       excludes, neutral stays. */
+    const jz = Object.assign(app.newJourney(), {
+      countries: { Brazil: 'no', Korea: 'no', France: 'no' },
+      languages: { Portuguese: 'no', Korean: 'no', French: 'no',
+        Spanish: 'no' } });
+    const byId = new Map(DATA.tracks.map(t => [t.id, t]));
+    const epi = DATA.tracks.find(t => t.artist === 'Epifania' &&
+      !t.library);
+    let clean = true, pools = {};
+    for (const tab of [null, 'region', 'song', 'vibes', 'genre',
+        'name', 'image']) {
+      const ctx = app.journeyContext(jz, tab, byId, []);
+      const pool = app.recommendPool(DATA.tracks, ctx, 'new', jz);
+      pools[tab || 'ALL'] = pool.length;
+      if (!pool.length) clean = false;
+      if (pool.some(t => app.effectiveLang(t) === 'Portuguese' ||
+          app.effectiveLang(t) === 'Korean' ||
+          /epifania/i.test(t.artist))) clean = false;
+    }
+    const ctxRegion = app.journeyContext(jz, 'region', byId, []);
+    /* YES emphasizes only: unknown and mismatched tracks are NOT
+       fenced by a YES, and score no less than neutral; a match
+       scores more. */
+    const jYes = Object.assign(app.newJourney(), {
+      countries: { Japan: 'yes' }, languages: { Japanese: 'yes' },
+      eras: { '80s': 'yes' } });
+    const ctxYes = app.journeyContext(jYes, 'region', byId, []);
+    const ctxNeutral = app.journeyContext(app.newJourney(), 'region',
+      byId, []);
+    const unknown = { title: 'Zerøx', artist: 'Adam & The Ants',
+      genres: ['Pop'], lang: null, year: 2015, vibe: [50,50,50,50] };
+    const mismatch = { title: 'Black Star', artist: 'Radiohead',
+      genres: ['Shoegaze'], lang: 'English', vibe: [50,50,50,50] };
+    const match = { title: 'プラスチック・ラブ', artist: 'Mariya Takeuchi',
+      genres: ['City pop'], lang: 'Japanese', year: 1984,
+      vibe: [50,50,50,50] };
+    const bach = DATA.tracks.find(t => !t.library &&
+      /Well-Tempered/.test(t.title));
+    ok(clean && epi && epi.lang === 'Portuguese' &&
+       app.effectiveLang(epi) === 'Portuguese' &&
+       app.regionFencedOut(epi, ctxRegion) &&
+       app.inferTitleLang('o relógio me desperta', 'Epifania') ===
+         'Portuguese' &&
+       app.inferTitleLang('Sente o Tambor (LoFi)', 'Caio, Epifania') ===
+         'Portuguese' &&
+       app.inferTitleLang('Saudades do Tempo', 'Maneva') ===
+         'Portuguese' &&
+       app.effectiveLang(unknown) === null &&
+       !app.regionFencedOut(unknown, ctxYes) &&
+       !app.regionFencedOut(mismatch, ctxYes) &&
+       !app.regionFencedOut(bach, ctxYes) &&
+       app.journeyScore(match, ctxYes) >
+         app.journeyScore(match, ctxNeutral) &&
+       app.journeyScore(mismatch, ctxYes) ===
+         app.journeyScore(mismatch, ctxNeutral) &&
+       app.journeyScore(unknown, ctxYes) ===
+         app.journeyScore(unknown, ctxNeutral) &&
+       pools.ALL > 100,
+      'v3.6.2 YES emphasizes / NO excludes: no-YES screenshot, Epifania fenced by NO Portuguese, unknown/mismatch stay, pool ' +
+        JSON.stringify(pools));
+  }
   ok(appSrc.includes('lensSlotOffset') &&
      appSrc.includes('toggleLensReveal') &&
      appSrc.includes('lensRevealed = true') &&
