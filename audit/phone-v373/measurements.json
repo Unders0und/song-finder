@@ -1,0 +1,512 @@
+{
+ "412x915": {
+  "start": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "bubbleDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 278,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "gapDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 225,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "pullDownReveal": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 667,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": true,
+   "slideH": 56,
+   "tab": "genre"
+  },
+  "scrollCollapse": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 305,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "handleTapOpen": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 667,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": true,
+   "slideH": 56,
+   "tab": "genre"
+  },
+  "handleTapClose": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "tabsDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 40,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "bottomEdgeToRecs": {
+   "y": 847,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 1022,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "recsSwipeBack": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 1022,
+   "sh": 1745,
+   "ch": 723,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "horizontalTabSwipe": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    847
+   ],
+   "st": 0,
+   "sh": 755,
+   "ch": 755,
+   "bubbleTouchAction": null,
+   "searchOpen": null,
+   "slideH": null,
+   "tab": "region"
+  },
+  "footer": "Active Listening v3.7.3 · 2026-12-31",
+  "overflowX": false,
+  "errors": []
+ },
+ "390x844": {
+  "start": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "bubbleDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 278,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "gapDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 225,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "pullDownReveal": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 596,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": true,
+   "slideH": 56,
+   "tab": "genre"
+  },
+  "scrollCollapse": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 305,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "handleTapOpen": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 596,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": true,
+   "slideH": 56,
+   "tab": "genre"
+  },
+  "handleTapClose": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "tabsDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 40,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "bottomEdgeToRecs": {
+   "y": 776,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 1093,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "recsSwipeBack": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 1093,
+   "sh": 1745,
+   "ch": 652,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "horizontalTabSwipe": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    776
+   ],
+   "st": 0,
+   "sh": 684,
+   "ch": 684,
+   "bubbleTouchAction": null,
+   "searchOpen": null,
+   "slideH": null,
+   "tab": "region"
+  },
+  "footer": "Active Listening v3.7.3 · 2026-12-31",
+  "overflowX": false,
+  "errors": []
+ },
+ "360x740": {
+  "start": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "bubbleDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 278,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "gapDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 225,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "pullDownReveal": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 1817,
+   "ch": 492,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": true,
+   "slideH": 56,
+   "tab": "genre"
+  },
+  "scrollCollapse": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 305,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "handleTapOpen": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 1817,
+   "ch": 492,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": true,
+   "slideH": 56,
+   "tab": "genre"
+  },
+  "handleTapClose": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "tabsDrag": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 40,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "bottomEdgeToRecs": {
+   "y": 672,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 1269,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "recsSwipeBack": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 1269,
+   "sh": 1817,
+   "ch": 548,
+   "bubbleTouchAction": "pan-y",
+   "searchOpen": false,
+   "slideH": 0,
+   "tab": "genre"
+  },
+  "horizontalTabSwipe": {
+   "y": 20,
+   "off": [
+    8,
+    20,
+    672
+   ],
+   "st": 0,
+   "sh": 589,
+   "ch": 580,
+   "bubbleTouchAction": null,
+   "searchOpen": null,
+   "slideH": null,
+   "tab": "region"
+  },
+  "footer": "Active Listening v3.7.3 · 2026-12-31",
+  "overflowX": false,
+  "errors": []
+ }
+}

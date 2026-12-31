@@ -174,3 +174,8 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
 - Genre scrolling fix (v3.7.2): native pan-y Reference interior,
   live scroller resolution, tabs/search drags scroll list first,
   edge overscroll to Recommendations. Andrew verdict pending.
+- Genre scroll simplified + search hidden (v3.7.3): interior touch
+  never intercepted by JS, native pan-y !important, edge watcher
+  for search reveal / Setup / Recommendations; search tucked
+  under tabs behind ⌕ handle, pull-down reveals, scroll collapses.
+  Andrew verdict pending.

@@ -442,3 +442,24 @@ sub-48 targets in measurements).
   scrolls, tabs drag scrolls interior first, bottom-edge drag
   reaches Recommendations, swipe back returns, horizontal tab
   swipe, tap YES, search focus, zero errors/overflow.
+
+## v3.7.3 · 2026-12-31 — Genre scroll simplified, search hidden
+- Andrew: still can't scroll; hide that freaking search bar under
+  the tabs by default.
+- Root simplification: a touch starting inside the Reference list
+  is never a magnetic pull anymore — JS bows out in startPull and
+  native pan-y (now !important on the whole interior) owns the
+  drag outright. The v3.7.2 custom/native split could still
+  preventDefault the first moves when interiorCanScroll disagreed
+  with the browser on real toolbar-resized heights. Panel/search
+  transitions at the list edges are detected by a passive edge
+  watcher: pull down at the top reveals Genre search (again:
+  Setup), drag up at the bottom goes to Recommendations.
+- Genre search hidden under the tabs by default: slim ⌕ handle,
+  tap it or pull the list down to reveal, scrolling the list
+  collapses it again (query/focus keeps it open). Reveal/collapse
+  toggles a class only — no re-render, scroll never resets.
+- Verified audit/phone-v373 real CDP touch drags 412/390/360:
+  bubble/gap/tabs drags scroll, pull-down reveals, scroll
+  collapses, handle toggles, bottom edge to Recommendations,
+  horizontal tab swipe, zero errors/overflow.

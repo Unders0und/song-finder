@@ -546,25 +546,32 @@ ok(text().includes('Popular from your library') &&
    text().includes('Genre groups') &&
    !text().includes('No parent word') &&
    document.getElementById('genreSearch') &&
-   document.getElementById('genreSearch').previousElementSibling.classList.contains('pillWrap') &&
-   document.getElementById('genreSearch').nextElementSibling.classList.contains('tabScroll') &&
+   document.querySelector('.genreSearchWrap') &&
+   !document.querySelector('.genreSearchWrap').classList.contains('open') &&
+   document.querySelector('.genreSearchWrap').previousElementSibling.classList.contains('pillWrap') &&
+   document.querySelector('.genreSearchWrap').nextElementSibling.classList.contains('tabScroll') &&
+   document.querySelector('[data-act="toggleGenreSearch"]') &&
    !document.querySelector('.snapLayer0').textContent.trim() &&
    !document.querySelector('.setupRow') &&
    !document.querySelector('.snapLayer0 h3') &&
    css.includes('.genreBubble{width:66px;height:66px') &&
    css.includes('.genreBubble.near{') &&
    !document.querySelector('[data-hold="country"]'),
-  'v3.7.1 Genre: search directly under tabs, nothing above it, 66px bubbles, popular/groups, no country');
+  'v3.7.3 Genre: search hidden under tabs by default, handle only, 66px bubbles, popular/groups, no country');
 /* v3.7.2 scrolling: native pan-y interior, live scroller, search
    bar is a drag surface (Andrew: "It's not scrolling"). */
 const appSrc372 = fs.readFileSync(dir + '/app.js', 'utf8');
-ok(css.includes('body.journeyMode .snapLayer1 .tabScroll,') &&
-   css.includes('touch-action:pan-y}') &&
-   css.includes('body.journeyMode .genreSearchBar,') &&
-   appSrc372.includes('nativeInterior') &&
-   appSrc372.includes("document.querySelector('.snapLayer1 .tabScroll')") &&
-   appSrc372.includes('input:not([type="search"])'),
-  'v3.7.2 Genre scrolling: native pan-y interior, live scroller, search drag surface');
+ok(css.includes('touch-action:pan-y!important') &&
+   appSrc372.includes("if (kind === 'touch' && targetInScroll) return;") &&
+   appSrc372.includes('edgeGesture') &&
+   appSrc372.includes('setGenreSearchOpen'),
+  'v3.7.3 Genre scrolling: JS never intercepts interior touch, native pan-y !important, edge gestures');
+click('[data-act="toggleGenreSearch"]');
+ok(document.querySelector('.genreSearchWrap').classList.contains('open'),
+  'v3.7.3 Genre search handle reveals search');
+click('[data-act="toggleGenreSearch"]');
+ok(!document.querySelector('.genreSearchWrap').classList.contains('open'),
+  'v3.7.3 Genre search handle hides search again');
 const bubbleNames = [...document.querySelectorAll('.genreBubble')]
   .map(e => e.dataset.word);
 ok(bubbleNames.includes('post-punk') && bubbleNames.includes('shoegaze') &&
@@ -944,7 +951,7 @@ document.body.dispatchEvent(new window.MouseEvent('pointerdown',
   { bubbles: true }));
 click('.mainNav [data-main="library"]');
 // footer version
-ok(document.body.textContent.includes('Active Listening v3.7.2 · 2026-12-31'), 'v3.7.2 footer');
+ok(document.body.textContent.includes('Active Listening v3.7.3 · 2026-12-31'), 'v3.7.3 footer');
 ok(!document.documentElement.classList.contains('snapJourney'),
   'snap: off outside the journey');
 

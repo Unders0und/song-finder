@@ -1323,13 +1323,36 @@ touch-action:pan-y}
 body.journeyMode .genreSearchBar,
 body.journeyMode .snapLayer0 input[type="search"]{touch-action:none}
 .tabSearch{touch-action:pan-y}
+
+/* ---- v3.7.3 Genre scroll + hidden search (Andrew: still can't
+   scroll; hide that freaking search bar under the tabs).
+   Interior touch is native pan-y with !important so no earlier
+   touch-action:none rule can win on any element in the list. */
+body.journeyMode .snapLayer1 .tabScroll,
+body.journeyMode .snapLayer1 .tabScroll *,
+body.journeyMode .snapLayer1 .genreBubble{
+touch-action:pan-y!important}
+.genreSearchWrap{flex:none;display:flex;flex-direction:column;
+align-items:center;margin:2px 0 4px}
+.genreSearchHandle{width:72px;height:30px;border:0;
+border-radius:999px;background:transparent;color:#8a8b93;
+font-size:21px;line-height:1;cursor:pointer;padding:0;
+touch-action:none}
+.genreSearchHandle:active{color:#fff}
+.genreSearchSlide{width:100%;max-height:0;overflow:hidden;opacity:0;
+transition:max-height .28s ease,opacity .22s ease}
+.genreSearchWrap.open .genreSearchSlide{max-height:64px;opacity:1}
+.genreSearchWrap.open .genreSearchHandle{color:#fff}
+.genreSearchSlide .genreSearchBar{width:100%;margin:2px 0 6px}
+@media (prefers-reduced-motion:reduce){
+.genreSearchSlide{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.7.2 · 2026-12-31</p>
+  <p class="note">Active Listening v3.7.3 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -3634,7 +3657,7 @@ if (typeof document !== 'undefined') {
   const state = {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
-    libQuery: '', genreQuery: '', genreOverallOpen: false, regionQuery: '', openPlaylist: null, showCount: 80,
+    libQuery: '', genreQuery: '', genreOverallOpen: false, genreSearchOpen: false, regionQuery: '', openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     lensBorn: '',
     knownLensKeys: [], referenceSheet: false, addedSheet: false, lastPickId: '',
@@ -5483,10 +5506,22 @@ if (typeof document !== 'undefined') {
           ${groupsHtml}</div>
         <p class="genreHint">tap YES · close genres move beside it · hold NO</p>`;
     }
+    const searchOpen = state.genreSearchOpen || !!state.genreQuery;
     return {
       head: '',
-      bar: `<input id="genreSearch" class="search tabSearch genreSearchBar" type="search" placeholder="Search genres…"
-          value="${esc(state.genreQuery)}" aria-label="Search genres">`,
+      /* v3.7.3 (Andrew): hide that freaking search bar under the
+         tabs by default. A slim handle with a search icon sits
+         under the tabs; tap it or pull the list down at its top
+         to reveal, scrolling the list collapses it again. */
+      bar: `<div class="genreSearchWrap${searchOpen ? ' open' : ''}">
+          <button class="genreSearchHandle" data-act="toggleGenreSearch"
+            aria-expanded="${searchOpen}" aria-label="Search genres">
+            <span aria-hidden="true">⌕</span></button>
+          <div class="genreSearchSlide"><input id="genreSearch"
+            class="search tabSearch genreSearchBar" type="search"
+            placeholder="Search genres…" value="${esc(state.genreQuery)}"
+            aria-label="Search genres" tabindex="${searchOpen ? 0 : -1}"></div>
+        </div>`,
       main };
   }
   function regionTabParts() {
@@ -6454,6 +6489,69 @@ if (typeof document !== 'undefined') {
       originScroll: m.originScroll, fromT: m.T,
       dur: target !== m.panel ? 240 : 280 });
   }
+  /* Genre search reveal/collapse without a re-render (v3.7.3):
+     toggling a class under the finger can never reset scroll. */
+  function setGenreSearchOpen(open, focus) {
+    state.genreSearchOpen = open;
+    const wrap = document.querySelector('.genreSearchWrap');
+    if (wrap) {
+      wrap.classList.toggle('open', open);
+      const handle = wrap.querySelector('.genreSearchHandle');
+      if (handle) handle.setAttribute('aria-expanded', String(open));
+      const input = wrap.querySelector('#genreSearch');
+      if (input) {
+        input.tabIndex = open ? 0 : -1;
+        if (open && focus) input.focus();
+        if (!open && document.activeElement === input) input.blur();
+      }
+    }
+  }
+  /* Interior edge gestures (v3.7.3): native pan-y owns interior
+     touch scroll entirely (startPull bows out), so panel/search
+     transitions at the list edges are detected here instead —
+     pull down at the top reveals Genre search (again: Setup),
+     drag up at the bottom goes to Recommendations. */
+  let edgeGesture = null;
+  document.addEventListener('touchstart', ev => {
+    edgeGesture = null;
+    if (ev.touches.length !== 1 || !snapModeOn()) return;
+    const ts = ev.target.closest && ev.target.closest('.tabScroll');
+    if (!ts) return;
+    edgeGesture = { x: ev.touches[0].clientX, y: ev.touches[0].clientY,
+      top: ts.scrollTop <= 1,
+      bottom: ts.scrollTop >= ts.scrollHeight - ts.clientHeight - 1,
+      fired: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (!edgeGesture || edgeGesture.fired ||
+        ev.touches.length !== 1) return;
+    const dx = ev.touches[0].clientX - edgeGesture.x;
+    const dy = ev.touches[0].clientY - edgeGesture.y;
+    if (Math.abs(dx) > Math.abs(dy)) return;
+    if (edgeGesture.top && dy > 64) {
+      edgeGesture.fired = true;
+      if (state.tab === 'genre' && !state.genreSearchOpen &&
+          !state.genreQuery) setGenreSearchOpen(true, false);
+      else animatePanelTo(0);
+    } else if (edgeGesture.bottom && dy < -72) {
+      edgeGesture.fired = true;
+      animatePanelTo(2);
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', () => { edgeGesture = null; },
+    { passive: true });
+  /* Scrolling the Genre list collapses the search bar again
+     (unless it holds a query or focus). */
+  document.addEventListener('scroll', ev => {
+    const ts = ev.target;
+    if (!ts || !ts.classList || !ts.classList.contains('tabScroll'))
+      return;
+    if (state.tab !== 'genre' || !state.genreSearchOpen ||
+        state.genreQuery || ts.scrollTop < 90) return;
+    const input = document.getElementById('genreSearch');
+    if (input && document.activeElement === input) return;
+    setGenreSearchOpen(false, false);
+  }, { passive: true, capture: true });
   function startPull(x, y, target, kind) {
     mag = null;
     if (!snapModeOn()) return;
@@ -6467,6 +6565,14 @@ if (typeof document !== 'undefined') {
     const targetInScroll = !!(target.isConnected &&
       target.closest('.tabScroll') &&
       !target.closest('input, select, textarea'));
+    /* v3.7.3 root simplification: a touch starting inside the
+       Reference list is NEVER a magnetic pull. Native pan-y
+       scroll owns it outright; JS only watches the edges
+       (edgeGesture above). The v3.7.2 custom/native split still
+       let movePull preventDefault the first moves on Andrew's
+       phone when interiorCanScroll disagreed with the browser
+       (toolbar-resized heights), freezing the list. */
+    if (kind === 'touch' && targetInScroll) return;
     let offsets = panelOffsets();
     /* Any grab outside Recommendations resets to Journey +
        revealed tabs before a pull can reveal it (v3.3.8). */
@@ -7079,6 +7185,7 @@ if (typeof document !== 'undefined') {
       render(true); },
     dealShelf: () => { dealShelf(); render(true); },
     toggleGenreOverall: () => { state.genreOverallOpen = !state.genreOverallOpen; render(true); },
+    toggleGenreSearch: () => { setGenreSearchOpen(!state.genreSearchOpen, true); },
     dealRecs: () => { dealRecs(); render(true); },
     recLens: el => {
       if (el.dataset.id === state.recLens) toggleLensReveal();

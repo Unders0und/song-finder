@@ -1065,3 +1065,8 @@ Andrew: "It's not scrolling." Search bar was a dead zone and the
 first drag after a centered lens held a detached scroll element.
 Reference interior is native pan-y now; tabs/search drags scroll
 the list first; edge overscroll still reaches Recommendations.
+
+## 2026-12-31 — Genre scroll simplified, search hidden v3.7.3
+Andrew still could not scroll and wanted the search bar hidden
+under the tabs. Interior touch is now purely native; search lives
+behind a slim handle, pull-down reveals, scrolling collapses.
