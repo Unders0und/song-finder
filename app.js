@@ -697,7 +697,13 @@ const GENRE_BRANCHES = [
                  'Reggae']],
 ];
 /* Region/Era (v3.6.0, Andrew): country, language and year are
-   their own tab — not genres, not quick filters. */
+   their own tab — not genres, not quick filters. v3.6.1: a NO here
+   is a hard fence, never a penalty a strong seed match can outvote
+   (Andrew NO Brazil/Portuguese/Korea/Korean still got Clara Nunes,
+   Sambabook, Nelson Cavaquinho, LE SSERAFIM, aespa, BLACKPINK —
+   their tags were right, Samba/Portuguese + K-pop/Korean; the -45
+   penalties were simply outscored and the deal window still held
+   them). */
 const COUNTRIES = [
   ['Japan', 'Japanese', ['Japanese indie', 'J-pop', 'City pop', 'Vocaloid']],
   ['Brazil', 'Portuguese', ['MPB', 'Bossa nova', 'Samba', 'Brazilian rock']],
@@ -1009,9 +1015,14 @@ function journeyContext(journey, tab, byId, fedArt) {
     nameWords, imageLabels,
   };
   if (!tab) return full;
+  /* Region NOs are global exclusions (v3.6.1): they ride into every
+     lens context, so Songs/Vibes/Genre lenses cannot deal a country,
+     language or era he struck through. Region YESes stay scoped to
+     ALL + the Region/Era lens. */
   const empty = { yesVibes: [], noVibes: [], yesGenres: [], noGenres: [],
-    picks: [], yesCountries: [], noCountries: [], yesLanguages: [],
-    noLanguages: [], yesEras: [], noEras: [],
+    picks: [], yesCountries: [], noCountries: full.noCountries,
+    yesLanguages: [], noLanguages: full.noLanguages,
+    yesEras: [], noEras: full.noEras,
     country: '', era: '', nameWords: [], imageLabels: [] };
   if (tab === 'song') return Object.assign(empty, { picks });
   if (tab === 'vibes') return Object.assign(empty, {
@@ -1044,6 +1055,21 @@ function languageMatch(track, language) {
   if (track.lang === language) return 1;
   return track.lang ? -1 : 0;
 }
+/* Hard Region/Era fence (v3.6.1): any NO country/language/year match
+   removes the track from recommendations entirely, every lens.
+   Unknown tags (no lang, no country genre) pass — silence is not a
+   match — but Brazilian/Korean candidates are reliably tagged
+   (Samba/MPB/Bossa nova/Brazilian rock + Portuguese; K-pop + Korean,
+   audited v3.6.1), so the fence catches them. */
+function regionFencedOut(track, ctx) {
+  if (!track || !ctx) return false;
+  if ((ctx.noCountries || []).some(c => countryMatch(track, c) > 0))
+    return true;
+  if ((ctx.noLanguages || []).some(l => languageMatch(track, l) > 0))
+    return true;
+  if ((ctx.noEras || []).some(e => eraMatch(track, e) > 0)) return true;
+  return false;
+}
 function journeyScore(track, ctx) {
   let score = 0, parts = 0;
   if (ctx.yesVibes.length) { score += vibeScore(track, ctx.yesVibes); parts++; }
@@ -1068,16 +1094,16 @@ function journeyScore(track, ctx) {
   const noCountries = ctx.noCountries || [];
   if (yesCountries.length) {
     const ms = yesCountries.map(c => countryMatch(track, c));
-    score += ms.some(m => m > 0) ? 22 :
-      ms.every(m => m < 0) ? -45 : -6;
+    score += ms.some(m => m > 0) ? 48 :
+      ms.every(m => m < 0) ? -70 : -12;
   }
   for (const c of noCountries)
     if (countryMatch(track, c) > 0) score -= 45;
   const yesLanguages = ctx.yesLanguages || [];
   if (yesLanguages.length) {
     const ms = yesLanguages.map(l => languageMatch(track, l));
-    score += ms.some(m => m > 0) ? 22 :
-      ms.every(m => m < 0) ? -45 : -6;
+    score += ms.some(m => m > 0) ? 48 :
+      ms.every(m => m < 0) ? -70 : -12;
   }
   for (const l of ctx.noLanguages || [])
     if (languageMatch(track, l) > 0) score -= 45;
@@ -1085,8 +1111,8 @@ function journeyScore(track, ctx) {
   const noEras = ctx.noEras || [];
   if (yesEras.length) {
     const ms = yesEras.map(e => eraMatch(track, e));
-    score += ms.some(m => m > 0) ? 16 :
-      ms.every(m => m < 0) ? -30 : -4;
+    score += ms.some(m => m > 0) ? 32 :
+      ms.every(m => m < 0) ? -50 : -8;
   }
   for (const e of noEras)
     if (eraMatch(track, e) > 0) score -= 30;
@@ -1184,7 +1210,7 @@ function recommendPool(tracks, ctx, section, journey, excludeIds) {
     .filter(t => !exclude.has(t.id))
     .filter(t => section === 'library'
       ? isLibraryTrack(t)
-      : isGenuinelyNew(t, fence))
+      : isGenuinelyNew(t, fence) && !regionFencedOut(t, ctx))
     .map(t => ({ track: t, score: journeyScore(t, ctx) }))
     .sort((a, b) => b.score - a.score || a.track.title.localeCompare(b.track.title))
     .map(x => x.track);
@@ -1903,7 +1929,7 @@ if (typeof module !== 'undefined' && module.exports) {
     VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, LANGUAGES, ERAS, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, trackKey, libraryFence, isLibraryTrack,
-    isGenuinelyNew, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
+    isGenuinelyNew, regionFencedOut, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
     vibeWordKey, vibeMatch, reorderIds, mergeVisibleOrder, addIdOnce, spotifyEmbedUrl,
     ART_MAX_CONCURRENT, ART_START_DELAY_MS, ART_FAIL_BACKOFF_MS, ART_429_COOLDOWN_MS,
     artFetchDecision, artCooldownMs, embedNeedsSrcChange, spotifyTrackUri,

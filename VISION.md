@@ -1027,3 +1027,8 @@ search top. Genre search top, branch tree, close affinity under
 the tapped genre's branch. Region/Era lens when material exists;
 all statements live-redeal recommendations. Kick screen waits on
 this genre screen: Never first, then genre/vibes routing = later.
+
+## 2026-12-31 — Region/Era NO hard fence shipped v3.6.1
+Andrew NO Brazil/Portuguese/Korea/Korean still got Brazilian and
+Korean recommendations: NO was a penalty, not a fence. Now any NO
+country/language/year match is excluded every lens.

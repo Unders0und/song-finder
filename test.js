@@ -835,6 +835,51 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        appSrc.includes("statementsChanged(kind === 'vibe' ? 'vibes' :"),
       'v3.6.0 Region/Era tab: country/language/year sets in region context+scoring, out of Genre, legacy migrated');
   }
+  {
+    /* v3.6.1 exact screenshot scenario: NO Brazil/Portuguese/Korea/
+       Korean/France/Germany/Sweden/French/German/Spanish, YES Japan/
+       UK/US/Japanese/English/Instrumental — no BR/KR recommendation
+       in ANY lens, even with a Brazilian/Korean seed pulling hard. */
+    const jx = Object.assign(app.newJourney(), {
+      countries: { Japan: 'yes', UK: 'yes', US: 'yes', Brazil: 'no',
+        Korea: 'no', France: 'no', Germany: 'no', Sweden: 'no' },
+      languages: { Japanese: 'yes', English: 'yes', Instrumental: 'yes',
+        Portuguese: 'no', Korean: 'no', French: 'no', German: 'no',
+        Spanish: 'no' } });
+    const banned = ['Clara Nunes', 'Sambabook', 'Nelson Cavaquinho',
+      'LE SSERAFIM', 'aespa', 'BLACKPINK'];
+    const seed = DATA.tracks.find(t => t.library && t.lang === 'Portuguese');
+    jx.referenceIds = seed ? [seed.id] : [];
+    const byId = new Map(DATA.tracks.map(t => [t.id, t]));
+    let clean = true, dealtAny = false;
+    for (const tab of [null, 'song', 'vibes', 'genre', 'region', 'name', 'image']) {
+      const ctx = app.journeyContext(jx, tab, byId, []);
+      const pool = app.recommendPool(DATA.tracks, ctx, 'new', jx);
+      if (!pool.length) clean = false;
+      if (pool.some(t => t.lang === 'Portuguese' || t.lang === 'Korean' ||
+          banned.some(b => t.artist.includes(b)))) clean = false;
+      const dealt = app.dealRanked(pool, [], 9, () => 0.5);
+      if (dealt.length) dealtAny = true;
+      if (dealt.some(t => t.lang === 'Portuguese' || t.lang === 'Korean'))
+        clean = false;
+    }
+    const clara = DATA.tracks.find(t => t.artist === 'Clara Nunes' && !t.library);
+    const aespa = DATA.tracks.find(t => t.artist === 'aespa' && !t.library);
+    const ctxAll = app.journeyContext(jx, null, byId, []);
+    ok(clean && dealtAny && clara && aespa &&
+       app.regionFencedOut(clara, ctxAll) &&
+       app.regionFencedOut(aespa, ctxAll) &&
+       app.journeyContext(jx, 'song', byId, []).noCountries.includes('Brazil') &&
+       app.journeyContext(jx, 'genre', byId, []).noLanguages.includes('Korean'),
+      'v3.6.1 Region NO hard fence: screenshot scenario, zero BR/KR recs every lens');
+    const jEra = Object.assign(app.newJourney(), { eras: { '80s': 'no' } });
+    const ctxEra = app.journeyContext(jEra, null, new Map(), []);
+    ok(app.regionFencedOut({ title: 'x', artist: 'y', lang: 'English',
+         genres: ['City pop'], year: 1984, vibe: [50,50,50,50] }, ctxEra) &&
+       !app.regionFencedOut({ title: 'x', artist: 'y', lang: 'English',
+         genres: ['Pop'], year: 2015, vibe: [50,50,50,50] }, ctxEra),
+      'v3.6.1 NO year hard fence by release year');
+  }
   ok(appSrc.includes('lensSlotOffset') &&
      appSrc.includes('toggleLensReveal') &&
      appSrc.includes('lensRevealed = true') &&

@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.6.0 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.6.1 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -349,3 +349,12 @@ sub-48 targets in measurements).
 - Region/Era: Country/Language/Year sections, search top, tap
   YES / hold NO multiple; own lens when material exists;
   statements live-redeal recommendations.
+
+## v3.6.1 · 2026-12-31 — Region/Era NO is a hard fence
+- Root cause: NO country/language was only a -45 score penalty;
+  seed/genre matches outscored it and the weighted deal window
+  still held Brazilian/Korean candidates (tags were correct:
+  Samba/Portuguese, K-pop/Korean).
+- Any NO country/language/year match is now excluded from
+  recommendations in every lens (Region NOs ride into all lens
+  contexts); YES country/language scoring strengthened.

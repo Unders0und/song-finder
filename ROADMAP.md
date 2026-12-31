@@ -158,3 +158,5 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   search-top branch tree with close affinity under tap; Country/
   Language/Year in Region/Era, own lens, live recs. Kicking can
   now borrow the genre screen.
+- Region/Era NO hard fence (v3.6.1): NO country/language/year
+  excluded from recommendations every lens, YES strengthened.
