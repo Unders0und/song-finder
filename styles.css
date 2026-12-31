@@ -207,9 +207,8 @@ body.dragLock [data-reorder-item]{touch-action:none}
 .rowActions{display:flex;gap:6px}
 .rowActions .iconBtn{flex:1}
 
-/* Player sheet (v3.0.3): tap card -> player, Like/Kick/Later above it */
-.playerWrap{z-index:55}
-.playerSheet{padding-top:14px}
+/* Mini Spotify preview (v3.9.3, Andrew): tiny bar over the
+   refresh + bottom-bar area, no modal/backdrop; screen in focus. */
 .playerHead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;min-width:0}
 .playerTitles{flex:1;min-width:0}
 .playerTitles h3{overflow-wrap:anywhere}
@@ -222,8 +221,8 @@ min-height:52px;padding:6px 4px;font-size:13.5px;font-weight:700;line-height:1.2
 .playerPanel .full:first-child{margin-top:0}
 .playerChips{max-height:180px;overflow-y:auto;margin:8px 0 0}
 .playerPlList{max-height:240px;overflow-y:auto;margin-top:10px}
-.playerFrame{width:100%;height:152px;border:0;border-radius:14px;background:var(--surface);display:block}
-[data-player-slot] iframe{width:100%;height:152px;border:0;border-radius:14px;background:var(--surface);display:block}
+.playerFrame{width:100%;height:80px;border:0;border-radius:14px;background:var(--surface);display:block}
+[data-player-slot] iframe{width:100%;height:80px;border:0;border-radius:14px;background:var(--surface);display:block}
 .playerLoading{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
 .playerNav{display:flex;gap:8px;align-items:center;margin-top:10px}
 .playerNav .muted{flex:none;min-width:52px;text-align:center}
@@ -356,7 +355,7 @@ padding:14px;background:var(--surface)}
 .playerFallback p{margin:0 0 8px}
 .playerFallbackBtn{display:inline-flex;align-items:center;justify-content:center;
 text-decoration:none;color:var(--text)}
-.playerWrap[hidden]{display:none}
+.miniPlayer[hidden]{display:none}
 .plJourneyHead{margin:4px 0 10px}
 .plJourneyHead .detailHead{margin:10px 0 0}
 /* End journey sits quiet in Setup. */
@@ -1355,12 +1354,9 @@ transition:max-height .28s ease,opacity .22s ease}
 .chip.external.no{color:#7d7e86;border-color:var(--border)}
 
 /* ---- v3.9.0 Kicking + merged Added modal (Andrew) ----
-   Tap like (heart), hold kick (screen: Never first, genre/vibes
-   routing). One Added button, Reference/Added tabs inside,
+   Hold kick (screen: Never first, genre/vibes routing).
+   One Added button, Reference/Recommendations tabs inside,
    rows removable from the list (✕). ---- */
-.likeHeart{position:absolute;top:10px;right:10px;z-index:2;
-width:26px;height:26px;border-radius:50%;background:#0d7a6f;color:#fff;
-display:flex;align-items:center;justify-content:center;font-size:14px}
 .card{position:relative}
 .card.kickHeld,.trow.kickHeld{transform:rotate(-2deg) scale(.97);
 border-color:#ff5a5a}
@@ -1423,3 +1419,24 @@ transform:translateY(-3px) scale(1.05)}
 border-color:#fff}
 @media (prefers-reduced-motion:reduce){
 .pillTab.swipeTarget{transform:none}}
+
+/* ---- v3.9.3 mini preview + rec tap (Andrew) ---- */
+.miniPlayer{position:fixed;left:50%;transform:translateX(-50%);
+bottom:calc(68px + env(safe-area-inset-bottom));z-index:45;
+width:min(504px,calc(100vw - 16px));height:88px;
+display:flex;align-items:stretch;gap:6px;padding:4px;
+background:rgba(16,16,19,.97);border:1px solid var(--border2);
+border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.62);overflow:hidden}
+.miniEmbed{flex:1;min-width:0;display:flex;align-items:center}
+.miniEmbed [data-player-slot]{flex:1;min-width:0}
+.miniBtn{flex:0 0 40px;min-height:48px;border:1px solid var(--border);
+background:var(--surface);border-radius:12px;font-size:20px;
+font-weight:800;padding:0}
+.miniClose{font-size:15px;color:var(--muted)}
+.miniFallback{display:flex;align-items:center;gap:8px;width:100%;
+min-height:80px;padding:8px 10px}
+.miniFallback span{flex:1;min-width:0;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.miniFallback .btnGhost{min-height:48px;padding:0 12px;
+display:inline-flex;align-items:center}
+.miniEmbed iframe,.miniEmbed .playerFrame{width:100%!important;height:80px!important;max-height:80px;border:0;border-radius:12px;display:block}

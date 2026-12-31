@@ -201,3 +201,5 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   highlight like lenses at rest, panel stays, release/tap locks;
   swipe down applies that tab's lens when available, else ALL.
   Andrew verdict pending.
+
+- Rec tap highlight/buttons + mini preview + Added tabs Reference/Recommendations (v3.9.3): banner/heart fixes shipped.

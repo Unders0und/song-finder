@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.9.2 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.9.3 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -567,3 +567,17 @@ shows Recommendations with the corresponding lens applied/
 centered when that lens is available; otherwise ALL revealed.
 Landing lens applies at settle-finish, never on grab (a render
 on pointerdown replaces the tapped element and mouse taps die).
+
+
+## v3.9.3 — Rec tap + mini preview fixes (2026-12-31)
+
+- "Removed from added" banner no longer persistent: notice timer
+  is sequenced and clearing always hides, even mid-pull.
+- Heart badge removed (never asked for).
+- Added modal tabs are **Reference / Recommendations**.
+- Recommendation tap highlights + shows Add/Kick/Later/Play,
+  never likes/harvests; explicit Add harvests; retap with buttons
+  untaps and the song leaves the Recommendations tab.
+- Spotify preview is a tiny bar over the refresh + bottom-bar
+  area (88px, 80px embed), no modal/backdrop; screen stays in
+  focus, card buttons stay up, actions live on the songs.

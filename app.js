@@ -2277,13 +2277,16 @@ function importSpotifyLibrary(opts) {
       return lib;
     });
 }
-/* Card tap state machine (v3.9.0 kicking, Andrew: tap like,
-   hold kick): tap = like (reference seed / recommendation
-   harvest); tap already-liked = show buttons (Like/Kick/Play,
-   Later only on recommendations); tap while buttons visible =
-   undo like. Hold = kick screen, kicking undoes the like. */
-function cardTapAction(liked, buttonsVisible) {
+/* Card tap state machine (v3.9.3, Andrew): reference tap = seed;
+   tap seeded = buttons; tap with buttons = undo seed.
+   Recommendation tap NEVER likes/harvests: it highlights and
+   shows Add/Kick/Later/Play immediately; explicit Add harvests;
+   retap with buttons visible untaps (and an added recommendation
+   leaves the Added modal's Recommendations tab, like an unseeded
+   reference leaves Reference). Hold = kick screen. */
+function cardTapAction(liked, buttonsVisible, isRecommendation) {
   if (buttonsVisible) return 'unlike';
+  if (isRecommendation) return 'showButtons';
   return liked ? 'showButtons' : 'like';
 }
 /* Portal evolution (v3.3.0): NO counter/badge/number. The circular
@@ -2917,15 +2920,28 @@ if (typeof document !== 'undefined') {
   }
   const spotifyCoolingDown = () => Date.now() < artCooldownUntil;
 
+  let noticeTimer = null, noticeSeq = 0;
   function notice(msg) {
+    const seq = ++noticeSeq;
+    clearTimeout(noticeTimer); noticeTimer = null;
     state.notice = msg;
+    const el = document.getElementById('notice');
+    if (!msg) {
+      /* Clearing always hides, even mid-pull (v3.9.3): the old
+         early return left "Removed from added" on screen forever
+         when its timer fired during a pull/settle. */
+      pendingNotice = null;
+      if (el) { el.textContent = ''; el.style.display = 'none'; }
+      return;
+    }
     /* No status updates mid-pull (v3.2.0); flush after settle. */
     if (panelPullActive || panelSettleActive) {
-      pendingNotice = msg || null; return;
+      pendingNotice = msg; return;
     }
-    const el = document.getElementById('notice');
-    if (el) { el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
-    if (msg) setTimeout(() => { if (state.notice === msg) notice(''); }, 4200);
+    if (el) { el.textContent = msg; el.style.display = 'block'; }
+    noticeTimer = setTimeout(() => {
+      if (noticeSeq === seq) notice('');
+    }, 2600);
   }
   /* Portal evolution: no counter — energy by source (violet ALL
      harvests, amber reference seeds), core brightens/opens. */
@@ -3280,11 +3296,12 @@ if (typeof document !== 'undefined') {
      No magic cards, no threads/strings, no stack. Recommendations
      are harvested into J().finalIds during the journey; the final
      is the PLAYLIST only. v3.9.0 (Andrew): Reference/Added merged
-     into ONE Added button; its modal has Reference / Added tabs
+     into ONE Added button; its modal has Reference / Recommendations tabs
      and opens on the tab matching the context (refresh reference
-     -> Reference, refresh recommendations / final -> Added).
+     -> Reference, refresh recommendations / final ->
+     Recommendations).
      Rows toggle in/out of the playlist AND can be removed from
-     the Reference/Added list entirely (✕). */
+     the Reference/Recommendations list entirely (✕). */
   function addedRecommendationIds() {
     const ids = [...(J().addedRecIds || []),
       ...J().finalIds.filter(id => newIdSet.has(id))];
@@ -3303,19 +3320,19 @@ if (typeof document !== 'undefined') {
       ...addedRecommendationIds()])]
       .filter(id => J().finalIds.includes(id)).length;
     return `<button class="refBtn addedBtn${inPl ? ' on' : ''}"
-      data-act="openAddedModal" data-tab="${tab || 'added'}"
+      data-act="openAddedModal" data-tab="${tab || 'recommendations'}"
       aria-haspopup="dialog"
       aria-label="Added songs, ${n} picked, ${inPl} in playlist">` +
       `Added · ${n}</button>`;
   }
   function dealRowHtml(act, label) {
-    const side = addedButtonHtml(act === 'dealRecs' ? 'added' : 'reference');
+    const side = addedButtonHtml(act === 'dealRecs' ? 'recommendations' : 'reference');
     return `<div class="dealRow">${side}<button class="dealBtn" ` +
       `data-act="${act}">↻ ${label}</button></div>`;
   }
   function addedModalHtml() {
     if (!state.addedModal) return '';
-    const tab = state.addedModal === 'reference' ? 'reference' : 'added';
+    const tab = state.addedModal === 'reference' ? 'reference' : 'recommendations';
     const seeds = J().referenceIds.map(id => byId.get(id)).filter(Boolean);
     const addedIds = addedRecommendationIds();
     const added = addedIds.map(id => byId.get(id)).filter(Boolean);
@@ -3324,8 +3341,8 @@ if (typeof document !== 'undefined') {
     const inPl = songs.filter(t => J().finalIds.includes(t.id)).length;
     const rows = songs.map(t => {
       const on = J().finalIds.includes(t.id);
-      return `<div class="seedRow${tab === 'added' ? ' addedRow' : ''}${on ? ' on' : ''}">
-        <button class="seedChk${tab === 'added' ? ' addedChk' : ''}"
+      return `<div class="seedRow${tab === 'recommendations' ? ' addedRow' : ''}${on ? ' on' : ''}">
+        <button class="seedChk${tab === 'recommendations' ? ' addedChk' : ''}"
           data-act="${tab === 'reference' ? 'seedToggle' : 'addedToggle'}"
           data-id="${t.id}" aria-pressed="${on}"
           aria-label="${on ? 'Remove' : 'Add'} ${esc(t.title)} ` +
@@ -3339,7 +3356,7 @@ if (typeof document !== 'undefined') {
         <button class="micon seedRemove"
           data-act="${tab === 'reference' ? 'seedRemove' : 'addedRemove'}"
           data-id="${t.id}"
-          aria-label="Remove ${esc(t.title)} from ${tab === 'reference' ? 'reference' : 'added'}">✕</button>
+          aria-label="Remove ${esc(t.title)} from ${tab === 'reference' ? 'reference' : 'recommendations'}">✕</button>
       </div>`;
     }).join('');
     return `<div class="sheetWrap" data-act="closeAddedModal">
@@ -3349,9 +3366,9 @@ if (typeof document !== 'undefined') {
           <button class="addedTab${tab === 'reference' ? ' on' : ''}"
             data-act="addedModalTab" data-tab="reference" role="tab"
             aria-selected="${tab === 'reference'}">Reference · ${seeds.length}</button>
-          <button class="addedTab${tab === 'added' ? ' on' : ''}"
-            data-act="addedModalTab" data-tab="added" role="tab"
-            aria-selected="${tab === 'added'}">Added · ${added.length}</button>
+          <button class="addedTab${tab === 'recommendations' ? ' on' : ''}"
+            data-act="addedModalTab" data-tab="recommendations" role="tab"
+            aria-selected="${tab === 'recommendations'}">Recommendations · ${added.length}</button>
         </div>
         <div class="seedHead"><span class="muted small">${inPl} in playlist</span></div>
         <div class="seedRows">${rows || '<p class="muted">—</p>'}</div>
@@ -3464,10 +3481,10 @@ if (typeof document !== 'undefined') {
   }
 
   /* ---- shared pieces ---- */
-  /* Clean song cards/rows: art, title, artist, origin only. Tap =
-     Like; tap already-liked = Like/Kick/Later around it (side by
-     column) + Play below; tap with buttons visible = undo Like.
-     Play opens the modal player. */
+  /* Clean song cards/rows: art, title, artist, origin only.
+     Reference tap seeds; recommendation tap highlights + shows
+     Add/Kick/Later/Play (never likes). Play opens the tiny
+     Spotify preview bar; the screen stays in focus. */
   function originLabel(t) {
     return isLibraryTrack(t) ? 'From your library' : 'ALL';
   }
@@ -3486,7 +3503,7 @@ if (typeof document !== 'undefined') {
   }
   const isSelected = (t, o) => !!(state.selected && state.selected.id === t.id &&
     state.selected.context === (o.from || o.context || 'library'));
-  /* Kick/Later sub-choices, shared by the selected card and the player. */
+  /* Kick/Later sub-choices on the selected card (screen owns actions). */
   function songPanel(t, panel) {
     if (!panel) return '';
     if (panel === 'later') return `<div class="playerPanel cardPanel" role="group" aria-label="Later choices">
@@ -3494,14 +3511,14 @@ if (typeof document !== 'undefined') {
         <button class="btnGhost full" data-act="laterPlaylist">Specific playlist…</button>
       </div>`;
     if (panel === 'laterPlaylist') {
-      const q = norm(state.player ? state.playerQuery : state.cardQuery);
+      const q = norm(state.cardQuery);
       const saved = store.savedPlaylists.filter(pl => !q || norm(pl.name).includes(q));
       const spot = DATA.playlists.filter(pl => pl.name !== 'Liked Songs' &&
         (!q || norm(playlistName(pl)).includes(q))).slice(0, 40);
-      const inputId = state.player ? 'playerPlSearch' : 'cardPlSearch';
+      const inputId = 'cardPlSearch';
       return `<div class="playerPanel cardPanel" role="group" aria-label="Choose a playlist">
         <input id="${inputId}" class="search" type="search" placeholder="Search playlists…"
-          value="${esc(state.player ? state.playerQuery : state.cardQuery)}" aria-label="Search playlists">
+          value="${esc(state.cardQuery)}" aria-label="Search playlists">
         <div class="playerPlList">
         ${saved.map(pl => `<button class="lrow" data-act="laterAddSaved" data-id="${pl.id}">
           <span>${esc(pl.name || 'Untitled journey')}</span><span class="muted">app</span></button>`).join('')}
@@ -3516,6 +3533,7 @@ if (typeof document !== 'undefined') {
   const isRecContext = (t, o) => !!o && (o.from === 'rec' ||
     o.context === 'rec' ||
     (o.mode === 'final' && !isLibraryTrack(t)));
+  /* Later only on recommendations; reference gets Like/Kick/Play. */
   function selectedActions(t, o) {
     const sel = state.selected;
     const rec = isRecContext(t, o);
@@ -3546,7 +3564,6 @@ if (typeof document !== 'undefined') {
         aria-label="${esc(t.title)} by ${esc(t.artist)}${liked ? (rec ? ', in playlist' : ', reference') : ''}">
         ${artHtml('track', t.id, t.title, 'cardArt')}
         ${rec ? '<span class="newPill">NEW</span>' : ''}
-        ${liked ? '<span class="likeHeart" aria-hidden="true">♥</span>' : ''}
         <span class="cardText">
           <span class="cardTitle">${esc(t.title)}</span>
           <span class="cardArtist">${esc(t.artist)}</span>
@@ -4951,7 +4968,7 @@ if (typeof document !== 'undefined') {
           <button class="btnGhost" data-act="copyLinks" ${finalTracks.length ? '' : 'disabled'}>Copy links</button>
         </div>
       </section>
-      <div class="finalEndRow">${addedButtonHtml('added')}
+      <div class="finalEndRow">${addedButtonHtml('recommendations')}
         <button class="btnDanger endJourneyFinal" data-act="endJourney">End journey</button>
       </div>
     </div>`;
@@ -5160,7 +5177,9 @@ if (typeof document !== 'undefined') {
     state.confirm = { title, body, label, fn };
     render(true);
   }
-  /* ---- Player sheet: Play opens Spotify player + Like/Kick/Later ---- */
+  /* ---- Mini Spotify preview (v3.9.3, Andrew): Play opens a tiny
+     bar over the refresh + bottom-bar area, NO modal/backdrop;
+     the screen stays in focus and song actions stay on the cards. */
   /* Primary: Spotify Embed IFrame API. autoplay=1 on a plain embed did
      not autoplay Next/Prev on Andrew's phone, so Play/Next/Prev now
      loadEntity(uri) + play() on one controller (explicit taps = user
@@ -5287,7 +5306,7 @@ if (typeof document !== 'undefined') {
       }
     }, 9000);
     spotifyApi.createController(placeholder,
-      { uri: spotifyTrackUri(p.id), width: '100%', height: 152 },
+      { uri: spotifyTrackUri(p.id), width: '100%', height: 80 },
       controller => {
         embedController = controller;
         const frame = slot.querySelector('iframe');
@@ -5376,11 +5395,9 @@ if (typeof document !== 'undefined') {
     render(true);
   }
   function closePlayer() {
-    const y = state.player ? state.player.scrollY : 0;
-    stopPlayerEmbed(); /* closing the modal stops the song */
+    stopPlayerEmbed(); /* closing the mini preview stops the song */
     state.player = null; state.playerQuery = '';
-    render(false);
-    window.scrollTo(0, y);
+    render(true); /* screen never left focus: no scroll restore */
   }
   function playerStatus(t) {
     const p = state.player;
@@ -5391,26 +5408,28 @@ if (typeof document !== 'undefined') {
     if (isLater(t.id)) bits.push('Later');
     return bits.join(' · ');
   }
-  /* Persistent player overlay outside #app: re-renders of the page or
-     the sheet's own Like/Kick/Later panels never recreate or move the
-     embed, so it loads once per explicit Play and only changes track
-     on Next/Prev/retry. Closing destroys it (song stops). */
+  /* Persistent mini preview outside #app (v3.9.3): re-renders never
+     recreate or move the embed, so it loads once per explicit Play
+     and only changes track on Prev/Next/retry. No backdrop, no
+     sheet, no Like/Kick/Later duplicate actions — Andrew interacts
+     with the songs on the screen behind/above it. Closing destroys
+     the embed (song stops). */
   let playerRoot = null;
   function ensurePlayerRoot() {
     if (playerRoot) return playerRoot;
     playerRoot = document.createElement('div');
-    playerRoot.className = 'sheetWrap playerWrap';
-    playerRoot.dataset.act = 'playerBackdrop';
+    playerRoot.className = 'miniPlayer';
     playerRoot.hidden = true;
-    playerRoot.innerHTML = `<div class="sheet playerSheet" role="dialog" aria-label="Player">
-        <div class="playerHead"><div class="playerTitles"></div>
-          <button class="iconBtn" data-act="closePlayer" aria-label="Close player">✕</button></div>
-        <div class="playerActions" role="group" aria-label="Song actions"></div>
-        <div data-player-panel></div>
-        <div data-player-framewrap></div>
-        <div class="playerNav"></div>
-        <a class="muted small playerOpen" target="_blank" rel="noopener">Open in Spotify ↗</a>
-      </div>`;
+    playerRoot.setAttribute('role', 'region');
+    playerRoot.setAttribute('aria-label', 'Spotify preview');
+    playerRoot.innerHTML = `
+        <button class="miniBtn" data-act="playerPrev"
+          aria-label="Previous preview">‹</button>
+        <div class="miniEmbed" data-player-framewrap></div>
+        <button class="miniBtn" data-act="playerNext"
+          aria-label="Next preview">›</button>
+        <button class="miniBtn miniClose" data-act="closePlayer"
+          aria-label="Close preview">✕</button>`;
     document.body.appendChild(playerRoot);
     return playerRoot;
   }
@@ -5421,25 +5440,14 @@ if (typeof document !== 'undefined') {
     const t = byId.get(p.id);
     if (!t) { root.hidden = true; return; }
     root.hidden = false;
-    root.querySelector('.playerSheet').setAttribute('aria-label', 'Player: ' + t.title);
+    root.setAttribute('aria-label',
+      'Spotify preview: ' + t.title + ' by ' + t.artist);
     const idx = p.listIds.indexOf(p.id);
-    const rec = isRecContext(t, { from: p.context, mode: p.mode });
-    const liked = (p.mode === 'final' || rec) ? J().finalIds.includes(t.id)
-      : J().referenceIds.includes(t.id);
-    const status = playerStatus(t);
-    root.querySelector('.playerTitles').innerHTML =
-      `<h3>${esc(t.title)}</h3><p class="muted small">${esc(t.artist)}` +
-      `${status ? ' · ' + esc(status) : ''}</p>`;
-    const actionsEl = root.querySelector('.playerActions');
-    actionsEl.style.gridTemplateColumns = rec
-      ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
-    actionsEl.innerHTML = `
-          <button class="playerAct${liked ? ' on' : ''}" data-act="playerLike"
-            aria-pressed="${liked}">Like${liked ? ' ✓' : ''}</button>
-          <button class="playerAct" data-act="playerKick">Kick</button>
-          ${rec ? `<button class="playerAct${p.panel.startsWith('later') ? ' on' : ''}" data-act="playerLater"
-            aria-expanded="${p.panel.startsWith('later')}">Later</button>` : ''}`;
-    root.querySelector('[data-player-panel]').innerHTML = songPanel(t, p.panel);
+    const prev = root.querySelector('[data-act="playerPrev"]');
+    const next = root.querySelector('[data-act="playerNext"]');
+    if (prev) prev.disabled = !(idx > 0);
+    if (next) next.disabled =
+      !(idx >= 0 && idx < p.listIds.length - 1);
     const wrap = root.querySelector('[data-player-framewrap]');
     const fallback = p.embedState === 'cooldown' || p.embedState === 'error';
     if (fallback && (embedController ||
@@ -5448,25 +5456,19 @@ if (typeof document !== 'undefined') {
     if (wrap.dataset.mode !== mode) {
       wrap.dataset.mode = mode;
       wrap.innerHTML = fallback
-        ? `<div class="playerFallback" role="status">
-              <p><b>Spotify · 429</b></p>
-              <div class="btnRow">
-                <a class="btnGhost grow playerFallbackBtn"
-                  href="https://open.spotify.com/track/${t.id}"
-                  target="_blank" rel="noopener">Open in Spotify ↗</a>
-                <button class="btnGhost grow" data-act="playerRetryEmbed">Retry preview</button>
-              </div></div>`
+        ? `<div class="playerFallback miniFallback" role="status">
+              <span><b>Spotify · 429</b> ${esc(t.title)}</span>
+              <a class="btnGhost playerFallbackBtn"
+                href="https://open.spotify.com/track/${t.id}"
+                target="_blank" rel="noopener">Open ↗</a>
+              <button class="btnGhost"
+                data-act="playerRetryEmbed">Retry</button>
+            </div>`
         : '<div data-player-slot></div>';
     }
-    root.querySelector('.playerNav').innerHTML = `
-          <button class="btnGhost grow" data-act="playerPrev" ${idx > 0 ? '' : 'disabled'}>‹ Prev</button>
-          <span class="muted small">${idx >= 0 ? (idx + 1) + ' / ' + p.listIds.length : ''}</span>
-          <button class="btnGhost grow" data-act="playerNext"
-            ${idx >= 0 && idx < p.listIds.length - 1 ? '' : 'disabled'}>Next ›</button>`;
-    root.querySelector('.playerOpen').href = 'https://open.spotify.com/track/' + t.id;
     mountPlayerFrame();
   }
-  const activeSong = () => state.player || state.selected;
+  const activeSong = () => state.selected;
   /* Like = reference (journey/library) or in-final (journey end). */
   const isLikedId = (id, mode) => mode === 'final'
     ? J().finalIds.includes(id) : J().referenceIds.includes(id);
@@ -5475,6 +5477,12 @@ if (typeof document !== 'undefined') {
       J().finalIds = on ? addIdOnce(J().finalIds, id)
         : J().finalIds.filter(x => x !== id);
       if (on) { rememberAddedRecommendation(id); state.lastPickId = id; }
+      else {
+        /* Untapping a recommendation leaves the Added modal's
+           Recommendations tab too (v3.9.3), like unseeding. */
+        J().addedRecIds = (J().addedRecIds || []).filter(x => x !== id);
+        if (state.lastPickId === id) state.lastPickId = '';
+      }
       return on ? 'Playlist ✓' : 'Playlist —';
     }
     J().referenceIds = on ? addIdOnce(J().referenceIds, id)
@@ -5909,7 +5917,7 @@ if (typeof document !== 'undefined') {
        nothing. A tap still focuses it; a drag scrolls/pulls. */
     if (!target.closest || target.closest(
         'input:not([type="search"]), select, textarea, .mainNav,' +
-        ' .sheetWrap, .endList, .playerPlList, [data-no-drag]')) return;
+        ' .sheetWrap, .miniPlayer, .endList, .playerPlList, [data-no-drag]')) return;
     const targetInScroll = !!(target.isConnected &&
       target.closest('.tabScroll') &&
       !target.closest('input, select, textarea'));
@@ -6299,7 +6307,6 @@ if (typeof document !== 'undefined') {
     openPlayer: el => openPlayer(el.dataset.id, el.dataset.context,
       el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)),
     closePlayer: () => closePlayer(),
-    playerBackdrop: (el, ev) => { if (ev.target === el) closePlayer(); },
     playerPrev: () => { const p = state.player; if (!p) return;
       if (Date.now() - (p.lastNavAt || 0) < 350) return; /* debounce embed reloads */
       const i = p.listIds.indexOf(p.id);
@@ -6321,11 +6328,6 @@ if (typeof document !== 'undefined') {
       stopPlayerEmbed();
       p.embedState = 'loading'; p.embedForce = true; p.autoplay = true;
       render(true); },
-    playerLike: () => { const p = state.player; if (!p) return;
-      const mode = (p.mode === 'final' || p.context === 'rec') ? 'final' : 'reference';
-      p.status = setLiked(p.id, mode, !isLikedId(p.id, mode));
-      p.panel = ''; save(); render(true); },
-    playerKick: () => { const p = state.player; if (p) openKick(p.id, p.context); },
     kickGenre: el => { const k = state.kickSheet; if (!k) return;
       k.genres = toggleInList(k.genres, el.dataset.id); render(true); },
     kickVibe: el => { const k = state.kickSheet; if (!k) return;
@@ -6350,13 +6352,11 @@ if (typeof document !== 'undefined') {
       if (el.classList.contains('sheetWrap') && ev.target !== el) return;
       undoKick();
     },
-    playerLater: () => { const p = state.player; if (!p) return;
-      p.panel = p.panel.startsWith('later') ? '' : 'later'; render(true); },
     laterListen: () => { const p = activeSong(); if (!p) return;
       toggleLater(p.id);
       p.status = isLater(p.id) ? 'Later ✓' : 'Later —';
       p.panel = ''; save();
-      if (!state.player) { notice(p.status); state.selected = null; }
+      notice(p.status); state.selected = null;
       render(true); },
     laterPlaylist: () => { const p = activeSong(); if (p) { p.panel = 'laterPlaylist'; render(true); } },
     laterAddSaved: el => { const p = activeSong(); if (!p) return;
@@ -6365,7 +6365,7 @@ if (typeof document !== 'undefined') {
       pl.finalIds = addIdOnce(pl.finalIds, p.id);
       p.status = 'Added · ' + (pl.name || 'Untitled journey');
       p.panel = ''; save();
-      if (!state.player) { notice(p.status); state.selected = null; }
+      notice(p.status); state.selected = null;
       render(true); },
     laterAddSpotify: el => { const p = activeSong(); if (!p) return;
       const pl = DATA.playlists.find(x => x.id === el.dataset.id);
@@ -6373,17 +6373,19 @@ if (typeof document !== 'undefined') {
       store.playlistAdds[pl.id] = addIdOnce(store.playlistAdds[pl.id] || [], p.id);
       p.status = 'Added · ' + playlistName(pl);
       p.panel = ''; save();
-      if (!state.player) { notice(p.status); state.selected = null; }
+      notice(p.status); state.selected = null;
       render(true); },
-    /* Tap like / hold kick (v3.9.0): tap = like; tap
-       already-liked = buttons; tap while buttons visible = undo.
+    /* Reference tap = seed; recommendation tap = highlight +
+       buttons, never like (v3.9.3). Retap with buttons = untap.
        Hold (pointerdown timer below) = kick screen. */
     selectCard: el => {
       const id = el.dataset.id, context = el.dataset.context;
       const mode = context === 'rec' ? 'final' : el.dataset.mode;
       const buttonsVisible = !!(state.selected && state.selected.id === id &&
         state.selected.context === context);
-      const act = cardTapAction(isLikedId(id, mode), buttonsVisible);
+      const isRec = context === 'rec' ||
+        (mode === 'final' && newIdSet.has(id));
+      const act = cardTapAction(isLikedId(id, mode), buttonsVisible, isRec);
       state.cardQuery = '';
       const artEl = el.querySelector('.art');
       const fromRect = artEl ? artEl.getBoundingClientRect() : null;
@@ -6403,7 +6405,9 @@ if (typeof document !== 'undefined') {
         render(true);
       }
     },
-    playSelected: el => { state.selected = null;
+    playSelected: el => {
+      /* Mini preview is not a modal: keep the card highlighted
+         with its buttons so Andrew keeps interacting on screen. */
       openPlayer(el.dataset.id, el.dataset.context,
         el.dataset.mode, (el.dataset.list || '').split(',').filter(Boolean)); },
     cardLike: (el) => { const p = state.selected; if (!p) return;
@@ -6452,12 +6456,12 @@ if (typeof document !== 'undefined') {
     },
     openAddedModal: el => {
       state.addedModal = el.dataset.tab === 'reference'
-        ? 'reference' : 'added';
+        ? 'reference' : 'recommendations';
       render(true);
     },
     addedModalTab: el => {
       state.addedModal = el.dataset.tab === 'reference'
-        ? 'reference' : 'added';
+        ? 'reference' : 'recommendations';
       render(true);
     },
     closeAddedModal: (el, ev) => {
@@ -6992,16 +6996,16 @@ if (typeof document !== 'undefined') {
     const keepSel = ['selectCard', 'cardLike', 'cardKick', 'cardLater',
       'playSelected', 'kickGenre', 'kickVibe', 'kickNever', 'kickRoute',
       'kickUndo', 'closeKickSheet', 'laterListen', 'laterPlaylist',
-      'laterAddSaved', 'laterAddSpotify', 'playerLike', 'playerKick',
-      'playerLater', 'playerPrev', 'playerNext', 'closePlayer',
-      'playerBackdrop', 'openAddedModal', 'closeAddedModal',
+      'laterAddSaved', 'laterAddSpotify',
+      'playerPrev', 'playerNext', 'closePlayer',
+      'openAddedModal', 'closeAddedModal',
       'addedModalTab', 'seedToggle', 'seedRemove', 'seedAddAll',
       'seedClear', 'finalRemove', 'addedToggle', 'addedRemove',
       'addedAddAll', 'addedClear',
       'playerRetryEmbed', 'dealSongPlaylist', 'tab', 'songLayer',
       'showMorePlaylist', 'closeSongPlaylist', 'openSongPlaylist'];
     if (state.selected && !(ev.target.closest &&
-        ev.target.closest('.cardWrap, .rowWrap, .sheetWrap')) &&
+        ev.target.closest('.cardWrap, .rowWrap, .sheetWrap, .miniPlayer')) &&
         !(el && keepSel.includes(el.dataset.act))) state.selected = null;
     /* v3.3.8: revealed tabs stay revealed until a switch centers
        the carousel or the tabs area is tapped again — tapping
@@ -7410,7 +7414,7 @@ if (typeof document !== 'undefined') {
         document.body.classList.contains('dragLock')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     if (!ev.target.closest || ev.target.closest(
-        'input, select, textarea, .mainNav, .sheetWrap, ' +
+        'input, select, textarea, .mainNav, .sheetWrap, .miniPlayer, ' +
         '[data-reorder-item]')) return;
     /* Songs-only recommendations have no lenses to swipe
        through (v3.4.1): horizontal drags there switch nothing. */

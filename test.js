@@ -538,8 +538,8 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     ok(appSrc.includes("recommendPool(tracks, ctx, 'new', J(), state.shelfIds)"),
       'bottom-half dealing draws from new pool');
   }
-  ok(appSrc.includes('playerLike') && appSrc.includes('kickRoute') &&
-     appSrc.includes('laterAddSpotify'), 'player Like/Kick/Later actions present');
+  ok(appSrc.includes('miniPlayer') && appSrc.includes('kickRoute') &&
+     appSrc.includes('laterAddSpotify'), 'mini preview + kick/later actions present');
   // v3.1.1 art queue discipline + single-embed src changes.
   ok(app.ART_MAX_CONCURRENT === 2, 'art concurrency capped at 2');
   const att = new Set(['track:a']);
@@ -574,16 +574,22 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'tap already-liked = show buttons');
   ok(app.cardTapAction(true, true) === 'unlike',
     'tap with buttons visible = undo Like');
-  // v3.5.5 recommendation tap: buttons immediately, no auto-harvest;
-  // retap with buttons visible unselects.
-  ok(app.cardTapAction(false, false, true) === 'like',
-    'v3.9.0 rec tap unpicked = like/harvest');
+  // v3.9.3 recommendation tap: highlight + buttons immediately,
+  // never like/harvest; explicit Add harvests; retap untaps.
+  ok(app.cardTapAction(false, false, true) === 'showButtons',
+    'v3.9.3 rec tap unpicked = highlight + buttons, not like');
   ok(app.cardTapAction(true, false, true) === 'showButtons',
     'rec tap added = buttons');
   ok(app.cardTapAction(false, true, true) === 'unlike',
     'rec retap with buttons = unselect/dismiss');
   ok(app.cardTapAction(true, true, true) === 'unlike',
     'rec retap with buttons added = unselect from playlist');
+  ok(appSrc.includes('noticeSeq') && appSrc.includes('2600') &&
+     appSrc.includes("el.style.display = 'none'") &&
+     appSrc.includes("className = 'miniPlayer'") &&
+     !appSrc.includes('playerSheet') && !appSrc.includes('playerBackdrop') &&
+     appSrc.includes('height: 80'),
+    'v3.9.3 notice always clears; mini preview, no player modal');
   ok(appSrc.includes('openKick') && appSrc.includes('kickNever') &&
      appSrc.includes('kickUndo') && appSrc.includes('cardHoldFired') &&
      appSrc.indexOf('kickNever') < appSrc.indexOf('Where does it belong?') &&
@@ -591,10 +597,12 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'v3.9.0 kicking: hold kick, Never first, genre/vibes routing, undo');
   ok(appSrc.includes('addedModalTab') && appSrc.includes('seedRemove') &&
      appSrc.includes('addedRemove') &&
-     appSrc.includes("addedButtonHtml(act === 'dealRecs' ? 'added' : 'reference')") &&
+     appSrc.includes("addedButtonHtml(act === 'dealRecs' ? 'recommendations' : 'reference')") &&
+     appSrc.includes('Recommendations ·') &&
+     !appSrc.includes('likeHeart') &&
      !appSrc.includes('openReferenceSheet') &&
      !appSrc.includes('openAddedSheet'),
-    'v3.9.0 one Added button, Reference/Added tabs, rows removable');
+    'v3.9.3 one Added button, Reference/Recommendations tabs, no heart');
   ok(!appSrc.includes('data-act="closeReferenceSheet">Done') &&
      !appSrc.includes('data-act="closeAddedSheet">Done'),
     'v3.5.5 Reference/Added sheets have no Done button');
@@ -785,7 +793,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('kickSheetHtml') &&
      appSrc.includes('addedRecommendationIds') &&
      appSrc.includes('rememberAddedRecommendation') &&
-     appSrc.includes("addedButtonHtml(act === 'dealRecs' ? 'added' : 'reference')") &&
+     appSrc.includes("addedButtonHtml(act === 'dealRecs' ? 'recommendations' : 'reference')") &&
      appSrc.includes('return `<div class="dealRow">${side}<button class="dealBtn"'),
     'v3.9.0 clean end: one Added LEFT of refresh buttons, context tab');
   ok(appSrc.includes('state.recByLens') &&

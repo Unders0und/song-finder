@@ -1115,3 +1115,7 @@ available. Preview confirmed (panel stays put until lock-in).
 Shipped: highlight cycles/wraps, release locks; Vibes tab swipe
 down lands on the Vibes lens centered, no-material tab lands
 ALL revealed.
+
+## 2026-12-31 — Rec tap + mini preview shipped v3.9.3
+
+Recommendation tap highlights with buttons (explicit Add harvests, retap untaps and leaves Recommendations tab); Added modal tabs Reference/Recommendations; heart badge gone; removed banner clears; Spotify preview tiny bottom bar, no modal, screen in focus.
