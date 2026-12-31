@@ -26,6 +26,10 @@
     "dealTappable": true,
     "modal": false,
     "cardButtonsStay": true,
+    "playHidden": true,
+    "playerActive": true,
+    "topBarHidden": true,
+    "pillBarHidden": true,
     "overflow": 0
   },
   "412errors": [],
@@ -56,6 +60,10 @@
     "dealTappable": true,
     "modal": false,
     "cardButtonsStay": true,
+    "playHidden": true,
+    "playerActive": true,
+    "topBarHidden": true,
+    "pillBarHidden": true,
     "overflow": 0
   },
   "390errors": []

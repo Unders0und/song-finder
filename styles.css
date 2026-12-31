@@ -1448,3 +1448,9 @@ text-overflow:ellipsis;white-space:nowrap}
 .miniFallback .btnGhost{min-height:48px;padding:0 12px;
 display:inline-flex;align-items:center}
 .miniEmbed iframe,.miniEmbed .playerFrame{width:100%!important;height:80px!important;max-height:80px;border:0;border-radius:12px;display:block}
+/* v3.9.4 (Andrew): hide the top bar while the player is active
+   (reference tabs / song layers / recommendations header+lenses).
+   visibility, not display: nothing under the finger shifts. */
+body.playerActive .pillWrap,body.playerActive .seg.wide.unfolded,
+body.playerActive .recHead,body.playerActive .lensBar{
+visibility:hidden;pointer-events:none}

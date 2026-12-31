@@ -203,4 +203,4 @@ Definitions marked *inferred* are Nova's guess until Andrew confirms.
   Andrew verdict pending.
 
 - Rec tap highlight/buttons + mini preview + Added tabs Reference/Recommendations (v3.9.3): banner/heart fixes shipped.
-- Mini preview lowered over bottom bar (v3.9.4): Added/refresh visible while playing.
+- Mini preview lowered over bottom bar (v3.9.4): Added/refresh visible while playing; top bar + playing song's Play hidden.

@@ -303,6 +303,10 @@ ok(document.querySelector('.cardWrap.sel .card.highlighted') &&
    !document.querySelector('.playerSheet') &&
    !document.querySelector('.sheetWrap.playerWrap'),
   'v3.9.3 Play: mini preview bar, card buttons stay, no modal');
+ok(document.body.classList.contains('playerActive') &&
+   !document.querySelector('.cardWrap.sel [data-act="playSelected"]') &&
+   !!document.querySelector('.cardWrap.sel [data-act="cardLike"]'),
+  'v3.9.4 player active: top bar hidden class, Play hidden, Like stays');
 ok(document.querySelector('script[src*="embed/iframe-api"]'),
   'Play lazily loads Spotify IFrame API script');
 ok(text().includes('…'), 'player loading state before API ready');

@@ -596,6 +596,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      css394.includes('height:calc(88px + env(safe-area-inset-bottom))') &&
      !css394.includes('bottom:calc(68px'),
     'v3.9.4 mini preview covers bottom bar, Added/refresh visible');
+  ok(appSrc.includes("classList.toggle('playerActive', !!state.player)") &&
+     appSrc.includes('state.player && state.player.id === t.id') &&
+     css394.includes('body.playerActive .pillWrap') &&
+     css394.includes('body.playerActive .lensBar'),
+    'v3.9.4 top bar hidden + Play hidden while player active');
   ok(appSrc.includes('openKick') && appSrc.includes('kickNever') &&
      appSrc.includes('kickUndo') && appSrc.includes('cardHoldFired') &&
      appSrc.indexOf('kickNever') < appSrc.indexOf('Where does it belong?') &&

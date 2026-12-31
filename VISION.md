@@ -1123,4 +1123,5 @@ Recommendation tap highlights with buttons (explicit Add harvests, retap untaps 
 ## 2026-12-31 — Mini preview lowered shipped v3.9.4
 Andrew: player further down covering the bottom bar instead of
 Added/refresh. Shipped: bottom:0, covers Library/portal/
-Navigation, Added/refresh row stays visible above it.
+Navigation, Added/refresh row stays visible above it. Top
+bar hidden while player active; playing song's Play hides.

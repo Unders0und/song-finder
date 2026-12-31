@@ -40,6 +40,12 @@ const fs = require('fs'), path = require('path');
         dealTappable: !!(hit && (hit === dealBtn || dealBtn.contains(hit))),
         modal: !!document.querySelector('.playerSheet,.sheetWrap.playerWrap'),
         cardButtonsStay: !!document.querySelector('#recSection .cardWrap.sel [data-act="cardLike"]'),
+        playHidden: !document.querySelector('#recSection .cardWrap.sel [data-act="playSelected"]'),
+        playerActive: document.body.classList.contains('playerActive'),
+        topBarHidden: (() => { const e = document.querySelector('.recHead');
+          return !!e && getComputedStyle(e).visibility === 'hidden'; })(),
+        pillBarHidden: (() => { const e = document.querySelector('.pillWrap');
+          return !!e && getComputedStyle(e).visibility === 'hidden'; })(),
         overflow: document.documentElement.scrollWidth - innerWidth };
     });
     await page.screenshot({ path: `${out}/${w}x${h}-mini-preview.png` });

@@ -589,4 +589,7 @@ bar instead of Added/refresh. The mini preview now sits at
 bottom:0 (88px + safe-area tall, full nav width), covering
 Library/portal/Navigation; its top edge lands exactly at the
 deal row's bottom, so Added + refresh stay visible/tappable
-while a preview plays. Close it to get the bottom bar back.
+while a preview plays. Close it to get the bottom bar back. While the player is
+active the top bar (reference tabs / song layers /
+recommendations header + lenses) is hidden, and the playing
+song's Play button hides too.

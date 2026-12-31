@@ -3546,8 +3546,9 @@ if (typeof document !== 'undefined') {
         ${rec ? `<button class="playerAct${sel.panel.startsWith('later') ? ' on' : ''}" data-act="cardLater"
           aria-expanded="${sel.panel.startsWith('later')}">Later</button>` : ''}
       </div>
-      <button class="cardPlay" data-act="playSelected" ${playerAttrs(t, o)}
-        aria-label="Play ${esc(t.title)}">▶ Play</button>
+      ${state.player && state.player.id === t.id ? '' :
+        `<button class="cardPlay" data-act="playSelected" ${playerAttrs(t, o)}
+        aria-label="Play ${esc(t.title)}">▶ Play</button>`}
       ${songPanel(t, sel.panel)}`;
   }
   function songCard(t, opts) {
@@ -5078,6 +5079,9 @@ if (typeof document !== 'undefined') {
     const snapJourney = !!(state.journeyOpen && state.view.kind !== 'end');
     document.documentElement.classList.toggle('snapJourney', snapJourney);
     document.body.classList.toggle('journeyMode', snapJourney);
+    /* v3.9.4 (Andrew): top bar hidden while the player is
+       active; that song's Play button hides too (selectedActions). */
+    document.body.classList.toggle('playerActive', !!state.player);
     document.body.classList.toggle('finalMode',
       !!(state.journeyOpen && state.view.kind === 'end'));
     /* Pull-to-refresh (v3.3.1): blocked everywhere EXCEPT the
