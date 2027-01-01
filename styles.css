@@ -1467,3 +1467,13 @@ padding-bottom:calc(192px + env(safe-area-inset-bottom))}
 body.finalMode.playerActive .wrap{padding-bottom:0}
 body.finalMode.playerActive .fpanel{
 padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+
+/* ---- v3.9.6 Name/Image hidden; Region/Year split (Andrew) ----
+   Year (not Era): decades + specific years, copper dimension. */
+.pillTab.hasContent.tab-year{background:#7a4a24;border-color:#c47b45;color:#fff1e4}
+.pillTab.hasContent.tab-year.on{background:#e39a6b;color:#2b1608}
+.lensPill[data-lens="year"]{--filter:#e39a6b;--filterSoft:rgba(227,154,107,.45)}
+.recLensBody.tint-year{--tintVignette:rgba(112,58,24,.18);--tintGlow:rgba(227,154,107,.05)}
+.snapRecs.tint-year{--lensTint:#e39a6b;--lensTintSoft:rgba(227,154,107,.10)}
+.regionSecs.yearSecs .chip.yes{background:#7a4a24;border-color:#c47b45;color:#fff1e4}
+.regionSecs.yearSecs .chip.external.yes{background:#7a4a24;border-color:#c47b45;color:#fff1e4}

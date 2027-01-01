@@ -819,7 +819,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('recLiveUpdate'),
     'v3.5.3 live recs: seed/statement change redeals ALL+Songs+changed+current, others invalidated');
   ok(JSON.stringify(app.REC_LENSES.map(x => x[1])) ===
-     JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Region/Era', 'Name', 'Image']) &&
+     JSON.stringify(['ALL', 'Songs', 'Vibes', 'Genre', 'Region', 'Year']) &&
      app.lensContextTab('journey') === null &&
      app.lensContextTab('song') === 'song' &&
      app.lensContextTab('vibes') === 'vibes',
@@ -846,6 +846,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
       languages: { Japanese: 'yes', Korean: 'no' },
       eras: { '80s': 'yes', '90s': 'yes', '60s': 'no' } });
     const ctx = app.journeyContext(jm, 'region', new Map(), []);
+    const yearCtx = app.journeyContext(jm, 'year', new Map(), []);
     const genreCtx = app.journeyContext(jm, 'genre', new Map(), []);
     const jp = { title: 'x', artist: 'y', lang: 'Japanese',
       genres: ['City pop'], vibe: [50,50,50,50] };
@@ -853,12 +854,16 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
       genres: ['K-pop'], vibe: [50,50,50,50] };
     ok(ctx.yesCountries.join() === 'Japan,Brazil' &&
        ctx.noCountries.join() === 'Korea' &&
-       ctx.yesEras.join() === '80s,90s' && ctx.noEras.join() === '60s' &&
+       ctx.yesEras.length === 0 &&
+       yearCtx.yesEras.join() === '80s,90s' &&
+       yearCtx.noEras.join() === '60s' &&
+       yearCtx.yesCountries.length === 0 &&
        ctx.yesLanguages.join() === 'Japanese' &&
        ctx.noLanguages.join() === 'Korean' &&
        genreCtx.yesCountries.length === 0 &&
        genreCtx.yesLanguages.length === 0 && genreCtx.yesEras.length === 0 &&
        app.journeyScore(jp, ctx) > app.journeyScore(kr, ctx) &&
+       app.journeyScore(jp, yearCtx) > app.journeyScore(kr, yearCtx) &&
        app.eraMatch(jp, '80s') === 1 &&
        app.statementMap({ country: 'Japan' }, 'countries', 'country').Japan === 'yes' &&
        !appSrc.includes('quickFilters') &&
@@ -867,7 +872,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        appSrc.includes("kind === 'language'") &&
        appSrc.includes("kind === 'era'") &&
        appSrc.includes("statementsChanged(kind === 'vibe' ? 'vibes' :"),
-      'v3.6.0 Region/Era tab: country/language/year sets in region context+scoring, out of Genre, legacy migrated');
+      'v3.9.6 Region/Year split: country/language in Region, decades in Year, out of Genre, legacy migrated');
   }
   {
     /* v3.6.1 exact screenshot scenario: NO Brazil/Portuguese/Korea/
@@ -886,7 +891,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     jx.referenceIds = seed ? [seed.id] : [];
     const byId = new Map(DATA.tracks.map(t => [t.id, t]));
     let clean = true, dealtAny = false;
-    for (const tab of [null, 'song', 'vibes', 'genre', 'region', 'name', 'image']) {
+    for (const tab of [null, 'song', 'vibes', 'genre', 'region', 'year']) {
       const ctx = app.journeyContext(jx, tab, byId, []);
       const pool = app.recommendPool(DATA.tracks, ctx, 'new', jx);
       if (!pool.length) clean = false;
@@ -931,8 +936,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     const epi = DATA.tracks.find(t => t.artist === 'Epifania' &&
       !t.library);
     let clean = true, pools = {};
-    for (const tab of [null, 'region', 'song', 'vibes', 'genre',
-        'name', 'image']) {
+    for (const tab of [null, 'region', 'year', 'song', 'vibes', 'genre']) {
       const ctx = app.journeyContext(jz, tab, byId, []);
       const pool = app.recommendPool(DATA.tracks, ctx, 'new', jz);
       pools[tab || 'ALL'] = pool.length;
@@ -998,7 +1002,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      app.lensCandidateLens('journey', -172, 0) === 'vibes' &&
      app.lensCandidateLens('journey', -258, 0) === 'genre' &&
      app.lensCandidateLens('song', -200, 0) === 'genre' &&
-     app.lensCandidateLens('journey', 86, 0) === 'image' &&
+     app.lensCandidateLens('journey', 86, 0) === 'year' &&
      app.lensCandidateLens('vibes', -20, 0) === 'vibes' &&
      app.lensCandidateLens('vibes', -20, -0.8) === 'genre' &&
      appSrc.includes('fromPositions') &&
@@ -1009,10 +1013,11 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
   {
     const jm = Object.assign(app.newJourney(), {
       referenceIds: ['a','b'], vibes: { Dark: 'yes', Bright: 'no' },
-      genres: { Jazz: 'yes' }, name: 'dark night', imageLabels: ['dreamy'] });
+      genres: { Jazz: 'yes' }, eras: { '80s': 'yes' },
+      years: { '1984': 'yes' }, name: 'dark night', imageLabels: ['dreamy'] });
     const mat = app.lensMaterial(jm, []);
     ok(mat.song === 2 && mat.vibes === 2 && mat.genre === 1 &&
-       mat.region === 0 && mat.name >= 1 && mat.image === 1,
+       mat.region === 0 && mat.year === 2 && mat.name >= 1 && mat.image === 1,
       'v3.3.13 lens material counts per dimension: ' + JSON.stringify(mat));
     const empty = app.lensMaterial(app.newJourney(), []);
     ok(Object.values(empty).every(n => n === 0) &&
@@ -1086,20 +1091,20 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
        app.lensRelativeSlot('journey', 'song', withGenre) === -1 &&
        JSON.stringify(app.lensRevealedOffsets(withGenre.slice(0, 2))) ===
          JSON.stringify([-30.5, 37.5]) &&
-       app.newJourney().addedTabs.join() === 'song,vibes,genre,region,name,image' &&
+       app.newJourney().addedTabs.join() === 'song,vibes,genre,region,year' &&
        !appSrc.includes('addTabMenu') && !appSrc.includes('tabBorn') &&
        appSrc.includes('hasContent') &&
        appSrc.includes('lensBorn') &&
        appSrc.includes('syncLensAvailability'),
-      'v3.6.0 lenses only after non-song material; all six reference tabs visible, filled content, no +');
+      'v3.9.6 lenses only after non-song material; five reference tabs visible, Name/Image hidden, filled content, no +');
   }
   {
     /* v3.9.2 reference tab rest cycle + swipe-down lens */
     ok(app.refTabCandidate('song', -61, 0) === 'vibes' &&
        app.refTabCandidate('song', -122, 0) === 'genre' &&
-       app.refTabCandidate('vibes', -183, 0) === 'name' &&
-       app.refTabCandidate('image', -61, 0) === 'song' &&
-       app.refTabCandidate('song', 61, 0) === 'image' &&
+       app.refTabCandidate('vibes', -183, 0) === 'year' &&
+       app.refTabCandidate('year', -61, 0) === 'song' &&
+       app.refTabCandidate('song', 61, 0) === 'year' &&
        app.refTabCandidate('genre', -20, 0) === 'genre' &&
        app.refTabCandidate('genre', -20, -0.8) === 'region',
       'v3.9.2 tab rest cycle: continuous highlight wraps both ways');
@@ -1132,7 +1137,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      appSrc.includes('endJourneyFinal'),
     'no Navigation/Journey back buttons; End journey only in PLAYLIST');
   ok(appSrc.includes('vibesTabParts') && appSrc.includes('genreTabParts') &&
-     appSrc.includes('regionTabParts') && appSrc.includes('nameTabParts') && appSrc.includes('imageTabParts') &&
+     appSrc.includes('regionTabParts') && appSrc.includes('yearTabParts') &&
      appSrc.includes('tabScroll') && appSrc.includes('interiorCanScroll'),
     'all tabs Setup/Reference parts + interior scroll with overscroll panels');
   ok(appSrc.includes('previewSwipePill') && appSrc.includes('setTabContentX') &&
@@ -1334,15 +1339,18 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
     'v3.8.0 Based genres: goth matching, darkwave recommended');
   ok(based.vibes.matching.length >= 3 &&
      based.region.languages.matching.includes('English') &&
-     based.region.eras.matching.includes('80s') &&
-     based.region.eras.recommended.includes('70s') &&
+     based.year.eras.matching.includes('80s') &&
+     based.year.eras.recommended.includes('70s') &&
+     based.year.years.matching.includes('1982') &&
+     based.year.years.recommended.includes('1981') &&
+     based.year.years.recommended.includes('1983') &&
      !based.region.countries.matching.includes('UK') &&
      based.region.countries.recommended.includes('UK') &&
      based.name.names.length >= 2 &&
      app.basedOnPicks([], gCat) === null,
     'v3.8.0 Based vibes/region/name from picks; no picks = no section');
   /* v3.8.1 Popular in your library + not-in-library shade on
-     Vibes / Region/Era / Name, mirroring Genre. */
+     Vibes / Region / Year, mirroring Genre. */
   const vTracks = [];
   for (let i = 0; i < 4; i++) vTracks.push({ id: 'vl' + i, title: 'V' + i,
     artist: 'A', saved: true, library: true, genres: ['Indie rock'],
@@ -1356,6 +1364,53 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      vCat.byWord.get('euphoric').external === true &&
      vCat.byWord.get('euphoric').candidate >= 3,
     'v3.8.1 vibe catalog: Popular in your library, euphoric not-in-library');
+  /* v3.9.6 specific years: exact/adjacent/decade scoring, NO exact
+     known year only, catalog groups + Popular specific years. */
+  {
+    const jy = Object.assign(app.newJourney(), {
+      years: { '1984': 'yes', '1990': 'no' } });
+    const yCtx = app.journeyContext(jy, 'year', new Map(), []);
+    const rCtx = app.journeyContext(jy, 'region', new Map(), []);
+    const t84 = { title: 'a', artist: 'x', lang: 'English',
+      genres: ['Pop'], year: 1984, vibe: [50,50,50,50] };
+    const t85 = { ...t84, year: 1985 };
+    const t90 = { ...t84, year: 1990 };
+    const tUnknown = { title: 'b', artist: 'y', lang: 'English',
+      genres: ['City pop'], vibe: [50,50,50,50] };
+    const neutral = app.journeyContext(app.newJourney(), 'year', new Map(), []);
+    ok(yCtx.yesYears.join() === '1984' && yCtx.noYears.join() === '1990' &&
+       rCtx.yesYears.length === 0 && rCtx.noYears.includes('1990') &&
+       app.SPECIFIC_YEARS.includes('1984') &&
+       app.decadeOfYear(1984) === '80s' &&
+       app.decadeOfYear(2015) === '2010s' &&
+       app.yearMatch(t84, '1984') === 1 &&
+       app.yearMatch(t85, '1984') === 0.5 &&
+       app.journeyScore(t84, yCtx) > app.journeyScore(t85, yCtx) &&
+       app.journeyScore(t85, yCtx) > app.journeyScore(t84, neutral) &&
+       app.regionFencedOut(t90, yCtx) &&
+       !app.regionFencedOut(tUnknown, yCtx) &&
+       app.existingLenses(app.lensMaterial(jy, []))
+         .some(([k]) => k === 'year') &&
+       app.existingLenses({ song: 0, vibes: 0, genre: 0, region: 0,
+         year: 0, name: 3, image: 2 }).length === 0,
+      'v3.9.6 specific years: YES exact>adjacent, NO exact known only, Year lens, Name/Image no lens');
+    const yTracks = [];
+    for (let i = 0; i < 4; i++) yTracks.push({ id: 'y' + i,
+      title: 'Y' + i, artist: 'A', saved: true, library: true,
+      genres: ['City pop'], lang: 'Japanese', year: 1984,
+      vibe: [50,50,50,50] });
+    const rCat = app.regionCatalog(yTracks);
+    ok(rCat.popularYear.some(e => e.kind === 'year' && e.word === '1984') &&
+       rCat.popularYear.some(e => e.kind === 'era' && e.word === '80s') &&
+       !rCat.popularRegion.some(e => e.kind === 'era' || e.kind === 'year') &&
+       rCat.regionSections.map(x => x.title).join() === 'COUNTRY,LANGUAGE' &&
+       rCat.yearSections.map(x => x.title).join() === 'DECADES' &&
+       rCat.yearGroups.some(g => g.title === '80s' &&
+         g.words.includes('1984')) &&
+       rCat.byKindWord.get('year:1984').external === false &&
+       rCat.byKindWord.get('year:1900').external === true,
+      'v3.9.6 Year catalog: Popular decades+specific, decade groups, external shade');
+  }
   /* v3.9.1 Vibes screen: external extra words incl. chill shaded,
      never in Popular; proximity neighbors keep expanding. */
   ok(app.VIBE_EXTERNAL_WORDS.includes('chill') &&
@@ -1396,7 +1451,7 @@ demo.results.forEach(r => console.log(r.sectionTitle, '|', r.label, '=>', r.trac
      rCat.byKindWord.get('country:Korea').external === true &&
      rCat.byKindWord.get('language:Korean').external === true &&
      rCat.byKindWord.get('country:Italy').external === true &&
-     rCat.sections.map(x => x.title).join('/') === 'COUNTRY/LANGUAGE/YEAR' &&
+     rCat.sections.map(x => x.title).join('/') === 'COUNTRY/LANGUAGE/DECADES' &&
      rCat.sections[0].words.indexOf('Japan') <
        rCat.sections[0].words.indexOf('Korea'),
     'v3.8.1 region catalog: Popular per kind, Korea/Italy not-in-library after library');

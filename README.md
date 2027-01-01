@@ -1,6 +1,6 @@
 # Active Listening
 
-Andrew's personal music library + playlist-building app. **v3.9.5 · 2026-12-31.**
+Andrew's personal music library + playlist-building app. **v3.9.6 · 2026-12-31.**
 Live at https://unders0und.github.io/song-finder/ (public GitHub repo
 Unders0und/song-finder + Pages, Andrew's choice). Not a Muse Space, not
 on Cloudflare — a static, dependency-free web app. English UI only.
@@ -37,9 +37,10 @@ are read-only organized views of `vocab/GENRE-COMPASS-v1.md` and
 
 ## Build a playlist — the journey
 
-All six reference tabs — Song / Vibes / Genre / Region/Era /
-Name / Image (Name/Image at the end) — are visible at once;
-there is no + creation step (v3.5.4/v3.6.0). A tab
+All five reference tabs — Song / Vibes / Genre / Region / Year —
+are visible at once; there is no + creation step. Name/Image are
+hidden for now (v3.9.6; their state stays dormant in saved
+journeys), and Region/Year are split tabs. A tab
 holding content stays filled in its dimension color, an empty tab
 stays plain, and the open tab gets a white ring. No counters, no
 dots. Tabs are swipeable/tappable pills over one shared state, same height (56px) as the
@@ -95,14 +96,13 @@ Reference panel with momentum; it never makes the panel taller.
   only in the tapped region, and keeps expanding from
   recommended bubbles. Search hidden under the tabs by default
   (no magnifier), pull-down reveal only.
-- **Region/Era** — Country / Language / Year sections, search on
-  top, tap YES / hold NO, multiple at once. Not genres, not
-  quick filters (v3.6.0).
-- **Name** — the name's words feed the journey; suggestions from the
-  journey so far + Andrew's own playlist naming style.
-- **Image** — feed art (downscaled, stored on device), label it with
-  compass words, pick from fed art (suggested by journey-matching
-  labels); labels feed recommendations and the cover.
+- **Region** — Country / Language sections, search on top, tap
+  YES / hold NO, multiple at once. Not genres, not quick filters.
+- **Year** — decades **and specific years** (1900–current, grouped
+  by decade), search on top, tap YES / hold NO, multiple at once.
+  Specific-year YES emphasizes exact strongest, adjacent and
+  same-decade weaker (unknown-year tracks via decade genre
+  affinity); NO excludes that exact known year only.
 
 **Recommendations are viewed through lens tabs** — reference tabs are
 where Andrew states things, lens tabs are how he looks at the results,
@@ -110,17 +110,17 @@ focusing only on what matters now. **ALL is the camera lens**
 (glossy black concentric lens, deep center glass highlight,
 always largest; its white outer ring is colored proportionally
 by stated reference material — songs amber / vibes violet /
-genre teal / region olive / name rose / image blue, plain white when nothing
+genre teal / region olive / year copper, plain white when nothing
 stated). Lenses **only start appearing after something other
 than songs** — seeds alone would only ever show ALL/Songs, so
 songs-only material has **no lens row at all**, just
-recommendations (ALL). Once genre/region/vibes/name/image material
+recommendations (ALL). Once genre/region/year/vibes material
 exists, the row appears: ALL + every dimension with material,
 Songs included when there are seeds. The first non-song filter
 is born animated; clearing all non-song material removes the
 row again (fallback ALL). **Songs / Vibes /
-Genre / Name / Image are colored lens filters** (amber / violet /
-teal / rose / blue tinted glass in a knurled ring). Every scroll
+Genre / Region / Year are colored lens filters** (amber / violet /
+teal / olive / copper tinted glass in a knurled ring). Every scroll
 down to Recommendations lands with the tabs **side by side revealed
 in order** (ALL active), so the possibilities are visible.
 From this rest stage, swiping first cycles through the tabs
@@ -606,3 +606,18 @@ player buttons pressing the screen behind: closing the preview
 hid it before the synthetic click, which retargeted to the
 bottom bar; the one-shot click token now eats that click
 unconditionally, wherever it lands.
+
+## v3.9.6 — Name/Image hidden, Region/Year split, specific years (2026-12-31)
+
+Andrew: hide Name and Image for now, split Region and Year (Year
+instead of Era), and add specific-years choice not just decades.
+Tabs are now Song · Vibes · Genre · Region · Year, with matching
+Region and Year lenses (copper); Name/Image tabs and lenses are
+gone, their journey/saved state dormant. Region = Country/
+Language; Year = Based on your picks / Popular in your library /
+Decades / Specific Years (1900–current grouped by decade,
+searchable, not-in-library shade). Specific-year YES: exact
++56, adjacent +24, same-decade/unknown-via-affinity +12; NO
+fences that exact known year only, unknown stays neutral.
+Region/Year NOs still fence every lens; YESes scope to ALL +
+their own lens. Swipe down from Region/Year lands on that lens.

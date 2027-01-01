@@ -1133,3 +1133,12 @@ and the bottom bar, content shifts (top bar height reclaimed,
 panels lose 88px). Bug fixed: player buttons pressed the
 screen behind (synthetic click retargeted after close hid the
 preview) — click token eats it unconditionally.
+
+## 2026-12-31 — Name/Image hidden, Region/Year split shipped v3.9.6
+Andrew: hide Name and Image for now, split Region and Year (Year
+instead of Era), specific years choice not just decades. Shipped:
+Song · Vibes · Genre · Region · Year tabs + matching lenses;
+Region Country/Language; Year decades + specific years
+1900–current grouped by decade with Based/Popular/search/shade;
+specific-year YES exact>adjacent>same-decade, NO exact known
+year only. Name/Image state dormant, no tabs/lenses.

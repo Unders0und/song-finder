@@ -1476,13 +1476,23 @@ padding-bottom:calc(192px + env(safe-area-inset-bottom))}
 body.finalMode.playerActive .wrap{padding-bottom:0}
 body.finalMode.playerActive .fpanel{
 padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+
+/* ---- v3.9.6 Name/Image hidden; Region/Year split (Andrew) ----
+   Year (not Era): decades + specific years, copper dimension. */
+.pillTab.hasContent.tab-year{background:#7a4a24;border-color:#c47b45;color:#fff1e4}
+.pillTab.hasContent.tab-year.on{background:#e39a6b;color:#2b1608}
+.lensPill[data-lens="year"]{--filter:#e39a6b;--filterSoft:rgba(227,154,107,.45)}
+.recLensBody.tint-year{--tintVignette:rgba(112,58,24,.18);--tintGlow:rgba(227,154,107,.05)}
+.snapRecs.tint-year{--lensTint:#e39a6b;--lensTintSoft:rgba(227,154,107,.10)}
+.regionSecs.yearSecs .chip.yes{background:#7a4a24;border-color:#c47b45;color:#fff1e4}
+.regionSecs.yearSecs .chip.external.yes{background:#7a4a24;border-color:#c47b45;color:#fff1e4}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="notice" class="notice" role="status"></div>
   <div id="app"></div>
-  <p class="note">Active Listening v3.9.5 · 2026-12-31</p>
+  <p class="note">Active Listening v3.9.6 · 2026-12-31</p>
 </div>
 <nav class="mainNav" aria-label="Main">
   <button data-main="library" aria-selected="false">Library</button>
@@ -1502,9 +1512,10 @@ const DATA={"generated":"2026-12-29","librarySnapshot":"2026-12-28","catalogGene
 <script>
 'use strict';
 /* Active Listening — 50% library, 50% navigation.
-   Build-a-playlist is a 6-tab journey (Song/Vibes/Genre/Region/Era/Name/Image)
-   over one shared state; recommendations are viewed through magic camera lenses
-   (Journey = full context, Songs/Vibes/Genre/Region/Era/Name/Image = that tab),
+   Build-a-playlist is a 5-tab journey (Song/Vibes/Genre/Region/Year;
+   Name/Image hidden for now, v3.9.6) over one shared state;
+   recommendations are viewed through magic camera lenses
+   (Journey = full context, Songs/Vibes/Genre/Region/Year = that tab),
    hard new/library fence. Pure logic exported for tests. */
 
 const VIBE_DEFS = [
@@ -2538,6 +2549,27 @@ const LANGUAGES = ['Japanese', 'Portuguese', 'English', 'Korean',
   'French', 'German', 'Spanish', 'Instrumental', 'Italian', 'Swedish',
   'Dutch', 'Russian', 'Icelandic', 'Finnish', 'Norwegian', 'Danish'];
 const ERAS = ['50s', '60s', '70s', '80s', '90s', '2000s', '2010s', '2020s'];
+/* Specific years (v3.9.6, Andrew): Year is not decades only — every
+   individual year is choosable too, grouped by decade in the tab.
+   1900..current year; tap YES emphasizes (exact strongest, adjacent
+   and same-decade weaker, unknown-year tracks only via the decade's
+   genre affinity), hold NO excludes that exact known year only. */
+const SPECIFIC_YEARS = Array.from(
+  { length: new Date().getFullYear() - 1900 + 1 },
+  (_, i) => String(1900 + i));
+function decadeOfYear(year) {
+  const y = Number(year);
+  if (!y) return '';
+  if (y >= 2000) return Math.floor(y / 10) * 10 + 's';
+  return String(Math.floor(y / 10) * 10).slice(2) + 's';
+}
+function yearMatch(track, year) {
+  const y = Number(year), ty = Number(track && track.year);
+  if (!y) return 0;
+  if (ty) return ty === y ? 1 : Math.abs(ty - y) === 1 ? 0.5 :
+    decadeOfYear(ty) === decadeOfYear(y) ? 0.25 : -1;
+  return eraMatch(track, decadeOfYear(y)) > 0 ? 0.25 : 0;
+}
 /* Era scoring (v3.4.2; Region/Era tab v3.6.0): snapshot tracks carry no
    release year, so era matches by genre-era affinity (a track.year,
    when present from imports, wins). Multiple eras/countries can be
@@ -2598,12 +2630,15 @@ function parseNameWords(name) {
   return out;
 }
 
+/* v3.9.6 (Andrew): Name/Image hidden for now; Region and Year
+   split (Year, not Era). Name/Image state stays dormant in the
+   journey/saved playlists so hiding loses nothing. */
 const REF_TABS = [['song', 'Song'], ['vibes', 'Vibes'], ['genre', 'Genre'],
-  ['region', 'Region\nEra'], ['name', 'Name'], ['image', 'Image']];
+  ['region', 'Region'], ['year', 'Year']];
 function newJourney() {
   return { name: '', vibes: {}, genres: {}, referenceIds: [], finalIds: [],
     addedRecIds: [],
-    country: '', era: '', countries: {}, languages: {}, eras: {}, imageId: '', imageLabels: [], kicked: {},
+    country: '', era: '', countries: {}, languages: {}, eras: {}, years: {}, imageId: '', imageLabels: [], kicked: {},
     addedTabs: REF_TABS.map(([k]) => k),
     seenShelf: [], seenRec: [], startedAt: Date.now() };
 }
@@ -2615,7 +2650,8 @@ function journeyHasProgress(j) {
   return !!(j.name || j.country || j.era ||
     Object.keys(j.countries || {}).length ||
     Object.keys(j.languages || {}).length ||
-    Object.keys(j.eras || {}).length || j.imageId ||
+    Object.keys(j.eras || {}).length ||
+    Object.keys(j.years || {}).length || j.imageId ||
     (j.referenceIds || []).length || (j.finalIds || []).length ||
     Object.keys(j.vibes || {}).length || Object.keys(j.genres || {}).length ||
     Object.keys(j.kicked || {}).length);
@@ -2689,8 +2725,8 @@ function panelReleaseTarget(from, transformPx, velocityY, viewportH, nextTall) {
    on that tab's lens when available, else the Journey lens
    (v3.9.2). */
 const REC_LENSES = [['journey', 'ALL'], ['song', 'Songs'],
-  ['vibes', 'Vibes'], ['genre', 'Genre'], ['region', 'Region/Era'],
-  ['name', 'Name'], ['image', 'Image']];
+  ['vibes', 'Vibes'], ['genre', 'Genre'], ['region', 'Region'],
+  ['year', 'Year']];
 function lensContextTab(lens) {
   return !lens || lens === 'journey' ? null : lens;
 }
@@ -2731,7 +2767,7 @@ function lensCandidateLens(activeLens, dx, vx, slotPx, lenses) {
 }
 /* Reference tabs rest cycle (v3.9.2, Andrew): same continuous
    highlight mechanic as the lenses at rest — swiping cycles the
-   highlight through Song/Vibes/Genre/Region/Era/Name/Image
+   highlight through Song/Vibes/Genre/Region/Year
    (wrapping, panel content stays put), release locks the
    highlighted tab in. ~61px per tab like the lens rest slot. */
 const REF_TAB_SLOT_PX = 61;
@@ -2749,12 +2785,13 @@ function lensForRefTab(tab, lenses) {
 /* Lenses only start appearing after something other than songs
    (v3.4.1, Andrew): seeds alone would only ever show ALL/Songs,
    so songs-only material gets NO lens row at all — just
-   recommendations (ALL). Once genre/region/vibes/name/image material
+   recommendations (ALL). Once genre/region/year/vibes material
    exists, lenses appear: ALL + every dimension with material,
-   Songs included when there are seeds. */
+   Songs included when there are seeds. Hidden Name/Image never
+   create a lens (v3.9.6). */
 function existingLenses(material) {
   const m = material || {};
-  const nonSong = ['vibes', 'genre', 'region', 'name', 'image']
+  const nonSong = ['vibes', 'genre', 'region', 'year']
     .some(k => (m[k] || 0) > 0);
   if (!nonSong) return [];
   return REC_LENSES.filter(([k]) =>
@@ -2780,10 +2817,11 @@ function lensRevealedOffsets(lenses) {
 /* Reference material per lens (v3.3.13, Andrew): how much he has
    stated in each dimension. Empty lenses dim; the white ring
    around the ALL camera is colored in these proportions
-   (songs amber / vibes violet / genre teal / name rose / image
-   blue; no material at all = plain white/silver). */
+   (songs amber / vibes violet / genre teal / region olive /
+   year copper; no material at all = plain white/silver). */
 const LENS_RING_COLORS = { song: '#ffc37f', vibes: '#b79cff',
-  genre: '#7fd4c1', region: '#b7d977', name: '#ff9ec4', image: '#8fc7ff' };
+  genre: '#7fd4c1', region: '#b7d977', year: '#e39a6b',
+  name: '#ff9ec4', image: '#8fc7ff' };
 function lensMaterial(journey, fedArt) {
   const j = journey || newJourney();
   const art = (fedArt || []).find(a => a.id === j.imageId);
@@ -2796,15 +2834,16 @@ function lensMaterial(journey, fedArt) {
     genre: statedWords(j.genres, 'yes').length +
       statedWords(j.genres, 'no').length,
     region: Object.keys(statementMap(j, 'countries', 'country')).length +
-      Object.keys(j.languages || {}).length +
-      Object.keys(statementMap(j, 'eras', 'era')).length,
+      Object.keys(j.languages || {}).length,
+    year: Object.keys(statementMap(j, 'eras', 'era')).length +
+      Object.keys(j.years || {}).length,
     name: Math.max(nameWords.length,
       String(j.name || '').trim() ? 1 : 0),
     image: Math.max(imageLabels.length, j.imageId ? 1 : 0),
   };
 }
 function allRingGradient(material, activeLens) {
-  const keys = ['song', 'vibes', 'genre', 'region', 'name', 'image'];
+  const keys = ['song', 'vibes', 'genre', 'region', 'year'];
   const total = keys.reduce((n, k) => n + (material[k] || 0), 0);
   /* Filter on (v3.3.15, Andrew): the circle around the camera
      only displays the filtered color — every other dimension's
@@ -2850,19 +2889,23 @@ function journeyContext(journey, tab, byId, fedArt) {
     noLanguages: statedWords(j.languages, 'no'),
     yesEras: statedWords(statementMap(j, 'eras', 'era'), 'yes'),
     noEras: statedWords(statementMap(j, 'eras', 'era'), 'no'),
+    yesYears: statedWords(j.years, 'yes'),
+    noYears: statedWords(j.years, 'no'),
     country: statedWords(statementMap(j, 'countries', 'country'), 'yes')[0] || '',
     era: statedWords(statementMap(j, 'eras', 'era'), 'yes')[0] || '',
     nameWords, imageLabels,
   };
   if (!tab) return full;
-  /* Region NOs are global exclusions (v3.6.1): they ride into every
-     lens context, so Songs/Vibes/Genre lenses cannot deal a country,
-     language or era he struck through. Region YESes stay scoped to
-     ALL + the Region/Era lens. */
+  /* Region/Year NOs are global exclusions (v3.6.1): they ride into
+     every lens context, so Songs/Vibes/Genre lenses cannot deal a
+     country, language, decade or specific year he struck through.
+     YESes stay scoped to ALL + their own lens (Region = country/
+     language only, Year = decades + specific years, v3.9.6). */
   const empty = { yesVibes: [], noVibes: [], yesGenres: [], noGenres: [],
     picks: [], yesCountries: [], noCountries: full.noCountries,
     yesLanguages: [], noLanguages: full.noLanguages,
     yesEras: [], noEras: full.noEras,
+    yesYears: [], noYears: full.noYears,
     country: '', era: '', nameWords: [], imageLabels: [] };
   if (tab === 'song') return Object.assign(empty, { picks });
   if (tab === 'vibes') return Object.assign(empty, {
@@ -2873,8 +2916,11 @@ function journeyContext(journey, tab, byId, fedArt) {
   if (tab === 'region') return Object.assign(empty, {
     yesCountries: full.yesCountries, noCountries: full.noCountries,
     yesLanguages: full.yesLanguages, noLanguages: full.noLanguages,
+    country: full.country });
+  if (tab === 'year') return Object.assign(empty, {
     yesEras: full.yesEras, noEras: full.noEras,
-    country: full.country, era: full.era });
+    yesYears: full.yesYears, noYears: full.noYears,
+    era: full.era });
   if (tab === 'name') return Object.assign(empty, { yesVibes: nameWords, nameWords });
   if (tab === 'image') return Object.assign(empty, {
     yesVibes: imageLabels.map(vibeWordKey), imageLabels });
@@ -3043,6 +3089,10 @@ function regionFencedOut(track, ctx) {
   if ((ctx.noLanguages || []).some(l => languageMatch(track, l) > 0))
     return true;
   if ((ctx.noEras || []).some(e => eraMatch(track, e) > 0)) return true;
+  /* Specific-year NO fences that exact known year only; an
+     unknown-year track is neutral, never guessed out. */
+  if (track.year && (ctx.noYears || []).includes(String(track.year)))
+    return true;
   return false;
 }
 function journeyScore(track, ctx) {
@@ -3073,6 +3123,13 @@ function journeyScore(track, ctx) {
   if (yesLanguages.some(l => languageMatch(track, l) > 0)) score += 48;
   const yesEras = ctx.yesEras || (ctx.era ? [ctx.era] : []);
   if (yesEras.some(e => eraMatch(track, e) > 0)) score += 32;
+  const yesYears = ctx.yesYears || [];
+  if (yesYears.length) {
+    const best = Math.max(...yesYears.map(y => yearMatch(track, y)));
+    if (best >= 1) score += 56;
+    else if (best >= 0.5) score += 24;
+    else if (best > 0) score += 12;
+  }
   return score;
 }
 function whyJourney(track, ctx) {
@@ -3104,6 +3161,9 @@ function whyJourney(track, ctx) {
   if (hitLanguage) bits.push(hitLanguage);
   const hitEra = (ctx.yesEras || []).find(e => eraMatch(track, e) > 0);
   if (hitEra) bits.push(hitEra);
+  const hitYear = (ctx.yesYears || []).find(y =>
+    yearMatch(track, y) >= 1);
+  if (hitYear) bits.push(hitYear);
   if (!bits.length) bits.push(gs.slice(0, 2).join(' + ') || 'close to your center');
   return bits.join(' · ');
 }
@@ -3859,7 +3919,7 @@ function nameSuggestions(journey, playlistNames) {
 }
 
 /* Based on your picks (v3.8.0, Andrew): the top of Genre / Vibes /
-   Region/Era / Name suggests from the songs he picked — reference
+   Region / Year suggests from the songs he picked — reference
    seeds + Added recommendations in the playlist. Matching = on
    the picks themselves; recommended = close to the matching ones
    (genre neighbors incl. not-in-library darkwave beside goth,
@@ -3948,6 +4008,18 @@ function basedOnPicks(pickTracks, catalog) {
         eraRecommended.push(x);
     });
   });
+  /* Specific years on the picks themselves (synced library carries
+     release years); adjacent years recommended. */
+  const yearMatching = count(picks, t => t.year ? String(t.year) : '')
+    .filter(y => SPECIFIC_YEARS.includes(y)).slice(0, 6);
+  const yearRecommended = [];
+  yearMatching.forEach(y => {
+    [Number(y) - 1, Number(y) + 1].forEach(n => {
+      const x = String(n);
+      if (SPECIFIC_YEARS.includes(x) && !yearMatching.includes(x) &&
+          !yearRecommended.includes(x)) yearRecommended.push(x);
+    });
+  });
   const countryRecommended = COUNTRIES
     .filter(([c, lang]) => !countryMatching.includes(c) &&
       languageMatching.includes(lang)).map(([c]) => c);
@@ -3976,7 +4048,11 @@ function basedOnPicks(pickTracks, catalog) {
     region: {
       countries: { matching: countryMatching, recommended: countryRecommended },
       languages: { matching: languageMatching, recommended: languageRecommended },
+    },
+    year: {
       eras: { matching: eraMatching, recommended: eraRecommended },
+      years: { matching: yearMatching,
+        recommended: yearRecommended.slice(0, 6) },
     },
     name: { words: nameWords, names: [...new Set(names)].slice(0, 5) },
   };
@@ -3984,7 +4060,7 @@ function basedOnPicks(pickTracks, catalog) {
 
 
 /* Popular in your library + not-in-library layer on the other
-   tabs (v3.8.1, Andrew): Vibes / Region/Era / Name mirror Genre —
+   tabs (v3.8.1, Andrew): Vibes / Region / Year mirror Genre —
    Based on your picks, then Popular in your library, then the
    groups/options, mainly from his library with options that are
    not in his library in a different shade (violet-gray, same as
@@ -4030,23 +4106,44 @@ function regionCatalog(tracks) {
   const countries = make('country', COUNTRIES.map(([c]) => c), countryMatch);
   const languages = make('language', LANGUAGES, languageMatch);
   const eras = make('era', ERAS, eraMatch);
-  const all = [...countries, ...languages, ...eras];
+  /* Specific years: exact release-year counts (synced library);
+     pre-sync snapshot tracks carry no year, so every specific
+     year reads not-in-library shaded until he syncs. */
+  const years = make('year', SPECIFIC_YEARS,
+    (t, y) => Number(t.year) === Number(y) ? 1 : 0);
+  const all = [...countries, ...languages, ...eras, ...years];
   const byKindWord = new Map(all.map(e => [e.kind + ':' + e.word, e]));
   const top = rows => rows.filter(e => e.library > 0)
     .sort((a, b) => b.library - a.library || b.liked - a.liked ||
       a.order - b.order).slice(0, 4);
   const popularLibrary = [...top(countries), ...top(languages),
     ...top(eras)].map(e => ({ kind: e.kind, word: e.word }));
+  const popularRegion = [...top(countries), ...top(languages)]
+    .map(e => ({ kind: e.kind, word: e.word }));
+  const popularYear = [...top(eras), ...top(years)]
+    .map(e => ({ kind: e.kind, word: e.word }));
   /* Groups: mainly his library first, not-in-library after —
      same ordering as genre groups. */
   const section = (title, kind, rows) => ({ title, kind,
     words: [...rows].sort((a, b) =>
       (a.external - b.external) || b.library - a.library ||
       a.order - b.order).map(e => e.word) });
-  return { all, byKindWord, popularLibrary,
+  /* Specific years grouped by decade, newest decade first. */
+  const yearGroups = [];
+  for (let d = Math.floor(Number(SPECIFIC_YEARS[SPECIFIC_YEARS.length - 1]) / 10) * 10;
+       d >= 1900; d -= 10) {
+    const rows = years.filter(e => Math.floor(Number(e.word) / 10) * 10 === d);
+    if (rows.length) yearGroups.push({ title: decadeOfYear(d + 5),
+      kind: 'year', words: rows.map(e => e.word) });
+  }
+  return { all, byKindWord, popularLibrary, popularRegion, popularYear,
     sections: [section('COUNTRY', 'country', countries),
       section('LANGUAGE', 'language', languages),
-      section('YEAR', 'era', eras)] };
+      section('DECADES', 'era', eras)],
+    regionSections: [section('COUNTRY', 'country', countries),
+      section('LANGUAGE', 'language', languages)],
+    yearSections: [section('DECADES', 'era', eras)],
+    yearGroups };
 }
 function nameCatalog(playlistNames, genreCat, vibeCat, regionCat) {
   const names = (playlistNames || []).filter(Boolean);
@@ -4129,7 +4226,7 @@ if (typeof module !== 'undefined' && module.exports) {
     pickedScore, categoryScore, profileFiltered, buildResults, rerollResult, skipResult, backSkip,
     addToPlaylist, addAllToPlaylist, removeFromPlaylist, whyText, norm, enrichTracks,
     seedInfo, seedScore, shelfDeal, profileLabel, serializeProfile, parseSavedProfiles,
-    VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, LANGUAGES, ERAS, toggleExclusive,
+    VIBE_COMPASS, COMPASS_WORDS, GENRE_BRANCHES, COUNTRIES, LANGUAGES, ERAS, SPECIFIC_YEARS, decadeOfYear, yearMatch, toggleExclusive,
     statedWords, parseNameWords, newJourney, journeyContext, journeyScore, whyJourney,
     recommendPool, dealRanked, trackKey, libraryFence, isLibraryTrack,
     isGenuinelyNew, regionFencedOut, effectiveLang, inferTitleLang, isInstrumentalTrack, toggleInList, closeGenres, nameSuggestions, countryMatch, languageMatch, eraMatch, statementMap,
@@ -4261,7 +4358,7 @@ if (typeof document !== 'undefined') {
     main: 'build', view: { kind: 'journey' }, journeyOpen: true,
     tab: 'song', songLayer: 'filtered', songLayersOpen: false, query: '',
     libQuery: '', genreQuery: '', genreSearchOpen: false,
-    genreProximity: [], vibeProximity: [], regionQuery: '',
+    genreProximity: [], vibeProximity: [], regionQuery: '', yearQuery: '',
     openPlaylist: null, showCount: 80,
     shelfIds: [], recIds: [], recLens: 'journey', recByLens: {},
     lensBorn: '',
@@ -4559,8 +4656,9 @@ if (typeof document !== 'undefined') {
     save();
   }
 
-  /* Reference tabs (v3.5.4, Andrew): Song/Vibes/Genre/Region/Era/Name/Image
-     are all visible at once — no + creation step. Tabs holding
+  /* Reference tabs (v3.5.4; v3.9.6 Andrew): Song/Vibes/Genre/
+     Region/Year are all visible at once — no + creation step,
+     Name/Image hidden for now. Tabs holding
      content stay filled in their dimension color; empty tabs stay
      plain; the open tab gets a white ring. No counters, no dots. */
   function ensureAddedTabs() {
@@ -4573,7 +4671,7 @@ if (typeof document !== 'undefined') {
     return REF_TABS.filter(([k]) => J().addedTabs.includes(k));
   }
   /* Lenses only after non-song material (v3.4.1): the row is
-     born with the first genre/region/vibe/name/image statement; if that
+     born with the first genre/region/year/vibe statement; if that
      material clears, the row goes away and recs are ALL again. */
   function currentLenses() {
     return existingLenses(lensMaterial(J(), store.fedArt));
@@ -4615,7 +4713,7 @@ if (typeof document !== 'undefined') {
   /* ---- journey dealing ---- */
   /* Recommendation lenses (v3.3.3): Journey lens scores the full
      context (same pool/context as ALL); Songs/Vibes/
-     Genre/Name/Image lenses score strictly that tab. */
+     Genre/Region/Year lenses score strictly that tab. */
   function ctxForLens(lens) {
     return journeyContext(J(), lensContextTab(lens || state.recLens),
       byId, store.fedArt);
@@ -4631,7 +4729,7 @@ if (typeof document !== 'undefined') {
     save();
   }
   /* Live per statement (v3.5.3, Andrew): adding/removing a
-     reference seed — and changing vibes/genre/region/name/image —
+     reference seed — and changing vibes/genre/region/year —
      immediately redeals recommendations, no refresh needed.
      Switching lenses or reference tabs alone never redeals;
      refresh recommendations still deals another set on demand. */
@@ -4656,7 +4754,7 @@ if (typeof document !== 'undefined') {
   /* Lens carousel geometry (v3.3.9, Andrew correction):
      landing shows all tabs side by side revealed in order. In
      centered mode the Journey camera lens stays FIXED in the
-     center (biggest); Songs/Vibes/Genre/Region/Era/Name/Image are colored
+     center (biggest); Songs/Vibes/Genre/Region/Year are colored
      filters in an infinite carousel on its sides. The active
      filter screws onto the Journey lens (overlay tinting the
      center glass); the previous filter unscrews back to its side
@@ -5121,7 +5219,7 @@ if (typeof document !== 'undefined') {
     /* Lens tabs (v3.3.12, Andrew): glossy Journey camera lens; Journey is the
        camera lens itself and stays FIXED in the center in
        centered mode (barrel + clear glass, always largest);
-       Songs/Vibes/Genre/Region/Era/Name/Image are colored filters in an
+       Songs/Vibes/Genre/Region/Year are colored filters in an
        infinite carousel on its sides. The active filter screws
        onto the Journey lens, overlaying/tinting the center
        glass; the previous filter unscrews back to its side slot.
@@ -5960,8 +6058,8 @@ if (typeof document !== 'undefined') {
        End journey here (v3.3.2, Andrew) — bottom bar + portal own
        leaving; End journey lives in the final PLAYLIST only. */
     const parts = { song: songTabParts, vibes: vibesTabParts,
-      genre: genreTabParts, region: regionTabParts, name: nameTabParts,
-      image: imageTabParts }[state.tab]();
+      genre: genreTabParts, region: regionTabParts, year: yearTabParts,
+      name: nameTabParts, image: imageTabParts }[state.tab]();
     const anim = state.tabAnimDir;
     state.tabAnimDir = 0;
     return `<div id="journeyBody">
@@ -6325,59 +6423,72 @@ if (typeof document !== 'undefined') {
         </div>`,
       main };
   }
-  function regionTabParts() {
-    /* Region/Era (v3.6.0, Andrew): Country / Language / Year as
-       proper sections, search on top, tap YES / hold NO, multiple
-       at once. Out of Genre entirely. */
-    const q = norm(state.regionQuery);
-    const countries = statementMap(J(), 'countries', 'country');
-    const languages = J().languages || {};
-    const eras = statementMap(J(), 'eras', 'era');
-    const maps = { country: countries, language: languages, era: eras };
-    /* Based on your picks, Popular in your library, then
-       Country/Language/Year groups (v3.8.1, Andrew — mirroring
-       Genre): mainly his library first, not-in-library options
-       after in a different shade. */
+  /* Region / Year (v3.6.0; split v3.9.6, Andrew): Region =
+     Country / Language, Year = decades + specific years. Search
+     on top, tap YES / hold NO, multiple at once. Based on your
+     picks, Popular in your library, then the groups — mainly his
+     library first, not-in-library options after in a different
+     shade (v3.8.1, mirroring Genre). */
+  function regionYearParts(which) {
+    const isYear = which === 'year';
+    const q = norm(isYear ? state.yearQuery : state.regionQuery);
+    const maps = { country: statementMap(J(), 'countries', 'country'),
+      language: J().languages || {},
+      era: statementMap(J(), 'eras', 'era'), year: J().years || {} };
     const catalog = tabCatalogsNow().region;
     const ext = (kind, w) => {
       const e = catalog.byKindWord.get(kind + ':' + w);
       return !!(e && e.external);
     };
-    const regionChip = (kind, w, opts) => chip(w, maps[kind], kind,
+    const chipFor = (kind, w, opts) => chip(w, maps[kind], kind,
       { ...(opts || {}), external: ext(kind, w) });
     const section = ({ title, kind, words }) => {
       const shown = words.filter(w => !q || norm(w).includes(q));
       if (!shown.length) return '';
       return `<div class="branchSec"><h3 class="sec dimSec branchHead"><span>${title}</span></h3>
-        <div class="chipRow">${shown.map(w => regionChip(kind, w)).join('')}</div></div>`;
+        <div class="chipRow">${shown.map(w => chipFor(kind, w)).join('')}</div></div>`;
     };
-    const main = catalog.sections.map(section).join('');
-    const popularShown = catalog.popularLibrary
-      .filter(e => !q || norm(e.word).includes(q));
+    const kinds = isYear ? ['era', 'year'] : ['country', 'language'];
+    const popularShown = (isYear ? catalog.popularYear
+      : catalog.popularRegion).filter(e => !q || norm(e.word).includes(q));
     const popularHtml = popularShown.length
-      ? `<div class="popularSec">${popularHead()}${['country', 'language', 'era']
+      ? `<div class="popularSec">${popularHead()}${kinds
           .map(kind => {
             const rows = popularShown.filter(e => e.kind === kind);
             return rows.length ? `<div class="chipRow">${rows
-              .map(e => regionChip(kind, e.word)).join('')}</div>` : '';
+              .map(e => chipFor(kind, e.word)).join('')}</div>` : '';
           }).join('')}</div>` : '';
     const based = basedNow();
-    const basedChips = based ? [
-      ...based.region.countries.matching.map(w => regionChip('country', w)),
-      ...based.region.countries.recommended.map(w => regionChip('country', w, { recommended: true })),
-      ...based.region.languages.matching.map(w => regionChip('language', w)),
-      ...based.region.languages.recommended.map(w => regionChip('language', w, { recommended: true })),
-      ...based.region.eras.matching.map(w => regionChip('era', w)),
-      ...based.region.eras.recommended.map(w => regionChip('era', w, { recommended: true })),
-    ].join('') : '';
+    const basedChips = based ? (isYear ? [
+      ...based.year.eras.matching.map(w => chipFor('era', w)),
+      ...based.year.eras.recommended.map(w => chipFor('era', w, { recommended: true })),
+      ...based.year.years.matching.map(w => chipFor('year', w)),
+      ...based.year.years.recommended.map(w => chipFor('year', w, { recommended: true })),
+    ] : [
+      ...based.region.countries.matching.map(w => chipFor('country', w)),
+      ...based.region.countries.recommended.map(w => chipFor('country', w, { recommended: true })),
+      ...based.region.languages.matching.map(w => chipFor('language', w)),
+      ...based.region.languages.recommended.map(w => chipFor('language', w, { recommended: true })),
+    ]).join('') : '';
     const basedHtml = based && basedChips && !q
       ? `<div class="basedSec">${basedHead()}<div class="chipRow">${basedChips}</div></div>` : '';
+    const main = isYear
+      ? catalog.yearSections.map(section).join('') +
+        `<div class="branchSec"><h3 class="sec dimSec branchHead"><span>SPECIFIC YEARS</span></h3></div>` +
+        catalog.yearGroups.map(section).join('')
+      : catalog.regionSections.map(section).join('');
     return {
       head: '', /* v3.7.1: no panel title/header above the tabs */
-      main: `<input id="regionSearch" class="search tabSearch" type="search" placeholder="Search country, language, year…"
-          value="${esc(state.regionQuery)}" aria-label="Search country, language, year">
-        <div class="regionSecs">${basedHtml}${popularHtml}${main || '<p class="muted">—</p>'}</div>` };
+      main: isYear
+        ? `<input id="yearSearch" class="search tabSearch" type="search" placeholder="Search year…"
+            value="${esc(state.yearQuery)}" aria-label="Search year">
+          <div class="regionSecs yearSecs">${basedHtml}${popularHtml}${main || '<p class="muted">—</p>'}</div>`
+        : `<input id="regionSearch" class="search tabSearch" type="search" placeholder="Search country, language…"
+            value="${esc(state.regionQuery)}" aria-label="Search country, language">
+          <div class="regionSecs">${basedHtml}${popularHtml}${main || '<p class="muted">—</p>'}</div>` };
   }
+  function regionTabParts() { return regionYearParts('region'); }
+  function yearTabParts() { return regionYearParts('year'); }
   function nameTabParts() {
     /* Based on your picks, Popular in your library (name words he
        reuses), journey/style names from his library, then
@@ -7934,7 +8045,7 @@ if (typeof document !== 'undefined') {
           tab: 'song', songLayer: 'filtered', query: '',
           genreQuery: '', genreSearchOpen: false, genreProximity: [],
           vibeProximity: [],
-          regionQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
+          regionQuery: '', yearQuery: '', shelfIds: [], recIds: [], recLens: 'journey',
           recByLens: {}, lensRevealed: true, lensScrewAnim: null,
           addedModal: '', kickSheet: null,
           lensBorn: '', knownLensKeys: [],
@@ -8108,7 +8219,8 @@ if (typeof document !== 'undefined') {
         country: J().country, era: J().era,
         countries: { ...statementMap(J(), 'countries', 'country') },
         languages: { ...(J().languages || {}) },
-        eras: { ...statementMap(J(), 'eras', 'era') }, imageId: J().imageId,
+        eras: { ...statementMap(J(), 'eras', 'era') },
+        years: { ...(J().years || {}) }, imageId: J().imageId,
         imageLabels: [...J().imageLabels],
         addedTabs: [...J().addedTabs], savedAt: Date.now() };
       store.savedPlaylists.unshift(entry);
@@ -8125,6 +8237,7 @@ if (typeof document !== 'undefined') {
         countries: { ...statementMap(p, 'countries', 'country') },
         languages: { ...(p.languages || {}) },
         eras: { ...statementMap(p, 'eras', 'era') },
+        years: { ...(p.years || {}) },
         imageId: p.imageId || '',
         imageLabels: [...(p.imageLabels || [])],
         addedTabs: [...(p.addedTabs || ['song'])] });
@@ -8457,6 +8570,8 @@ if (typeof document !== 'undefined') {
       J().eras = toggleExclusive(
         statementMap(J(), 'eras', 'era'), word, action);
       J().era = statedWords(J().eras, 'yes')[0] || '';
+    } else if (kind === 'year') {
+      J().years = toggleExclusive(J().years || {}, word, action);
     } else {
       /* Genre keys are canonical lowercase (v3.8.0): old journeys
          could carry 'New wave' while bubbles say 'new wave', so a
@@ -8488,7 +8603,8 @@ if (typeof document !== 'undefined') {
         state.genreProximity.push({ region, anchor: word });
     }
     statementsChanged(kind === 'vibe' ? 'vibes' :
-      kind === 'genre' ? 'genre' : 'region');
+      kind === 'genre' ? 'genre' :
+      (kind === 'era' || kind === 'year') ? 'year' : 'region');
     render(true);
   }
 
@@ -8609,7 +8725,7 @@ if (typeof document !== 'undefined') {
   let inputTimer = null;
   document.addEventListener('input', ev => {
     const id = ev.target.id;
-    if (!['libSearch', 'songSearch', 'genreSearch', 'regionSearch', 'journeyName', 'playerPlSearch',
+    if (!['libSearch', 'songSearch', 'genreSearch', 'regionSearch', 'yearSearch', 'journeyName', 'playerPlSearch',
           'renamePl', 'newCollection', 'cardPlSearch', 'songPlaylistSearch',
           'libPlaylistSearch', 'kickSearch'].includes(id)) return;
     clearTimeout(inputTimer);
@@ -8619,6 +8735,7 @@ if (typeof document !== 'undefined') {
       else if (id === 'songSearch') state.query = v;
       else if (id === 'genreSearch') state.genreQuery = v;
       else if (id === 'regionSearch') state.regionQuery = v;
+      else if (id === 'yearSearch') state.yearQuery = v;
       else if (id === 'newCollection') { state.newCollection = v; return; }
       else if (id === 'playerPlSearch') state.playerQuery = v;
       else if (id === 'cardPlSearch') state.cardQuery = v;

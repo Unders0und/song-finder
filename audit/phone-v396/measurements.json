@@ -1,0 +1,95 @@
+{
+  "412region": {
+    "tabs": [
+      "song",
+      "vibes",
+      "genre",
+      "region",
+      "year"
+    ],
+    "heads": [
+      "Popular in your library",
+      "COUNTRY",
+      "LANGUAGE"
+    ],
+    "eraChips": 0,
+    "yearChips": 0,
+    "overflow": 0
+  },
+  "412year": {
+    "heads": [
+      "Popular in your library",
+      "DECADES",
+      "SPECIFIC YEARS",
+      "2020s",
+      "2010s",
+      "2000s"
+    ],
+    "specificYears": 128,
+    "decades": 12,
+    "y1984yes": true,
+    "yearTabFilled": true,
+    "countryChips": 0,
+    "lenses": [
+      "journey",
+      "song",
+      "year"
+    ],
+    "overflow": 0
+  },
+  "412tabs": [
+    "song",
+    "vibes",
+    "genre",
+    "region",
+    "year"
+  ],
+  "412errors": [],
+  "390region": {
+    "tabs": [
+      "song",
+      "vibes",
+      "genre",
+      "region",
+      "year"
+    ],
+    "heads": [
+      "Based on your picks",
+      "Popular in your library",
+      "COUNTRY",
+      "LANGUAGE"
+    ],
+    "eraChips": 0,
+    "yearChips": 0,
+    "overflow": 0
+  },
+  "390year": {
+    "heads": [
+      "Based on your picks",
+      "Popular in your library",
+      "DECADES",
+      "SPECIFIC YEARS",
+      "2020s",
+      "2010s"
+    ],
+    "specificYears": 128,
+    "decades": 17,
+    "y1984yes": true,
+    "yearTabFilled": true,
+    "countryChips": 0,
+    "lenses": [
+      "journey",
+      "song",
+      "year"
+    ],
+    "overflow": 0
+  },
+  "390tabs": [
+    "song",
+    "vibes",
+    "genre",
+    "region",
+    "year"
+  ],
+  "390errors": []
+}
